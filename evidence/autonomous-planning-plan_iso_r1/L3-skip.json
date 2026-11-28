@@ -1,0 +1,32 @@
+{
+  "case": "L3-skip",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 0.019,
+    "json": {
+      "id": "chatcmpl-1d33bafa9e8b4a9b96c2",
+      "object": "chat.completion",
+      "created": 1795880146,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "你说了两件事：交给大脑/电脑助手办事、交给大脑/电脑助手办事、交给大脑/电脑助手办事。你想我先做哪个？"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-1d33bafa9e8b4a9b96c2\", \"object\": \"chat.completion\", \"created\": 1795880146, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"你说了两件事：交给大脑/电脑助手办事、交给大脑/电脑助手办事、交给大脑/电脑助手办事。你想我先做哪个？\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "tasks_after": [],
+  "pass": false
+}

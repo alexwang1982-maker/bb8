@@ -1,0 +1,4 @@
+﻿Name,Source,Destination,FinalSHA256
+bridge.py,G:\bb8-autonomous-planning\bridge\bridge.py,G:\openmuse\xiaozhi-server\bridge\bridge.py,C9774587767466FC67B9862466969165844E43A2228B25075F41CFCA4CBF019F
+task_engine.py,G:\bb8-autonomous-planning\bridge\task_engine.py,G:\openmuse\xiaozhi-server\bridge\task_engine.py,EDD873B45E268E40C131E17E25B2C51CE2EF5E33D0471789B6D9262F16CB3B5A
+planner.py,G:\bb8-autonomous-planning\bridge\planner.py,G:\openmuse\xiaozhi-server\bridge\planner.py,EB3F18789F3F05BFF58C0329F22509A7E0285B1C692C153ED0241A69F0AFF717

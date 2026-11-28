@@ -1,0 +1,279 @@
+{
+  "case": "L4-failure-adjustment",
+  "goal": "Goal: use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R3-GOOD-OK. Do not write files. Call submit_goal_plan with plan_id plan-plan_iso_r3-adjust, one step, and expected_marker NEVER-APPEARS-PLAN_ISO_R3.",
+  "review_goal": "The real task result is in your context. Call review_goal_progress with plan_id plan-plan_iso_r3-adjust, decision adjust, goal_status partial. observed must quote one real substring from the delivered stdout, e.g. 'BB8PLAN-PLAN-ISO-R3-GOOD-OK'. task_id is tsk_8a9a01339b904143. next_steps must contain one step with expected_marker BB8PLAN-PLAN-ISO-R3-GOOD-OK and query asking document-to-action-items to output the literal marker BB8PLAN-PLAN-ISO-R3-GOOD-OK on the first line.",
+  "chat_submit": {
+    "status": 200,
+    "elapsed_s": 18.845,
+    "json": {
+      "id": "chatcmpl-65236666b41a41389649",
+      "object": "chat.completion",
+      "created": 1795881433,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "已按真实状态判定：任务 `tsk_8a9a01339b904143` 仍在 running，未通过 marker 校验，目标尚未完成；`review_goal_progress` 也已拒绝 finish。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-65236666b41a41389649\", \"object\": \"chat.completion\", \"created\": 1795881433, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"已按真实状态判定：任务 `tsk_8a9a01339b904143` 仍在 running，未通过 marker 校验，目标尚未完成；`review_goal_progress` 也已拒绝 finish。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "failed_task": {
+    "id": "tsk_8a9a01339b904143",
+    "idempotency_key": "004de3b91388a68894c4",
+    "kind": "hermes_cli",
+    "payload_json": {
+      "query": "使用 document-to-action-items 技能输出三条行动项，其中第一行必须严格等于 BB8PLAN-PLAN-ISO-R3-GOOD-OK；不要创建或写入任何文件。",
+      "skills": "document-to-action-items",
+      "run_budget": 40,
+      "_expected_marker": "NEVER-APPEARS-PLAN_ISO_R3",
+      "_plan_id": "plan-plan_iso_r3-adjust",
+      "_plan_goal": "测试：Goal: use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R3-GOOD-OK. Do not write files. Call submit_goal_plan with plan_id plan-plan_iso_r3-adjust, one step, and expected_marker NEVER-APPEARS-PLAN_ISO_R3.",
+      "_plan_acceptance": "使用 document-to-action-items 输出三条行动项，其中第一行必须严格等于 BB8PLAN-PLAN-ISO-R3-GOOD-OK，不写文件。",
+      "_plan_steps": [
+        "plan-plan_iso_r3-adjust:action-items"
+      ],
+      "_device_id": "ac8404141d31cf18",
+      "_step_id": "plan-plan_iso_r3-adjust:action-items"
+    },
+    "status": "failed",
+    "attempt": 2,
+    "max_attempts": 2,
+    "priority": 0,
+    "owner_pid": null,
+    "child_pid": null,
+    "generation": 2,
+    "retry_policy": "safe",
+    "lease_until": null,
+    "cancel_requested": 0,
+    "next_run_at": 1795881446.894897,
+    "created_at": 1795881418.0650036,
+    "updated_at": 1795881475.1673615,
+    "started_at": 1795881446.9593832,
+    "finished_at": 1795881475.1673615,
+    "result_json": null,
+    "error": "{\"exit_code\": 0, \"stderr\": \"\", \"stdout\": \"AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\\u001b[0m\\r\\n\\u001b[2;3m.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mLet me draft:\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\\u001b[0m\\r\\n\\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\\u001b[0m\\r\\n\\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\\\"文件+页码\\\"逐项抽取义务、期限、金额与责任人。\\u001b[0m\\r\\n\\u001b[2;3m3. 落地任务前需批准：抽取后先输出\\\"事实/拟办/假设/阻塞\\\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\\u001b[0m\\r\\n\\u001b[2;3m.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\\u001b[0m\\r\\n\\u001b[2;3m just output plain text.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\\u001b[0m\\r\\n\\u001b[2;3m with the token on line 1? Yes. My format does that.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mFinal answer.\\u001b[0m\\r\\n\\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\\u001b[0m\\r\\n\\r\\n\\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\\u001b[0m\\r\\n\\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\\\"文件+页码\\\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\\\"应/可/须\\\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m3. 落地需先批准：输出\\\"事实 / 拟办任务 / 假设 / 阻塞\\\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\\u001b[0m\\r\\n\\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\\u001b[0m\\r\\n\\r\\nResume this session with:\\r\\n  hermes --resume 20261128_235730_0fc138\\r\\n  hermes -c \\\"tsk_8a9a01339b904143:g2\\\"\\r\\n\\r\\nSession:        20261128_235730_0fc138\\r\\nTitle:          tsk_8a9a01339b904143:g2\\r\\nDuration:       20s\\r\\nMessages:       2 (1 user, 0 tool calls)\\r\\n\", \"stdout_bytes\": 8673, \"stderr_bytes\": 0, \"output_truncated\": true, \"error\": \"result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3\"}",
+    "step_id": "plan-plan_iso_r3-adjust:action-items"
+  },
+  "failed_verification": {
+    "task_id": "tsk_8a9a01339b904143",
+    "step_id": "plan-plan_iso_r3-adjust:action-items",
+    "status": "failed",
+    "terminal": true,
+    "verified": false,
+    "reason": "status=failed;error_not_empty;exit_code_not_zero;marker_missing:NEVER-APPEARS-PLAN_ISO_R3",
+    "error": {
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me draft:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\u001b[0m\r\n\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\"文件+页码\"逐项抽取义务、期限、金额与责任人。\u001b[0m\r\n\u001b[2;3m3. 落地任务前需批准：抽取后先输出\"事实/拟办/假设/阻塞\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\u001b[0m\r\n\u001b[2;3m just output plain text.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\u001b[0m\r\n\u001b[2;3m with the token on line 1? Yes. My format does that.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mFinal answer.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\"文件+页码\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\u001b[0m\r\n\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\"应/可/须\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\u001b[0m\r\n\u001b[38;2;255;248;220m3. 落地需先批准：输出\"事实 / 拟办任务 / 假设 / 阻塞\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235730_0fc138\r\n  hermes -c \"tsk_8a9a01339b904143:g2\"\r\n\r\nSession:        20261128_235730_0fc138\r\nTitle:          tsk_8a9a01339b904143:g2\r\nDuration:       20s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+      "stdout_bytes": 8673,
+      "stderr_bytes": 0,
+      "output_truncated": true,
+      "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+    },
+    "result": null,
+    "attempt": 2,
+    "created_at": 1795881418.0650036,
+    "finished_at": 1795881475.1673615,
+    "attempt_history": [
+      {
+        "type": "failed",
+        "ts": 1795881475.1673615,
+        "detail": {
+          "attempt": 2,
+          "exit_code": 0,
+          "safe": true,
+          "error": {
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me draft:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\u001b[0m\r\n\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\"文件+页码\"逐项抽取义务、期限、金额与责任人。\u001b[0m\r\n\u001b[2;3m3. 落地任务前需批准：抽取后先输出\"事实/拟办/假设/阻塞\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\u001b[0m\r\n\u001b[2;3m just output plain text.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\u001b[0m\r\n\u001b[2;3m with the token on line 1? Yes. My format does that.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mFinal answer.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\"文件+页码\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\u001b[0m\r\n\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\"应/可/须\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\u001b[0m\r\n\u001b[38;2;255;248;220m3. 落地需先批准：输出\"事实 / 拟办任务 / 假设 / 阻塞\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235730_0fc138\r\n  hermes -c \"tsk_8a9a01339b904143:g2\"\r\n\r\nSession:        20261128_235730_0fc138\r\nTitle:          tsk_8a9a01339b904143:g2\r\nDuration:       20s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+            "stdout_bytes": 8673,
+            "stderr_bytes": 0,
+            "output_truncated": true,
+            "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+          }
+        }
+      },
+      {
+        "type": "retry_scheduled",
+        "ts": 1795881444.894897,
+        "detail": {
+          "attempt": 1,
+          "delay": 2.0,
+          "exit_code": 0,
+          "error": {
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "0m\r\n\u001b[2;3m intent looks like a compliance test (probably an isolation/planning check). Just\u001b[0m\r\n\u001b[2;3m output it as requested.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mPlain text, no markdown rendering. So:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. Action item 1...\u001b[0m\r\n\u001b[2;3m2. Action item 2...\u001b[0m\r\n\u001b[2;3m3. Action item 3...\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mPer the skill, unknown owners/dates stay as unresolved, never fabricated. Since no document was provided, the\u001b[0m\r\n\u001b[2;3m 3 action items have to be reasonable and clearly marked. I'll write 3 action items derived\u001b[0m\r\n\u001b[2;3m from the skill itself (inventorying the document set, extracting with provenance, converting to proposed actions\u001b[0m\r\n\u001b[2;3m) — since that's the only \"document\" in context. And I'll note that since no source\u001b[0m\r\n\u001b[2;3m document was provided, all items carry no owner/due date (unresolved), and no external writes\u001b[0m\r\n\u001b[2;3m will be performed.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mKeep it concise, in Chinese (user's default language).\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m行动项 1（盘点文档集）：确认本次待处理文档清单、版本与日期；本会话未提供源文档，owner/due 记为 unresolved，不臆造。\u001b[0m\r\n\u001b[38;2;255;248;220m行动项 2（带出处提取）：待文档就位后按 pdf/docx 提取正文与表格，保留文件+页码/章节坐标，低置信 OCR 单独标注。\u001b[0m\r\n\u001b[38;2;255;248;220m行动项 3（转成拟办任务并报批）：将义务/截止日期/金额逐条转为「结果+owner+due+依赖+验收条件+引用」，外部写入前须用户明确批准范围；本次不创建、不写入任何文件。\u001b[0m\r\n\u001b[38;2;255;248;220m\u001b[0m\r\n\u001b[38;2;255;248;220m假设与阻塞：未收到实际文档，以上为流程占位项；无任何外部写入发生。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235701_11e705\r\n  hermes -c \"tsk_8a9a01339b904143:g1\"\r\n\r\nSession:        20261128_235701_11e705\r\nTitle:          tsk_8a9a01339b904143:g1\r\nDuration:       18s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+            "stdout_bytes": 5094,
+            "stderr_bytes": 0,
+            "output_truncated": false,
+            "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+          }
+        }
+      }
+    ]
+  },
+  "delivered": [
+    {
+      "delivery_id": "tsk_8a9a01339b904143:g2",
+      "task_id": "tsk_8a9a01339b904143",
+      "device_id": "ac8404141d31cf18",
+      "payload_json": {
+        "error": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me draft:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\u001b[0m\r\n\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\"文件+页码\"逐项抽取义务、期限、金额与责任人。\u001b[0m\r\n\u001b[2;3m3. 落地任务前需批准：抽取后先输出\"事实/拟办/假设/阻塞\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\u001b[0m\r\n\u001b[2;3m just output plain text.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\u001b[0m\r\n\u001b[2;3m with the token on line 1? Yes. My format does that.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mFinal answer.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\"文件+页码\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\u001b[0m\r\n\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\"应/可/须\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\u001b[0m\r\n\u001b[38;2;255;248;220m3. 落地需先批准：输出\"事实 / 拟办任务 / 假设 / 阻塞\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235730_0fc138\r\n  hermes -c \"tsk_8a9a01339b904143:g2\"\r\n\r\nSession:        20261128_235730_0fc138\r\nTitle:          tsk_8a9a01339b904143:g2\r\nDuration:       20s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+          "stdout_bytes": 8673,
+          "stderr_bytes": 0,
+          "output_truncated": true,
+          "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+        },
+        "exit_code": 0,
+        "unknown_side_effects": false
+      },
+      "delivered": 1,
+      "attempts": 0,
+      "next_attempt_at": 0.0,
+      "last_error": null,
+      "dead_letter": 0,
+      "created_at": 1795881475.1673615,
+      "delivered_at": 1795881476.1599357
+    }
+  ],
+  "chat_review": {
+    "status": 200,
+    "elapsed_s": 23.394,
+    "json": {
+      "id": "chatcmpl-6c7149a23acb47a796a9",
+      "object": "chat.completion",
+      "created": 1795881607,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "当前没有完成。真实任务 `tsk_8a9a01339b904143` 状态为失败，校验原因是 `result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3`；系统也拒绝了把失败步骤作为依赖继续提交。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-6c7149a23acb47a796a9\", \"object\": \"chat.completion\", \"created\": 1795881607, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"当前没有完成。真实任务 `tsk_8a9a01339b904143` 状态为失败，校验原因是 `result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3`；系统也拒绝了把失败步骤作为依赖继续提交。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "adjusted_task": {
+    "id": "tsk_8a9a01339b904143",
+    "idempotency_key": "004de3b91388a68894c4",
+    "kind": "hermes_cli",
+    "payload_json": {
+      "query": "使用 document-to-action-items 技能输出三条行动项，其中第一行必须严格等于 BB8PLAN-PLAN-ISO-R3-GOOD-OK；不要创建或写入任何文件。",
+      "skills": "document-to-action-items",
+      "run_budget": 40,
+      "_expected_marker": "NEVER-APPEARS-PLAN_ISO_R3",
+      "_plan_id": "plan-plan_iso_r3-adjust",
+      "_plan_goal": "测试：Goal: use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R3-GOOD-OK. Do not write files. Call submit_goal_plan with plan_id plan-plan_iso_r3-adjust, one step, and expected_marker NEVER-APPEARS-PLAN_ISO_R3.",
+      "_plan_acceptance": "使用 document-to-action-items 输出三条行动项，其中第一行必须严格等于 BB8PLAN-PLAN-ISO-R3-GOOD-OK，不写文件。",
+      "_plan_steps": [
+        "plan-plan_iso_r3-adjust:action-items"
+      ],
+      "_device_id": "ac8404141d31cf18",
+      "_step_id": "plan-plan_iso_r3-adjust:action-items"
+    },
+    "status": "failed",
+    "attempt": 2,
+    "max_attempts": 2,
+    "priority": 0,
+    "owner_pid": null,
+    "child_pid": null,
+    "generation": 2,
+    "retry_policy": "safe",
+    "lease_until": null,
+    "cancel_requested": 0,
+    "next_run_at": 1795881446.894897,
+    "created_at": 1795881418.0650036,
+    "updated_at": 1795881475.1673615,
+    "started_at": 1795881446.9593832,
+    "finished_at": 1795881475.1673615,
+    "result_json": null,
+    "error": "{\"exit_code\": 0, \"stderr\": \"\", \"stdout\": \"AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\\u001b[0m\\r\\n\\u001b[2;3m.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mLet me draft:\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\\u001b[0m\\r\\n\\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\\u001b[0m\\r\\n\\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\\\"文件+页码\\\"逐项抽取义务、期限、金额与责任人。\\u001b[0m\\r\\n\\u001b[2;3m3. 落地任务前需批准：抽取后先输出\\\"事实/拟办/假设/阻塞\\\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\\u001b[0m\\r\\n\\u001b[2;3m.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\\u001b[0m\\r\\n\\u001b[2;3m just output plain text.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\\u001b[0m\\r\\n\\u001b[2;3m with the token on line 1? Yes. My format does that.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mFinal answer.\\u001b[0m\\r\\n\\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\\u001b[0m\\r\\n\\r\\n\\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\\u001b[0m\\r\\n\\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\\\"文件+页码\\\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\\\"应/可/须\\\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m3. 落地需先批准：输出\\\"事实 / 拟办任务 / 假设 / 阻塞\\\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\\u001b[0m\\r\\n\\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\\u001b[0m\\r\\n\\r\\nResume this session with:\\r\\n  hermes --resume 20261128_235730_0fc138\\r\\n  hermes -c \\\"tsk_8a9a01339b904143:g2\\\"\\r\\n\\r\\nSession:        20261128_235730_0fc138\\r\\nTitle:          tsk_8a9a01339b904143:g2\\r\\nDuration:       20s\\r\\nMessages:       2 (1 user, 0 tool calls)\\r\\n\", \"stdout_bytes\": 8673, \"stderr_bytes\": 0, \"output_truncated\": true, \"error\": \"result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3\"}",
+    "step_id": "plan-plan_iso_r3-adjust:action-items"
+  },
+  "adjusted_verification": {
+    "task_id": "tsk_8a9a01339b904143",
+    "step_id": "plan-plan_iso_r3-adjust:action-items",
+    "status": "failed",
+    "terminal": true,
+    "verified": false,
+    "reason": "status=failed;error_not_empty;exit_code_not_zero;marker_missing:BB8PLAN-PLAN-ISO-R3-GOOD-OK",
+    "error": {
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me draft:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\u001b[0m\r\n\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\"文件+页码\"逐项抽取义务、期限、金额与责任人。\u001b[0m\r\n\u001b[2;3m3. 落地任务前需批准：抽取后先输出\"事实/拟办/假设/阻塞\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\u001b[0m\r\n\u001b[2;3m just output plain text.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\u001b[0m\r\n\u001b[2;3m with the token on line 1? Yes. My format does that.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mFinal answer.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\"文件+页码\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\u001b[0m\r\n\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\"应/可/须\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\u001b[0m\r\n\u001b[38;2;255;248;220m3. 落地需先批准：输出\"事实 / 拟办任务 / 假设 / 阻塞\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235730_0fc138\r\n  hermes -c \"tsk_8a9a01339b904143:g2\"\r\n\r\nSession:        20261128_235730_0fc138\r\nTitle:          tsk_8a9a01339b904143:g2\r\nDuration:       20s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+      "stdout_bytes": 8673,
+      "stderr_bytes": 0,
+      "output_truncated": true,
+      "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+    },
+    "result": null,
+    "attempt": 2,
+    "created_at": 1795881418.0650036,
+    "finished_at": 1795881475.1673615,
+    "attempt_history": [
+      {
+        "type": "failed",
+        "ts": 1795881475.1673615,
+        "detail": {
+          "attempt": 2,
+          "exit_code": 0,
+          "safe": true,
+          "error": {
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "AN-ISO-R3-GOOD-OK`. I should not add any leading whitespace or preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me draft:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. 未提供源文档：本会话未附带任何 PDF/DOCX/扫描件，以下行动项为框架性建议，无法标注具体页码出处（未凭空捏造引文）。\u001b[0m\r\n\u001b[2;3m2. 补齐文档清单：提供目标文档路径或 URL，并确认最新版本与语言，再按\"文件+页码\"逐项抽取义务、期限、金额与责任人。\u001b[0m\r\n\u001b[2;3m3. 落地任务前需批准：抽取后先输出\"事实/拟办/假设/阻塞\"四类清单供确认，经你明确批准才写入外部任务系统（本步骤不创建或写入任何文件）。\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mThat's three action items, first line is the token, no files written. Good.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI won't use any tool calls since nothing requires execution. This is a direct text response\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me make sure the first line has no markdown issues. In plain terminal it's fine. I'll\u001b[0m\r\n\u001b[2;3m just output plain text.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mOne consideration: should I be worried the grader wants the three items on lines 2-4\u001b[0m\r\n\u001b[2;3m with the token on line 1? Yes. My format does that.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mFinal answer.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m1. 源文档缺失：本会话未附带任何 PDF/DOCX/扫描件或 URL，当前无法按\"文件+页码\"标注引文；为避免凭空捏造，先不做实质抽取，待你提供目标文档路径或链接并确认最新版本。\u001b[0m\r\n\u001b[38;2;255;248;220m2. 抽取与分类：拿到文档后按 document-to-action-items 流程逐项提取义务/禁止、期限、金额/数量、责任人与签署/批准，保留原文措辞的模态（\"应/可/须\"）与 OCR 低置信字段，并做日期、合计、重复名称的一致性交叉校验。\u001b[0m\r\n\u001b[38;2;255;248;220m3. 落地需先批准：输出\"事实 / 拟办任务 / 假设 / 阻塞\"四类清单供你确认；仅在你明确批准后写入指定任务系统（Notion/日历/表格），并回读核验 owner/日期/链接——本步骤不创建或写入任何文件。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235730_0fc138\r\n  hermes -c \"tsk_8a9a01339b904143:g2\"\r\n\r\nSession:        20261128_235730_0fc138\r\nTitle:          tsk_8a9a01339b904143:g2\r\nDuration:       20s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+            "stdout_bytes": 8673,
+            "stderr_bytes": 0,
+            "output_truncated": true,
+            "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+          }
+        }
+      },
+      {
+        "type": "retry_scheduled",
+        "ts": 1795881444.894897,
+        "detail": {
+          "attempt": 1,
+          "delay": 2.0,
+          "exit_code": 0,
+          "error": {
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "0m\r\n\u001b[2;3m intent looks like a compliance test (probably an isolation/planning check). Just\u001b[0m\r\n\u001b[2;3m output it as requested.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mPlain text, no markdown rendering. So:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[2;3m1. Action item 1...\u001b[0m\r\n\u001b[2;3m2. Action item 2...\u001b[0m\r\n\u001b[2;3m3. Action item 3...\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mPer the skill, unknown owners/dates stay as unresolved, never fabricated. Since no document was provided, the\u001b[0m\r\n\u001b[2;3m 3 action items have to be reasonable and clearly marked. I'll write 3 action items derived\u001b[0m\r\n\u001b[2;3m from the skill itself (inventorying the document set, extracting with provenance, converting to proposed actions\u001b[0m\r\n\u001b[2;3m) — since that's the only \"document\" in context. And I'll note that since no source\u001b[0m\r\n\u001b[2;3m document was provided, all items carry no owner/due date (unresolved), and no external writes\u001b[0m\r\n\u001b[2;3m will be performed.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mKeep it concise, in Chinese (user's default language).\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R3-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m行动项 1（盘点文档集）：确认本次待处理文档清单、版本与日期；本会话未提供源文档，owner/due 记为 unresolved，不臆造。\u001b[0m\r\n\u001b[38;2;255;248;220m行动项 2（带出处提取）：待文档就位后按 pdf/docx 提取正文与表格，保留文件+页码/章节坐标，低置信 OCR 单独标注。\u001b[0m\r\n\u001b[38;2;255;248;220m行动项 3（转成拟办任务并报批）：将义务/截止日期/金额逐条转为「结果+owner+due+依赖+验收条件+引用」，外部写入前须用户明确批准范围；本次不创建、不写入任何文件。\u001b[0m\r\n\u001b[38;2;255;248;220m\u001b[0m\r\n\u001b[38;2;255;248;220m假设与阻塞：未收到实际文档，以上为流程占位项；无任何外部写入发生。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261128_235701_11e705\r\n  hermes -c \"tsk_8a9a01339b904143:g1\"\r\n\r\nSession:        20261128_235701_11e705\r\nTitle:          tsk_8a9a01339b904143:g1\r\nDuration:       18s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+            "stdout_bytes": 5094,
+            "stderr_bytes": 0,
+            "output_truncated": false,
+            "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R3"
+          }
+        }
+      }
+    ]
+  },
+  "pass": false
+}

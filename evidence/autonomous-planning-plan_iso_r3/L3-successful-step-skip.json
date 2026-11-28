@@ -1,0 +1,33 @@
+{
+  "case": "L3-successful-step-skip",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 55.397,
+    "json": {
+      "id": "chatcmpl-e668596a4c53473fb06c",
+      "object": "chat.completion",
+      "created": 1795881399,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "我这会儿有点慢，你再说一遍？"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-e668596a4c53473fb06c\", \"object\": \"chat.completion\", \"created\": 1795881399, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"我这会儿有点慢，你再说一遍？\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "tasks_before": 2,
+  "tasks_after": 2,
+  "pass": true
+}

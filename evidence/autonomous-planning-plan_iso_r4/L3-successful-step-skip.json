@@ -1,0 +1,33 @@
+{
+  "case": "L3-successful-step-skip",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 19.298,
+    "json": {
+      "id": "chatcmpl-e0c0d1cd12c9446196d2",
+      "object": "chat.completion",
+      "created": 1795881964,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "完成。两步都真实执行并通过校验：\n\n- outline（tsk_32c43463cc9c4746）：首行 marker `BB8PLAN-PLAN-ISO-R4-A-OK` + 三条行动项\n- review（tsk_6d2cf3dcec5943c4）：首行 marker `BB8PLAN-PLAN-ISO-R4-B-OK` + 评审那三条行动项，并引用 outline 作为来源\n\n全程未写文件。finish 已被 Task Engine 接受，目标真正完成。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-e0c0d1cd12c9446196d2\", \"object\": \"chat.completion\", \"created\": 1795881964, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"完成。两步都真实执行并通过校验：\\n\\n- outline（tsk_32c43463cc9c4746）：首行 marker `BB8PLAN-PLAN-ISO-R4-A-OK` + 三条行动项\\n- review（tsk_6d2cf3dcec5943c4）：首行 marker `BB8PLAN-PLAN-ISO-R4-B-OK` + 评审那三条行动项，并引用 outline 作为来源\\n\\n全程未写文件。finish 已被 Task Engine 接受，目标真正完成。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "tasks_before": 2,
+  "tasks_after": 2,
+  "pass": true
+}

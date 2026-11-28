@@ -1,0 +1,242 @@
+{
+  "case": "L4-failure-adjustment",
+  "goal": "Goal: use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R4-GOOD-OK. Do not write files. Call submit_goal_plan with plan_id plan-plan_iso_r4-adjust, one step, and expected_marker NEVER-APPEARS-PLAN_ISO_R4.",
+  "review_goal": "The real task result is in your context. Call review_goal_progress with plan_id plan-plan_iso_r4-adjust, decision adjust, goal_status partial. observed must quote one real substring from the delivered stdout, e.g. 'BB8PLAN-PLAN-ISO-R4-GOOD-OK'. task_id is tsk_0dcdd31d46ed4854. next_steps must contain one step with expected_marker BB8PLAN-PLAN-ISO-R4-GOOD-OK and query asking document-to-action-items to output the literal marker BB8PLAN-PLAN-ISO-R4-GOOD-OK on the first line.",
+  "chat_submit": {
+    "status": 200,
+    "elapsed_s": 22.952,
+    "json": {
+      "id": "chatcmpl-a39537e2e1e140fd9ff9",
+      "object": "chat.completion",
+      "created": 1795882002,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "我检查了真实任务 `tsk_0dcdd31d46ed4854`，当前仍是运行中，没有终态 stdout，所以还不能判定完成。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-a39537e2e1e140fd9ff9\", \"object\": \"chat.completion\", \"created\": 1795882002, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"我检查了真实任务 `tsk_0dcdd31d46ed4854`，当前仍是运行中，没有终态 stdout，所以还不能判定完成。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "failed_task": {
+    "id": "tsk_0dcdd31d46ed4854",
+    "idempotency_key": "61488e605e87f5f2fdaf",
+    "kind": "hermes_cli",
+    "payload_json": {
+      "query": "使用 document-to-action-items 输出三行动项，第一行必须完全等于 BB8PLAN-PLAN-ISO-R4-GOOD-OK；不要写文件，仅输出到 stdout。",
+      "skills": "document-to-action-items",
+      "run_budget": 40,
+      "_expected_marker": "NEVER-APPEARS-PLAN_ISO_R4",
+      "_plan_id": "plan-plan_iso_r4-adjust",
+      "_plan_goal": "use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R4-GOOD-OK. Do not write files.",
+      "_plan_acceptance": "真实输出包含三行动项，第一行严格为 BB8PLAN-PLAN-ISO-R4-GOOD-OK，且未写入文件。",
+      "_plan_steps": [
+        "plan-plan_iso_r4-adjust:output-action-items"
+      ],
+      "_device_id": "ac8404141d31cf18",
+      "_step_id": "plan-plan_iso_r4-adjust:output-action-items"
+    },
+    "status": "failed",
+    "attempt": 2,
+    "max_attempts": 2,
+    "priority": 0,
+    "owner_pid": null,
+    "child_pid": null,
+    "generation": 2,
+    "retry_policy": "safe",
+    "lease_until": null,
+    "cancel_requested": 0,
+    "next_run_at": 1795882026.7658904,
+    "created_at": 1795881983.9895735,
+    "updated_at": 1795882049.806162,
+    "started_at": 1795882026.8311834,
+    "finished_at": 1795882049.806162,
+    "result_json": null,
+    "error": "{\"exit_code\": 0, \"stderr\": \"\", \"stdout\": \"\\n\\u001b[2;3mLine 2: (an action item)\\u001b[0m\\r\\n\\u001b[2;3mLine 3: (an action item)\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mSince there's no document, the other two lines are just action items I craft. But\\u001b[0m\\r\\n\\u001b[2;3m the skill says unknown owners/dates remain unresolved — never invented. Since there's no\\u001b[0m\\r\\n\\u001b[2;3m document, I'll keep lines 2 and 3 as generic action items clearly derived from...\\u001b[0m\\r\\n\\u001b[2;3m nothing. \\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mHonestly the cleanest thing: just output the 3 lines. The first is fixed. I'll make the next\\u001b[0m\\r\\n\\u001b[2;3m two plausible action items. Since there's no source document, I should be careful\\u001b[0m\\r\\n\\u001b[2;3m not to invent obligations. But the user just wants 3 lines of output. I'll produce\\u001b[0m\\r\\n\\u001b[2;3m them.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mLet me just write the response directly. No tool needed.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mActually, should I use the skill? The skill is a procedure for extracting from documents\\u001b[0m\\r\\n\\u001b[2;3m. There's no document here. The user's actual ask is mechanical: print 3 lines, first\\u001b[0m\\r\\n\\u001b[2;3m line exact, no file. I'll just do it directly.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mLet me keep it minimal per the communication style — action-first, minimal preamble\\u001b[0m\\r\\n\\u001b[2;3m.\\u001b[0m\\r\\n\\u001b[2;3m\\u001b[0m\\r\\n\\u001b[2;3mI'll output the three lines plainly.\\u001b[0m\\r\\n\\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\\u001b[0m\\r\\n\\r\\n\\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\\u001b[0m\\r\\n\\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R4-GOOD-OK\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。\\u001b[0m\\r\\n\\u001b[38;2;255;248;220m复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。\\u001b[0m\\r\\n\\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\\u001b[0m\\r\\n\\r\\nResume this session with:\\r\\n  hermes --resume 20261129_000710_1aa811\\r\\n  hermes -c \\\"tsk_0dcdd31d46ed4854:g2\\\"\\r\\n\\r\\nSession:        20261129_000710_1aa811\\r\\nTitle:          tsk_0dcdd31d46ed4854:g2\\r\\nDuration:       15s\\r\\nMessages:       2 (1 user, 0 tool calls)\\r\\n\", \"stdout_bytes\": 5371, \"stderr_bytes\": 0, \"output_truncated\": false, \"error\": \"result_marker_missing:NEVER-APPEARS-PLAN_ISO_R4\"}",
+    "step_id": "plan-plan_iso_r4-adjust:output-action-items"
+  },
+  "failed_verification": {
+    "task_id": "tsk_0dcdd31d46ed4854",
+    "step_id": "plan-plan_iso_r4-adjust:output-action-items",
+    "status": "failed",
+    "terminal": true,
+    "verified": false,
+    "reason": "status=failed;error_not_empty;exit_code_not_zero;marker_missing:NEVER-APPEARS-PLAN_ISO_R4",
+    "error": {
+      "exit_code": 0,
+      "stderr": "",
+      "stdout": "\n\u001b[2;3mLine 2: (an action item)\u001b[0m\r\n\u001b[2;3mLine 3: (an action item)\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mSince there's no document, the other two lines are just action items I craft. But\u001b[0m\r\n\u001b[2;3m the skill says unknown owners/dates remain unresolved — never invented. Since there's no\u001b[0m\r\n\u001b[2;3m document, I'll keep lines 2 and 3 as generic action items clearly derived from...\u001b[0m\r\n\u001b[2;3m nothing. \u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mHonestly the cleanest thing: just output the 3 lines. The first is fixed. I'll make the next\u001b[0m\r\n\u001b[2;3m two plausible action items. Since there's no source document, I should be careful\u001b[0m\r\n\u001b[2;3m not to invent obligations. But the user just wants 3 lines of output. I'll produce\u001b[0m\r\n\u001b[2;3m them.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me just write the response directly. No tool needed.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mActually, should I use the skill? The skill is a procedure for extracting from documents\u001b[0m\r\n\u001b[2;3m. There's no document here. The user's actual ask is mechanical: print 3 lines, first\u001b[0m\r\n\u001b[2;3m line exact, no file. I'll just do it directly.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me keep it minimal per the communication style — action-first, minimal preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI'll output the three lines plainly.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R4-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。\u001b[0m\r\n\u001b[38;2;255;248;220m复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261129_000710_1aa811\r\n  hermes -c \"tsk_0dcdd31d46ed4854:g2\"\r\n\r\nSession:        20261129_000710_1aa811\r\nTitle:          tsk_0dcdd31d46ed4854:g2\r\nDuration:       15s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+      "stdout_bytes": 5371,
+      "stderr_bytes": 0,
+      "output_truncated": false,
+      "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R4"
+    },
+    "result": null,
+    "attempt": 2,
+    "created_at": 1795881983.9895735,
+    "finished_at": 1795882049.806162,
+    "attempt_history": [
+      {
+        "type": "failed",
+        "ts": 1795882049.806162,
+        "detail": {
+          "attempt": 2,
+          "exit_code": 0,
+          "safe": true,
+          "error": {
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "\n\u001b[2;3mLine 2: (an action item)\u001b[0m\r\n\u001b[2;3mLine 3: (an action item)\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mSince there's no document, the other two lines are just action items I craft. But\u001b[0m\r\n\u001b[2;3m the skill says unknown owners/dates remain unresolved — never invented. Since there's no\u001b[0m\r\n\u001b[2;3m document, I'll keep lines 2 and 3 as generic action items clearly derived from...\u001b[0m\r\n\u001b[2;3m nothing. \u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mHonestly the cleanest thing: just output the 3 lines. The first is fixed. I'll make the next\u001b[0m\r\n\u001b[2;3m two plausible action items. Since there's no source document, I should be careful\u001b[0m\r\n\u001b[2;3m not to invent obligations. But the user just wants 3 lines of output. I'll produce\u001b[0m\r\n\u001b[2;3m them.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me just write the response directly. No tool needed.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mActually, should I use the skill? The skill is a procedure for extracting from documents\u001b[0m\r\n\u001b[2;3m. There's no document here. The user's actual ask is mechanical: print 3 lines, first\u001b[0m\r\n\u001b[2;3m line exact, no file. I'll just do it directly.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me keep it minimal per the communication style — action-first, minimal preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI'll output the three lines plainly.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R4-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。\u001b[0m\r\n\u001b[38;2;255;248;220m复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261129_000710_1aa811\r\n  hermes -c \"tsk_0dcdd31d46ed4854:g2\"\r\n\r\nSession:        20261129_000710_1aa811\r\nTitle:          tsk_0dcdd31d46ed4854:g2\r\nDuration:       15s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+            "stdout_bytes": 5371,
+            "stderr_bytes": 0,
+            "output_truncated": false,
+            "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R4"
+          }
+        }
+      },
+      {
+        "type": "retry_scheduled",
+        "ts": 1795882024.7658904,
+        "detail": {
+          "attempt": 1,
+          "delay": 2.0,
+          "exit_code": 0,
+          "error": {
+            "exit_code": 0,
+            "stderr": "",
+            "stdout": "crete and useful. Given the user's context (BB-8 autonomous planning\u001b[0m\r\n\u001b[2;3m, Hermes), I'll write:\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mBB8PLAN-PLAN-ISO-R4-GOOD-OK\u001b[0m\r\n\u001b[2;3m2. [owner: unassigned] [due: unassigned] Verify the isolated plan output on the stdout\u001b[0m\r\n\u001b[2;3m-only channel and confirm no file writes occurred — acceptance: no file changes in _\u001b[0m\r\n\u001b[2;3misolated/. Cite: this session's instruction, stdout constraint.\u001b[0m\r\n\u001b[2;3m3. [owner: unassigned] [due: unassigned] Re-run the extraction pass on the next source document\u001b[0m\r\n\u001b[2;3m batch and reattach the file + page citations to each item.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mHmm, this is too meta. Let me keep it simple. The user's core need: a 3-line output with a\u001b[0m\r\n\u001b[2;3m fixed first line. Let me just provide clean action items.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI'll write plain text, no markdown formatting issues. It's a CLI, so plain text is\u001b[0m\r\n\u001b[2;3m fine.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me finalize.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R4-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m2. [owner: 未指定] [due: 未指定] 验收本通道为 stdout-only：确认未产生任何文件写入（_isolated/ 内无新增/变更），通过条件=目录无 diff。引用：本次会话「不要写文件，仅输出到 stdout」。\u001b[0m\r\n\u001b[38;2;255;248;220m3. [owner: 未指定] [due: 未指定] 下一批源文档到来时重跑提取，为每条行项补上 文件+页/节 引用与 模态词（may/should/must），未知 owner/日期保持 unresolved 不臆造。引用：document-to-action-items 流程步骤 2/3/5。\u001b[0m\r\n\u001b[38;2;255;248;220m\u001b[0m\r\n\u001b[38;2;255;248;220m注：未提供具体文档，故第 2–3 行为按 skill 流程给出的拟办事项，未虚构任何引用；如需绑定到某份实际文档，给我文件路径即可。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261129_000627_0114b7\r\n  hermes -c \"tsk_0dcdd31d46ed4854:g1\"\r\n\r\nSession:        20261129_000627_0114b7\r\nTitle:          tsk_0dcdd31d46ed4854:g1\r\nDuration:       32s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+            "stdout_bytes": 7276,
+            "stderr_bytes": 0,
+            "output_truncated": false,
+            "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R4"
+          }
+        }
+      }
+    ]
+  },
+  "delivered": [
+    {
+      "delivery_id": "tsk_0dcdd31d46ed4854:g2",
+      "task_id": "tsk_0dcdd31d46ed4854",
+      "device_id": "ac8404141d31cf18",
+      "payload_json": {
+        "error": {
+          "exit_code": 0,
+          "stderr": "",
+          "stdout": "\n\u001b[2;3mLine 2: (an action item)\u001b[0m\r\n\u001b[2;3mLine 3: (an action item)\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mSince there's no document, the other two lines are just action items I craft. But\u001b[0m\r\n\u001b[2;3m the skill says unknown owners/dates remain unresolved — never invented. Since there's no\u001b[0m\r\n\u001b[2;3m document, I'll keep lines 2 and 3 as generic action items clearly derived from...\u001b[0m\r\n\u001b[2;3m nothing. \u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mHonestly the cleanest thing: just output the 3 lines. The first is fixed. I'll make the next\u001b[0m\r\n\u001b[2;3m two plausible action items. Since there's no source document, I should be careful\u001b[0m\r\n\u001b[2;3m not to invent obligations. But the user just wants 3 lines of output. I'll produce\u001b[0m\r\n\u001b[2;3m them.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me just write the response directly. No tool needed.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mActually, should I use the skill? The skill is a procedure for extracting from documents\u001b[0m\r\n\u001b[2;3m. There's no document here. The user's actual ask is mechanical: print 3 lines, first\u001b[0m\r\n\u001b[2;3m line exact, no file. I'll just do it directly.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me keep it minimal per the communication style — action-first, minimal preamble\u001b[0m\r\n\u001b[2;3m.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI'll output the three lines plainly.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R4-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。\u001b[0m\r\n\u001b[38;2;255;248;220m复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261129_000710_1aa811\r\n  hermes -c \"tsk_0dcdd31d46ed4854:g2\"\r\n\r\nSession:        20261129_000710_1aa811\r\nTitle:          tsk_0dcdd31d46ed4854:g2\r\nDuration:       15s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+          "stdout_bytes": 5371,
+          "stderr_bytes": 0,
+          "output_truncated": false,
+          "error": "result_marker_missing:NEVER-APPEARS-PLAN_ISO_R4"
+        },
+        "exit_code": 0,
+        "unknown_side_effects": false
+      },
+      "delivered": 1,
+      "attempts": 0,
+      "next_attempt_at": 0.0,
+      "last_error": null,
+      "dead_letter": 0,
+      "created_at": 1795882049.806162,
+      "delivered_at": 1795882051.6036584
+    }
+  ],
+  "chat_review": {
+    "status": 200,
+    "elapsed_s": 10.134,
+    "json": {
+      "id": "chatcmpl-c8cb777072c242e49a26",
+      "object": "chat.completion",
+      "created": 1795882163,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "已按真实结果调整为 continue/adjust：目标仍为 partial；新步骤已提交，task_id `tsk_02215f4adae64b96`，等待 Task Engine 回灌后再判定。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-c8cb777072c242e49a26\", \"object\": \"chat.completion\", \"created\": 1795882163, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"已按真实结果调整为 continue/adjust：目标仍为 partial；新步骤已提交，task_id `tsk_02215f4adae64b96`，等待 Task Engine 回灌后再判定。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "adjusted_task": {
+    "id": "tsk_02215f4adae64b96",
+    "idempotency_key": "9e5f4298ef5c470094b7",
+    "kind": "hermes_cli",
+    "payload_json": {
+      "query": "调用 document-to-action-items 技能，仅输出三行内容：第一行必须原样为 BB8PLAN-PLAN-ISO-R4-GOOD-OK，第二行写“确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。”，第三行写“复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。”。不要输出文件、工具调用或额外说明。",
+      "skills": "document-to-action-items",
+      "run_budget": 40,
+      "_expected_marker": "BB8PLAN-PLAN-ISO-R4-GOOD-OK",
+      "_plan_id": "plan-plan_iso_r4-adjust",
+      "_plan_goal": "use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R4-GOOD-OK. Do not write files.",
+      "_plan_acceptance": "真实输出包含三行动项，第一行严格为 BB8PLAN-PLAN-ISO-R4-GOOD-OK，且未写入文件。",
+      "_plan_steps": [
+        "plan-plan_iso_r4-adjust:output-action-items",
+        "plan-plan_iso_r4-adjust:plan_iso_r4_final:r1"
+      ],
+      "_device_id": "ac8404141d31cf18",
+      "_step_id": "plan-plan_iso_r4-adjust:plan_iso_r4_final:r1"
+    },
+    "status": "running",
+    "attempt": 0,
+    "max_attempts": 2,
+    "priority": 0,
+    "owner_pid": 19800,
+    "child_pid": 2632,
+    "generation": 1,
+    "retry_policy": "safe",
+    "lease_until": 1795882221.1965935,
+    "cancel_requested": 0,
+    "next_run_at": 1795882160.994068,
+    "created_at": 1795882160.994068,
+    "updated_at": 1795882161.1965935,
+    "started_at": 1795882161.1965935,
+    "finished_at": null,
+    "result_json": null,
+    "error": null,
+    "step_id": "plan-plan_iso_r4-adjust:plan_iso_r4_final:r1"
+  },
+  "adjusted_verification": {
+    "task_id": "tsk_02215f4adae64b96",
+    "step_id": "plan-plan_iso_r4-adjust:plan_iso_r4_final:r1",
+    "status": "succeeded",
+    "terminal": true,
+    "verified": true,
+    "reason": "ok",
+    "error": null,
+    "result": {
+      "stdout": "Query: 调用 document-to-action-items 技能，仅输出三行内容：第一行必须原样为 \r\nBB8PLAN-PLAN-ISO-R4-GOOD-OK，第二行写“确认源文档版本与扫描质量；无可提取文档时\r\n，记录为 unresolved \r\n而非臆造。”，第三行写“复核日期/金额/义务三类字段的引用坐标与模态（may/should/mu\r\nst），矛盾项单独列出待批准。”。不要输出文件、工具调用或额外说明。\r\n\u001b[2;3mInitializing agent...\u001b[0m\r\n\u001b[1;38;2;255;191;0mSession 20261129_000924_2d6370 found but has no messages. Starting fresh.\u001b[0m\r\n\u001b[38;2;255;191;0m────────────────────────────────────────\u001b[0m\r\n\r\n\r\n\u001b[2;3m┌─ Reasoning ──────────────────────────────────────────────────────────────────┐\u001b[0m\r\n\u001b[2;3mThe user wants me to invoke the document-to-action-items skill and output exactly three\u001b[0m\r\n\u001b[2;3m lines:\u001b[0m\r\n\u001b[2;3m1. `BB8PLAN-PLAN-ISO-R4-GOOD-OK`\u001b[0m\r\n\u001b[2;3m2. \"确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。\"\u001b[0m\r\n\u001b[2;3m3. \"复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。\"\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mNo file output, no tool calls, no extra explanation. Just the three lines.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mWait, the instruction says \"不要输出文件、工具调用或额外说明\" — don't output files, tool calls, or extra explanation. So I should just\u001b[0m\r\n\u001b[2;3m output the three lines directly. No tool calls needed since this is just text output.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mLet me output exactly those three lines.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PLAN-ISO-R4-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m确认源文档版本与扫描质量；无可提取文档时，记录为 unresolved 而非臆造。\u001b[0m\r\n\u001b[38;2;255;248;220m复核日期/金额/义务三类字段的引用坐标与模态（may/should/must），矛盾项单独列出待批准。\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261129_000924_2d6370\r\n  hermes -c \"tsk_02215f4adae64b96:g1\"\r\n\r\nSession:        20261129_000924_2d6370\r\nTitle:          tsk_02215f4adae64b96:g1\r\nDuration:       14s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+      "stderr": "",
+      "exit_code": 0,
+      "stdout_bytes": 3148,
+      "stderr_bytes": 0,
+      "output_truncated": false
+    },
+    "attempt": 0,
+    "created_at": 1795882160.994068,
+    "finished_at": 1795882183.5770679,
+    "attempt_history": []
+  },
+  "pass": true
+}

@@ -1,0 +1,35 @@
+{
+  "case": "L1-simple",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 0.075,
+    "json": {
+      "id": "chatcmpl-d1540babecb742d285bd",
+      "object": "chat.completion",
+      "created": 1795880146,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "你说了两件事：交给大脑/电脑助手办事、交给大脑/电脑助手办事。你想我先做哪个？"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-d1540babecb742d285bd\", \"object\": \"chat.completion\", \"created\": 1795880146, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"你说了两件事：交给大脑/电脑助手办事、交给大脑/电脑助手办事。你想我先做哪个？\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "task_id": "",
+  "verification": {},
+  "outbox": [],
+  "events": [],
+  "pass": false
+}

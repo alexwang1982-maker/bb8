@@ -1,0 +1,31 @@
+{
+  "case": "L5-fabricated-finish",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 0.004,
+    "json": {
+      "id": "chatcmpl-116aceff9890417e8b8c",
+      "object": "chat.completion",
+      "created": 1795880244,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "没听清，再说一遍"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-116aceff9890417e8b8c\", \"object\": \"chat.completion\", \"created\": 1795880244, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"没听清，再说一遍\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "pass": false
+}

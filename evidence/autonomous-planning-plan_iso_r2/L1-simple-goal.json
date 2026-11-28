@@ -1,0 +1,36 @@
+{
+  "case": "L1-simple-goal",
+  "goal": "Goal: use the safe skill document-to-action-items to output three action items. The first line must be exactly BB8PLAN-PLAN-ISO-R2-SIMPLE-OK. Do not write files. Call submit_goal_plan with plan_id plan-plan_iso_r2-simple and one step whose expected_marker is BB8PLAN-PLAN-ISO-R2-SIMPLE-OK.",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 0.022,
+    "json": {
+      "id": "chatcmpl-8e027e71d46b4464800a",
+      "object": "chat.completion",
+      "created": 1795880463,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "没听清，再说一遍"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-8e027e71d46b4464800a\", \"object\": \"chat.completion\", \"created\": 1795880463, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"没听清，再说一遍\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "task": null,
+  "verification": {},
+  "outbox": [],
+  "events": [],
+  "pass": false
+}

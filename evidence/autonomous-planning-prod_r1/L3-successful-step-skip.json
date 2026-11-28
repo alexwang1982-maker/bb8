@@ -1,0 +1,33 @@
+{
+  "case": "L3-successful-step-skip",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 17.194,
+    "json": {
+      "id": "chatcmpl-8158b848fc3f432b978b",
+      "object": "chat.completion",
+      "created": 1795882722,
+      "model": "deepseek-chat",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "已完成：Task Engine 确认 outline 和 review 两步都真实成功并通过校验。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-8158b848fc3f432b978b\", \"object\": \"chat.completion\", \"created\": 1795882722, \"model\": \"deepseek-chat\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"已完成：Task Engine 确认 outline 和 review 两步都真实成功并通过校验。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "tasks_before": 2,
+  "tasks_after": 2,
+  "pass": true
+}

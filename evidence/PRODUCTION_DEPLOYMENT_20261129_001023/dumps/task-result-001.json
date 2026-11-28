@@ -1,0 +1,14 @@
+{
+ "delivery_id": "tsk_50865fbc57294b9b",
+ "task_id": "tsk_50865fbc57294b9b",
+ "device_id": "",
+ "payload": {
+  "error": {
+   "exit_code": 2,
+   "stderr": "usage: hermes [-h] [--version] [-z PROMPT] [--usage-file PATH] [-m MODEL]\n              [--provider PROVIDER] [--reasoning LEVEL] [-t TOOLSETS]\n              [--resume SESSION] [--no-restore-cwd] [--in DIR]\n              [--continue [SESSION_NAME]] [--worktree] [--accept-hooks]\n              [--skills SKILLS] [--yolo] [--pass-session-id]\n              [--ignore-user-config] [--ignore-rules] [--safe-mode] [--tui]\n              [--native] [--cli] [--dev]\n              <command> ...\nhermes: error: unrecognized arguments: tsk_50865fbc57294b9b\n",
+   "stdout": ""
+  },
+  "exit_code": 2,
+  "unknown_side_effects": true
+ }
+}

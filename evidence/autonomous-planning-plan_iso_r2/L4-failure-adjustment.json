@@ -1,0 +1,65 @@
+{
+  "case": "L4-failure-adjustment",
+  "goal": "Goal: use document-to-action-items to output three action items with the first line exactly BB8PLAN-PLAN-ISO-R2-GOOD-OK. Do not write files. Call submit_goal_plan with plan_id plan-plan_iso_r2-adjust, one step, and expected_marker NEVER-APPEARS-PLAN_ISO_R2.",
+  "review_goal": "The real task result is in your context. Call review_goal_progress with plan_id plan-plan_iso_r2-adjust, decision adjust, goal_status partial. observed must quote one real substring from the delivered stdout, e.g. 'BB8PLAN-PLAN-ISO-R2-GOOD-OK'. task_id is . next_steps must contain one step with expected_marker BB8PLAN-PLAN-ISO-R2-GOOD-OK and query asking document-to-action-items to output the literal marker BB8PLAN-PLAN-ISO-R2-GOOD-OK on the first line.",
+  "chat_submit": {
+    "status": 200,
+    "elapsed_s": 0.013,
+    "json": {
+      "id": "chatcmpl-de1793db45ba4faeb43f",
+      "object": "chat.completion",
+      "created": 1795880781,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "没听清，再说一遍"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-de1793db45ba4faeb43f\", \"object\": \"chat.completion\", \"created\": 1795880781, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"没听清，再说一遍\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "failed_task": null,
+  "failed_verification": {},
+  "delivered": [],
+  "chat_review": {
+    "status": 200,
+    "elapsed_s": 0.01,
+    "json": {
+      "id": "chatcmpl-91b64ee618b64cc9bafb",
+      "object": "chat.completion",
+      "created": 1795880933,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "没听清，再说一遍"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-91b64ee618b64cc9bafb\", \"object\": \"chat.completion\", \"created\": 1795880933, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"没听清，再说一遍\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "adjusted_task": null,
+  "adjusted_verification": {},
+  "pass": false
+}

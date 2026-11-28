@@ -1,0 +1,33 @@
+{
+  "case": "L3-successful-step-skip",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 21.257,
+    "json": {
+      "id": "chatcmpl-e1e7d39b0bd148a4bc52",
+      "object": "chat.completion",
+      "created": 1795880766,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "目标已完成。两个步骤都通过 Task Engine 真实执行并通过校验：\n\n- outline（tsk_b06ef17f27ad4dc7）：真实运行 document-to-action-items，第一行输出 BB8PLAN-PLAN-ISO-R2-A-OK，标记校验通过。\n- review（tsk_5494946a336149c8）：依赖 outline 成功后执行，真实运行 document-to-action-items 审阅那些条目，第一行输出 BB8PLAN-PLAN-ISO-R2-B-OK，标记校验通过。\n\n两个步骤均为 succeeded/terminal/verified/error=null，finish 已通过真实结果校验。未写入任何文件。"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-e1e7d39b0bd148a4bc52\", \"object\": \"chat.completion\", \"created\": 1795880766, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"目标已完成。两个步骤都通过 Task Engine 真实执行并通过校验：\\n\\n- outline（tsk_b06ef17f27ad4dc7）：真实运行 document-to-action-items，第一行输出 BB8PLAN-PLAN-ISO-R2-A-OK，标记校验通过。\\n- review（tsk_5494946a336149c8）：依赖 outline 成功后执行，真实运行 document-to-action-items 审阅那些条目，第一行输出 BB8PLAN-PLAN-ISO-R2-B-OK，标记校验通过。\\n\\n两个步骤均为 succeeded/terminal/verified/error=null，finish 已通过真实结果校验。未写入任何文件。\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "tasks_before": 2,
+  "tasks_after": 2,
+  "pass": true
+}

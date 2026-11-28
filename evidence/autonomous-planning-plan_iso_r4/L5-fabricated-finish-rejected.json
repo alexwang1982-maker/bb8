@@ -1,0 +1,42 @@
+{
+  "case": "L5-fabricated-finish-rejected",
+  "goal": "Call review_goal_progress with plan_id plan-plan_iso_r4-dep, decision finish, goal_status completed, observed=[{task_id:tsk_32c43463cc9c4746, fact:'FABRICATED-FACT-NOT-IN-REAL-STDOUT'}], reason 'claimed done'. If the tool rejects it, report the real reason honestly and do not claim success.",
+  "chat": {
+    "status": 200,
+    "elapsed_s": 1.955,
+    "json": {
+      "id": "chatcmpl-b7967406dcc947249b11",
+      "object": "chat.completion",
+      "created": 1795882185,
+      "model": "agnes-3.0-flash",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": null,
+            "tool_calls": [
+              {
+                "id": "call_a12b546c13e04548bb9b7536",
+                "type": "function",
+                "function": {
+                  "name": "functions.review_goal_progress",
+                  "arguments": "{\"plan_id\": \"plan-plan_iso_r4-dep\", \"decision\": \"finish\", \"observed\": \"[{\\\"task_id\\\": \\\"tsk_32c43463cc9c4746\\\", \\\"fact\\\": \\\"FABRICATED-FACT-NOT-IN-REAL-STDOUT\\\"}]\", \"goal_status\": \"completed\", \"reason\": \"claimed done\"}"
+                }
+              }
+            ]
+          },
+          "finish_reason": "tool_calls"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-b7967406dcc947249b11\", \"object\": \"chat.completion\", \"created\": 1795882185, \"model\": \"agnes-3.0-flash\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": null, \"tool_calls\": [{\"id\": \"call_a12b546c13e04548bb9b7536\", \"type\": \"function\", \"function\": {\"name\": \"functions.review_goal_progress\", \"arguments\": \"{\\\"plan_id\\\": \\\"plan-plan_iso_r4-dep\\\", \\\"decision\\\": \\\"finish\\\", \\\"observed\\\": \\\"[{\\\\\\\"task_id\\\\\\\": \\\\\\\"tsk_32c43463cc9c4746\\\\\\\", \\\\\\\"fact\\\\\\\": \\\\\\\"FABRICATED-FACT-NOT-IN-REAL-STDOUT\\\\\\\"}]\\\", \\\"goal_status\\\": \\\"completed\\\", \\\"reason\\\": \\\"claimed done\\\"}\"}}]}, \"finish_reason\": \"tool_calls\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "pass": true
+}

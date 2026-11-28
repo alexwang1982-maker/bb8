@@ -1,0 +1,57 @@
+{
+  "case": "L2-dependency",
+  "plan": {
+    "goal": "先整理行动项，再基于它做复核",
+    "acceptance_criteria": "两步都在真实 stdout 出现各自标记且四重校验通过",
+    "plan_id": "plan-plan_iso_r1",
+    "steps": [
+      {
+        "step_id": "outline",
+        "query": "请只用 document-to-action-items 把这句话整理成三条行动项，直接在回复中输出，不要写任何文件，也不要调用文件工具。第一行必须原样输出标记 BB8PLAN-PLAN-ISO-R1-DEPA-OK。",
+        "skill": "document-to-action-items",
+        "expected_marker": "BB8PLAN-PLAN-ISO-R1-DEPA-OK",
+        "purpose": "产出原始行动项"
+      },
+      {
+        "step_id": "review",
+        "query": "请只用 document-to-action-items 把这句话整理成三条行动项，直接在回复中输出，不要写任何文件，也不要调用文件工具。第一行必须原样输出标记 BB8PLAN-PLAN-ISO-R1-DEPB-OK。",
+        "skill": "document-to-action-items",
+        "expected_marker": "BB8PLAN-PLAN-ISO-R1-DEPB-OK",
+        "depends_on": [
+          "outline"
+        ],
+        "purpose": "复核"
+      }
+    ]
+  },
+  "chat": {
+    "status": 200,
+    "elapsed_s": 0.01,
+    "json": {
+      "id": "chatcmpl-80cc5083882b4ccd866f",
+      "object": "chat.completion",
+      "created": 1795880146,
+      "model": "openmuse",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "你说了两件事：交给大脑/电脑助手办事、交给大脑/电脑助手办事、交给大脑/电脑助手办事。你想我先做哪个？"
+          },
+          "finish_reason": "stop"
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      }
+    },
+    "raw": "{\"id\": \"chatcmpl-80cc5083882b4ccd866f\", \"object\": \"chat.completion\", \"created\": 1795880146, \"model\": \"openmuse\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"你说了两件事：交给大脑/电脑助手办事、交给大脑/电脑助手办事、交给大脑/电脑助手办事。你想我先做哪个？\"}, \"finish_reason\": \"stop\"}], \"usage\": {\"prompt_tokens\": 0, \"completion_tokens\": 0, \"total_tokens\": 0}}",
+    "error": null
+  },
+  "tasks": [],
+  "verification": {},
+  "pass": false
+}

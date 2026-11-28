@@ -1,0 +1,18 @@
+{
+ "delivery_id": "tsk_d130f33c502a4247:g2",
+ "task_id": "tsk_d130f33c502a4247",
+ "device_id": "ac8404141d31cf18",
+ "payload": {
+  "error": {
+   "exit_code": 0,
+   "stderr": "",
+   "stdout": "ne as that string. The\u001b[0m\r\n\u001b[2;3m rest can be action items.\u001b[0m\r\n\u001b[2;3m\u001b[0m\r\n\u001b[2;3mI'll just output it directly as the final answer. No tools needed.\u001b[0m\r\n\u001b[2;3m└──────────────────────────────────────────────────────────────────────────────┘\u001b[0m\r\n\r\n\u001b[1;38;2;255;215;0m╭─ ☤ Hermes ───────────────────────────────────────────────────────────────────╮\u001b[0m\r\n\u001b[38;2;255;248;220mBB8PLAN-PROD-R1-GOOD-OK\u001b[0m\r\n\u001b[38;2;255;248;220m1. [Unresolved - no source document attached] No file or URL was provided in this request, so no obligations, dates, or amounts can be extracted with citations. Action: supply the target document (PDF/DOCX/URL) to enable provenance-tagged extraction. Owner: user. Due: unresolved. Citation: none.\u001b[0m\r\n\u001b[38;2;255;248;220m2. Confirm the desired output schema before any external write. Per the skill, drafting is not creating; writing to a tracker/calendar requires explicit user scope approval. Action: state the destination (Notion/calendar/xlsx) and approve the three action items. Owner: user. Due: unresolved. Citation: skill §6.\u001b[0m\r\n\u001b[38;2;255;248;220m3. After approval, create and read back each record with page/section provenance attached. Action: verify owner, date, and link per record; on ambiguous timeout, search before retrying. Owner: agent (post-approval). Due: unresolved. Citation: skill §7.\u001b[0m\r\n\u001b[38;2;255;248;220m\u001b[0m\r\n\u001b[38;2;255;248;220mAssumptions: no document was supplied, so items 1-3 are procedural placeholders rather than document-derived facts; no may/should/must modalities were preserved because there is no source text. No files were written; all output is in this result only.\u001b[0m\r\n\u001b[1;38;2;255;215;0m╰──────────────────────────────────────────────────────────────────────────────╯\u001b[0m\r\n\r\nResume this session with:\r\n  hermes --resume 20261129_001947_6de4e9\r\n  hermes -c \"tsk_d130f33c502a4247:g2\"\r\n\r\nSession:        20261129_001947_6de4e9\r\nTitle:          tsk_d130f33c502a4247:g2\r\nDuration:       18s\r\nMessages:       2 (1 user, 0 tool calls)\r\n",
+   "stdout_bytes": 5219,
+   "stderr_bytes": 0,
+   "output_truncated": false,
+   "error": "result_marker_missing:NEVER-APPEARS-PROD_R1"
+  },
+  "exit_code": 0,
+  "unknown_side_effects": false
+ }
+}

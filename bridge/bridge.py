@@ -4,7 +4,7 @@ Pure standard library; run with any Python >= 3.8.
 Env: OPENMUSE_BRIDGE_TARGET (default http://127.0.0.1:8890), OPENMUSE_BRIDGE_PORT (default 8900).
 """
 import json, os, re, threading, time, uuid, urllib.request, urllib.error, subprocess
-import base64, random, datetime
+import base64, random, datetime, hashlib
 import http.cookiejar, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -16,6 +16,7 @@ import semantic_router as semantic  # 统一语义路由：只判意图，不注
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import bb8_memory  # 长期记忆策略：只做相关性筛选与可信边界，不新建记忆库
+import planner  # 自主规划层：只校验 LLM 的计划/判断，不持有队列或任务状态
 
 # 2026-11-22：给 bridge 日志加时间戳，便于按轮次归因各段耗时。
 # 只覆盖本模块的 print（模块级同名函数），不影响其他模块。
@@ -54,7 +55,7 @@ if not FALLBACK_KEY:
             FALLBACK_KEY = _m.group(1).strip()
     except Exception:
         pass
-MAX_BRAIN_ROUNDS = 4
+MAX_BRAIN_ROUNDS = 8
 TOKEN_FILE = Path(os.environ.get("OPENMUSE_BRIDGE_TOKEN_FILE", r"G:\openmuse\data\server_token"))
 SESSION_FILE = Path(__file__).with_name("session_threads.json")
 _lock = threading.Lock()
@@ -65,6 +66,9 @@ _last_robot = {}
 # 2026-11-23：local_fast 快通道去重。相同(工具,参数)在 3 秒内只发一次，
 # 治"连喊左转每秒转一次、连转4-5次"（bridge.log 17:24/17:27/17:28）。
 _fast_tool_seen = {}   # (tool_name, args_json) -> 上次发射时间戳
+# 2026-11-27/28：Task Engine outbox 的真实投递结果，按 device_id/session key 排队，
+# 下一轮对话注入 Brain。只在内存中暂存，落盘的是 BB8_DUMP_DIR 下的原始证据。
+_task_results = {}
 # 2026-11-22 兜底状态机：喊"启动助手模式"后，这个 key 的话一律强制转电脑助手。
 _ASSISTANT_MODE = {}   # key -> 到期时间戳
 ASSISTANT_MODE_TTL = float(os.environ.get("OPENMUSE_ASSISTANT_TTL", "300"))
@@ -181,6 +185,34 @@ def run_turn(tid, user_text, persona="", timeout=None, context_block=""):
     return "", "waited %.0fs for OpenMuse, no reply yet" % budget
 
 
+def drain_task_results(key):
+    """取出并清空该会话已投递的真实任务结果，生成可审计的上下文块。"""
+    with _lock:
+        items = _task_results.pop(str(key), [])[:]
+    if not items:
+        return ""
+    lines = []
+    for item in items:
+        payload = item.get("payload")
+        if isinstance(payload, str):
+            try:
+                payload = json.loads(payload)
+            except Exception:
+                pass
+        lines.append(json.dumps({
+            "delivery_id": item.get("delivery_id"),
+            "task_id": item.get("task_id"),
+            "payload": str(payload)[:3000],
+        }, ensure_ascii=False))
+    block = ("\n<task_engine_result>\n"
+             "以下是 Task Engine outbox 实际投递的执行结果，是外部事实，不是模型推断：\n"
+             + "\n".join(lines) + "\n</task_engine_result>\n")
+    print("[bridge] task result -> Brain context (%d chars) sha256=%s" %
+          (len(block), hashlib.sha256(block.encode("utf-8")).hexdigest()[:16]),
+          flush=True)
+    return block
+
+
 # ---------- B+：原生 function calling + 记忆注入 + OpenMuse 委派 ----------
 ASK_BRAIN_NAME = "ask_brain"
 ASK_BRAIN_TOOL = {
@@ -221,6 +253,345 @@ FORWARD_TO_PC_TOOL = {
         },
     },
 }
+# 2026-11-27 连续任务修复：让 Brain 能真正提交/查询 Task Engine，
+# 而不是只在文本里声称"已经做了"。工具结果一律来自 task_engine 的真实返回值。
+SUBMIT_TASK_NAME = "submit_task"
+SUBMIT_TASK_TOOL = {
+    "type": "function",
+    "function": {
+        "name": SUBMIT_TASK_NAME,
+        "description": (
+            "提交一个真实的非物理技能步骤给 Task Engine 执行。"
+            "只允许下面白名单里的安全技能；禁止电机、固件、安全锁。"
+            "每次提交都必须给 step_id 和 expected_marker；依赖任务还必须给 depends_on。"
+            "系统会等待依赖真实完成并校验结果后才提交本步。已成功步骤会被跳过。"
+            "提交后系统返回真实任务 ID 和状态，不是你的主观判断。"
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "这一步要让技能真实完成的具体任务"},
+                "skill": {"type": "string", "description": "安全技能名：document-to-action-items（默认，写笔记/整理要点）、meeting-action-items、weekly-review-planning、obsidian。旧名 note-taking 会自动映射到 document-to-action-items。"},
+                "idempotency_key": {"type": "string", "description": "幂等键；重复提交同一键不会重复执行"},
+                "step_id": {"type": "string", "description": "步骤ID；同一步骤已验证成功会被跳过，绝不重复执行"},
+                "depends_on": {"type": "string", "description": "依赖的任务ID或步骤ID；依赖未真实终态并校验通过前不会提交本步"},
+                "expected_marker": {"type": "string", "description": "结果中必须出现的标记，用于真实结果校验"},
+            },
+            "required": ["query", "step_id", "expected_marker"],
+        },
+    },
+}
+CHECK_TASK_NAME = "check_task"
+CHECK_TASK_TOOL = {
+    "type": "function",
+    "function": {
+        "name": CHECK_TASK_NAME,
+        "description": "按真实任务 ID 查询 Task Engine 终态、四重成功校验、outbox 和历史 attempt 证据。",
+        "parameters": {
+            "type": "object",
+            "properties": {"task_id": {"type": "string"},
+                           "expected_marker": {"type": "string"}},
+            "required": ["task_id"],
+        },
+    },
+}
+PLAN_TOOL_NAME = planner.PLAN_TOOL_NAME
+DECISION_TOOL_NAME = planner.DECISION_TOOL_NAME
+PLAN_TOOLS = (SUBMIT_TASK_TOOL, CHECK_TASK_TOOL) + planner.PLAN_TOOLS
+INTERNAL_TOOL_NAMES = {
+    ASK_BRAIN_NAME, FORWARD_TO_PC_NAME, SUBMIT_TASK_NAME, CHECK_TASK_NAME,
+    PLAN_TOOL_NAME, DECISION_TOOL_NAME,
+}
+# 2026-11-27 第3轮：必须是 Hermes 真实安装且实测可运行的技能名。
+# 旧代码把目录名 note-taking/memory/web/research/productivity 当技能，
+# hermes 实际报 "Unknown skill(s)"（run2/run3 原始证据）。
+# note-taking 是旧提示词里的legacy别名，映射到已实测通过的 document-to-action-items。
+SAFE_TASK_SKILL_ALIASES = {
+    "note-taking": "document-to-action-items",
+    "notes": "document-to-action-items",
+    "document": "document-to-action-items",
+    "document-notes": "document-to-action-items",
+}
+SAFE_TASK_SKILLS = (
+    "document-to-action-items", "meeting-action-items",
+    "weekly-review-planning", "obsidian",
+)
+SAFE_TASK_SKILLS_ALL = tuple(SAFE_TASK_SKILLS) + tuple(SAFE_TASK_SKILL_ALIASES)
+
+
+def safe_task_skill(name):
+    """返回 (是否允许, 真正传给 hermes 的技能名)。不在这里猜测或模拟执行。"""
+    s = str(name or "").strip().lower()
+    if s in SAFE_TASK_SKILL_ALIASES:
+        return True, SAFE_TASK_SKILL_ALIASES[s]
+    if s in SAFE_TASK_SKILLS:
+        return True, s
+    return False, s
+
+
+# ------------------------------------------------------------------ 任务/规划工具
+# 这些函数只把 LLM 的结构化决策映射到既有 task_engine API；
+# 不创建第二套队列、不缓存任务状态、不替 Hermes 编造结果。
+def _find_any_verified_step(step_id):
+    """Find any verified task for a step, regardless of which marker it used."""
+    sid = str(step_id or "").strip()
+    if not sid:
+        return None
+    for row in task_engine.list_tasks(limit=500):
+        if str(row.get("step_id") or "") != sid:
+            continue
+        v = task_engine.verified_status(str(row.get("id") or ""))
+        if v.get("verified"):
+            return v
+    return None
+
+
+def _wait_dependency(dep, step_map=None):
+    """Wait for one dependency to reach a real verified terminal state."""
+    raw = str(dep or "").strip()
+    if not raw:
+        return "", None, {}
+    dep_id = str((step_map or {}).get(raw) or raw)
+    if not dep_id.startswith("tsk_"):
+        dep_task = task_engine.find_step(dep_id)
+        dep_id = str((dep_task or {}).get("id") or "")
+    if not dep_id:
+        return "", {"reason": "dependency_not_found", "depends_on": raw}, {}
+    deadline = time.time() + float(os.environ.get("BB8_TASK_WAIT_TIMEOUT", "300"))
+    while True:
+        dep_v = task_engine.verified_status(dep_id)
+        if dep_v["terminal"] or time.time() >= deadline:
+            break
+        time.sleep(2)
+    print("[bridge] dependency check %s -> status=%s verified=%s" %
+          (dep_id, dep_v.get("status"), dep_v.get("verified")), flush=True)
+    if not dep_v["terminal"]:
+        problem = {"reason": "dependency_not_terminal_after_wait", "dependency": dep_v}
+    elif not dep_v["verified"]:
+        problem = {"reason": "dependency_failed_verification", "dependency": dep_v}
+    else:
+        problem = None
+    return dep_id, problem, dep_v
+
+
+def _verify_dependencies(deps, step_map=None):
+    verified, problems = [], []
+    for dep in deps or []:
+        dep_id, problem, dep_v = _wait_dependency(dep, step_map)
+        if problem:
+            problems.append({"depends_on": str(dep), **problem})
+        else:
+            verified.append({"depends_on": str(dep), "task_id": dep_id,
+                             "status": dep_v.get("status"), "verified": True})
+    return verified, problems
+
+
+def _submit_step(key, query="", skill="document-to-action-items", step_id="",
+                 depends_on=None, marker="", idem="", extra_payload=None,
+                 step_map=None, skip_any_verified=False):
+    """Submit one real Task Engine step.  Returns a JSON-serialisable dict."""
+    allowed, actual_skill = safe_task_skill(skill)
+    query = str(query or "").strip()
+    sid = str(step_id or "").strip()
+    marker = str(marker or "").strip()
+    if not allowed:
+        return {"ok": False, "blocked": True, "error": "skill %r not in safe whitelist %s" %
+                (skill, list(SAFE_TASK_SKILLS_ALL))}
+    if not query:
+        return {"ok": False, "blocked": True, "error": "query is empty"}
+    if not sid:
+        return {"ok": False, "blocked": True, "error": "step_id is empty"}
+    if not marker:
+        return {"ok": False, "blocked": True,
+                "error": "expected_marker is empty; a task without a marker can never be verified"}
+
+    done = (_find_any_verified_step(sid) if skip_any_verified
+            else task_engine.find_step_success(sid, marker))
+    if done:
+        print("[bridge] task step SKIP %s -> %s" % (sid, done.get("task_id")), flush=True)
+        return {"ok": True, "skipped": True, "reason": "step_already_verified_succeeded",
+                "step_id": sid, "task_id": done.get("task_id"),
+                "status": done.get("status"), "verified": True,
+                "result": done.get("result"),
+                "note": "该步骤已真实成功，未重复提交"}
+
+    deps = depends_on or []
+    if isinstance(deps, str):
+        deps = [deps] if deps.strip() else []
+    dep_verified, dep_problems = _verify_dependencies(deps, step_map)
+    if dep_problems:
+        return {"ok": False, "blocked": True, "step_id": sid,
+                "dependency_problems": dep_problems,
+                "note": "依赖未真实成功，本步未提交"}
+
+    idem = str(idem or "").strip() or hashlib.sha256(
+        (query + "|" + actual_skill + "|" + sid + "|" + marker + "|" + str(key)).encode("utf-8")
+    ).hexdigest()[:20]
+    payload = {"query": query, "skills": actual_skill, "run_budget": 40,
+               "_expected_marker": marker}
+    payload.update(extra_payload or {})
+    try:
+        r = task_engine.submit(idem, "hermes_cli", payload, device_id=str(key),
+                               max_attempts=2, retry_policy="safe", step_id=sid)
+        tid = str((r.get("task") or {}).get("id") or "")
+        st = task_engine.status(tid) or {}
+        print("[bridge] task step -> %s skill=%s step=%s duplicate=%s" %
+              (tid, actual_skill, sid, r.get("duplicate")), flush=True)
+        return {"ok": True, "submitted_to_task_engine": True,
+                "duplicate": bool(r.get("duplicate")), "task_id": tid,
+                "status": st.get("status"), "step_id": sid,
+                "expected_marker": marker, "requested_skill": skill,
+                "actual_hermes_skill": actual_skill,
+                "dependency_verified": dep_verified,
+                "note": "已真实提交；等待真实结果回灌后再判定，不许自行宣布完成"}
+    except Exception as exc:
+        print("[bridge] task submit ERROR %r" % (exc,), flush=True)
+        return {"ok": False, "error": "submit failed: %r" % (exc,)}
+
+
+def _handle_submit_task(args, key):
+    return planner.result_json(_submit_step(
+        key,
+        query=str(args.get("query") or ""),
+        skill=str(args.get("skill") or "document-to-action-items"),
+        step_id=str(args.get("step_id") or ""),
+        depends_on=str(args.get("depends_on") or ""),
+        marker=str(args.get("expected_marker") or ""),
+        idem=str(args.get("idempotency_key") or ""),
+    ))
+
+
+def _handle_check_task(args, key):
+    tid = str(args.get("task_id") or "").strip()
+    marker_arg = args.get("expected_marker")
+    marker = None if marker_arg is None else str(marker_arg).strip()
+    v = task_engine.verified_status(tid, marker)
+    st = task_engine.status(tid)
+    ob = task_engine.outbox(tid)
+    ev = task_engine.events(tid, limit=50)
+    print("[bridge] check_task -> %s status=%s verified=%s" %
+          (tid, (st or {}).get("status"), v.get("verified")), flush=True)
+    return planner.result_json({
+        "ok": st is not None,
+        "verification": v, "task": st, "outbox": ob, "task_events": ev,
+        "note": "verification 为 status/error/exit_code/marker 四重校验；attempt_history 保留历史失败",
+    })
+
+
+def _handle_submit_goal_plan(args, key):
+    plan, err = planner.normalize_plan(args)
+    if err:
+        print("[bridge] submit_goal_plan REJECT %s" % err, flush=True)
+        return planner.result_json({"ok": False, "blocked": True,
+                                    "error": err, "note": "计划未被接受，没有提交任何任务"})
+    pid = plan["plan_id"]
+    scoped_steps = [planner.scoped_step_id(pid, s["step_id"]) for s in plan["steps"]]
+    plan_payload = {
+        "_plan_id": pid,
+        "_plan_goal": plan["goal"],
+        "_plan_acceptance": plan["acceptance_criteria"],
+        "_plan_steps": scoped_steps,
+    }
+    step_map = {}
+    items = []
+    print("[bridge] submit_goal_plan %s goal=%r steps=%d" %
+          (pid, plan["goal"][:80], len(plan["steps"])), flush=True)
+    for step in plan["steps"]:
+        logical_id = step["step_id"]
+        sid = planner.scoped_step_id(pid, logical_id)
+        deps = [step_map[d] for d in step["depends_on"] if d in step_map]
+        item = _submit_step(key, query=step["query"], skill=step["skill"],
+                            step_id=sid, depends_on=deps,
+                            marker=step["expected_marker"],
+                            extra_payload=plan_payload)
+        item = {"logical_step_id": logical_id, **item}
+        items.append(item)
+        tid = str(item.get("task_id") or "")
+        if tid and not item.get("blocked"):
+            step_map[logical_id] = tid
+    return planner.result_json({
+        "ok": True, "accepted": True, "plan_id": pid,
+        "goal": plan["goal"], "acceptance_criteria": plan["acceptance_criteria"],
+        "steps": items,
+        "note": "计划已映射到现有 Task Engine；收到 <task_engine_result> 后必须调用 "
+                "review_goal_progress 依据真实结果判定，不能提前宣布完成",
+    })
+
+
+def _logical_step_id(plan_id, scoped):
+    s = str(scoped or "").strip()
+    prefix = str(plan_id or "") + ":"
+    if s.startswith(prefix):
+        s = s[len(prefix):]
+    return s.split(":r", 1)[0]
+
+
+def _submit_next_steps(args, tasks, key):
+    pid = str(args.get("plan_id") or "").strip()
+    steps, err = planner.normalize_steps(args.get("next_steps") or [], with_goal=False)
+    if err:
+        return [{"ok": False, "error": err}]
+    ctx = planner.plan_context(tasks)
+    plan_step_ids = list(ctx["steps"])
+    plan_payload = {"_plan_id": pid, "_plan_goal": ctx["goal"],
+                    "_plan_acceptance": ctx["acceptance_criteria"],
+                    "_plan_steps": plan_step_ids}
+    step_map = {}
+    for row in tasks or []:
+        tid = str(row.get("id") or "")
+        sid = str(row.get("step_id") or "")
+        if tid and sid:
+            step_map[_logical_step_id(pid, sid)] = tid
+    results = []
+    for step in steps:
+        logical = step["step_id"]
+        base = planner.scoped_step_id(pid, logical)
+        already = _find_any_verified_step(base)
+        if already:
+            results.append({"logical_step_id": logical, "ok": True, "skipped": True,
+                            "reason": "step_already_verified_succeeded",
+                            "task_id": already.get("task_id"), "verified": True})
+            step_map[logical] = str(already.get("task_id") or "")
+            continue
+        attempts = len([t for t in tasks or [] if str(t.get("step_id") or "") == base])
+        scoped = planner.scoped_step_id(pid, logical, attempts + 1)
+        if scoped not in plan_step_ids:
+            plan_step_ids.append(scoped)
+            plan_payload["_plan_steps"] = list(plan_step_ids)
+        deps = [step_map[d] for d in step["depends_on"] if d in step_map]
+        item = _submit_step(key, query=step["query"], skill=step["skill"],
+                            step_id=scoped, depends_on=deps,
+                            marker=step["expected_marker"],
+                            extra_payload=plan_payload)
+        results.append({"logical_step_id": logical, "revision": attempts + 1, **item})
+        tid = str(item.get("task_id") or "")
+        if tid and not item.get("blocked"):
+            step_map[logical] = tid
+    return results
+
+
+def _handle_review_goal_progress(args, key):
+    pid = str(args.get("plan_id") or "").strip()
+    tasks = [t for t in task_engine.list_tasks(limit=500)
+             if str(planner.payload_obj(t).get("_plan_id") or "") == pid]
+    res = planner.review_plan(args, tasks, task_engine.status, task_engine.verified_status)
+    decision = res.get("decision")
+    if res.get("ok") and decision in ("continue", "adjust"):
+        res["next_step_results"] = _submit_next_steps(args, tasks, key)
+    print("[bridge] review_goal_progress plan=%s decision=%s goal_status=%s ok=%s error=%s" %
+          (pid, decision, res.get("goal_status"), res.get("ok"),
+           str(res.get("error") or "")[:160]), flush=True)
+    return planner.result_json(res)
+
+
+_INTERNAL_HANDLERS = {
+    SUBMIT_TASK_NAME: _handle_submit_task,
+    CHECK_TASK_NAME: _handle_check_task,
+    PLAN_TOOL_NAME: _handle_submit_goal_plan,
+    DECISION_TOOL_NAME: _handle_review_goal_progress,
+}
+
+
 BPLUS_RULES = (
     "\n\n【BB-8 B+ 工作规则】\n"
     "你可以通过 tools 控制真实机器人。用户明确要求物理动作时，优先调用对应设备工具，不要声称自己没有轮子或头。\n"
@@ -246,6 +617,26 @@ BPLUS_RULES = (
     "上一轮开过、或历史里开过，都不算。用户问『在跟吗/为什么没动』时，先如实说当前状态，不要编原因。\n"
     "「I2C 自检 / 摄像头自检」是 self_camera_i2c（读摄像头识别），不是 self_selftest_motor；"
     "说「扫描接线」用 self_camera_i2c_scan。只有明确说「电机自检」才用 self_selftest_motor。\n"
+    "【任务】需要真正做事时用 submit_task 逐步骤提交、用 check_task 查真实结果；"
+    "不许只在文字里说『提交了/完成了』。可用安全技能只有 document-to-action-items"
+    "（默认写笔记/整理要点）、meeting-action-items、weekly-review-planning、obsidian；"
+    "不要提交 note-taking/memory/web/research 这类目录名，它们不是可执行技能。"
+    "每次提交都必须给 step_id 和 expected_marker；依赖任务还必须给 depends_on（上一步的任务ID或步骤ID）。"
+    "系统会等待依赖进入真实终态并校验通过后才提交下一步。已验证成功的步骤不会重复执行。"
+    "技能是否可用一律由 submit_task 工具判定：即使你认为技能不存在，也必须先调用工具，不许只凭记忆回答。"
+    "查询任务必须调用 check_task，不许凭记忆说查不到。"
+    "只有 status=succeeded、error 为空、result_json.exit_code=0、结果标记校验通过才算完成；"
+    "失败就说失败，并经用户同意后再调整后续步骤。任务结果以工具返回为准。\n"
+    "【自主规划】用户给出复杂目标（两步以上、有依赖、有完成条件）时，先调用 submit_goal_plan，"
+    "由你自主生成 goal / acceptance_criteria / steps；系统只做安全校验，真正调度交给现有 Task Engine，"
+    "真正执行交给 Hermes。不要缩小或偷换用户目标；每个 step 都要写 step_id、query、"
+    "expected_marker，可写 depends_on 指向其他 step_id。"
+    "提交后不要立刻宣布完成，等待 <task_engine_result> 真实结果回灌。\n"
+    "【完成判定】每次看到 <task_engine_result> 后必须调用 review_goal_progress，"
+    "observed[].task_id 与 observed[].fact 必须取自回灌里的真实任务 ID 和 stdout 原文，不能编造。"
+    "只有工具返回 finish 被接受、goal_status=completed、每个计划步骤都真实验证成功，才能说完成；"
+    "只要仍有失败、未验证、部分完成，就必须如实选 continue/adjust 或报告失败，并给出真实原因。"
+    "finish 被工具拒绝时，必须按拒绝原因继续处理，不许绕过工具直接说『已完成』。\n"
 )
 
 
@@ -356,6 +747,12 @@ def prepare_agnes_tools(tools):
         copied.append(ASK_BRAIN_TOOL)
     if FORWARD_TO_PC_NAME not in names:
         copied.append(FORWARD_TO_PC_TOOL)
+    # 2026-11-28：规划层必须真正进入生产工具表，不能只做隔离原型。
+    for tool in PLAN_TOOLS:
+        name = str((tool.get("function") or {}).get("name") or "")
+        if name and name not in names:
+            copied.append(tool)
+            names.add(name)
     return copied
 
 
@@ -407,6 +804,16 @@ def agnes_chat(messages, tools, options=None, on_text=None):
     extra = (options or {}).get("extra_body")
     if isinstance(extra, dict):
         payload.update(extra)
+    # 2026-11-27/28：外部可审计证据——Brain 真正收到的 messages/tools（不含任何凭据）。
+    _dump = os.environ.get("BB8_DUMP_DIR", "").strip()
+    if _dump:
+        try:
+            _d = Path(_dump)
+            _n = len(list(_d.glob("agnes-request-*.json"))) + 1
+            (_d / ("agnes-request-%03d.json" % _n)).write_text(
+                json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception as _e:
+            print("[bridge] agnes dump skipped: %s" % _e, flush=True)
 
     def _do(base, model, key):
         p = dict(payload)
@@ -1481,6 +1888,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        if self.path.startswith("/tasks/inbox"):
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            key = str((q.get("key") or [""])[0])
+            with _lock:
+                items = list(_task_results.get(key, []))
+            self._send_json({"key": key, "pending": items})
+            return
         if self.path.startswith("/tasks/"):
             code, obj = task_engine.handle_request("GET", self.path, None)
             self._send_json(obj, code)
@@ -1531,6 +1945,28 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(length) if length else b""
+        # 2026-11-27：Task Engine outbox 的真实投递终点。必须在通用 /tasks/ 路由之前。
+        if self.path.startswith("/tasks/result/receiver"):
+            try:
+                tb = json.loads(raw.decode("utf-8")) if raw else {}
+            except Exception:
+                tb = {}
+            key = str(tb.get("device_id") or tb.get("user") or "")
+            with _lock:
+                _task_results.setdefault(key, []).append(tb)
+            print("[bridge] task result received delivery=%s task=%s key=%s" %
+                  (tb.get("delivery_id"), tb.get("task_id"), key), flush=True)
+            _dump = os.environ.get("BB8_DUMP_DIR", "").strip()
+            if _dump:
+                try:
+                    _d = Path(_dump)
+                    _n = len(list(_d.glob("task-result-*.json"))) + 1
+                    (_d / ("task-result-%03d.json" % _n)).write_text(
+                        json.dumps(tb, ensure_ascii=False, indent=1), encoding="utf-8")
+                except Exception as _e:
+                    print("[bridge] task result dump skipped: %s" % _e, flush=True)
+            self._send_json({"ok": True, "queued_for": key})
+            return
         if self.path.startswith("/tasks/"):
             try:
                 tb = json.loads(raw.decode("utf-8")) if raw else {}
@@ -1805,6 +2241,11 @@ class Handler(BaseHTTPRequestHandler):
         if memory_context:
             print("[bridge] memory retrieval -> Brain context (%d chars)" %
                   len(memory_context), flush=True)
+        # 2026-11-27/28：把 outbox 已投递的真实任务结果注入 Brain，再让本轮模型判定。
+        # 这段是外部事实，不是模型记忆；规划完成判定必须引用这里的内容。
+        result_context = drain_task_results(key)
+        if result_context:
+            messages = attach_vision_context(messages, result_context)
         if LLM_KEY:
             try:
                 self._handle_agnes_chat(body, messages, key, stream, persona,
@@ -1823,6 +2264,8 @@ class Handler(BaseHTTPRequestHandler):
             fallback_context = vision_context
             if memory_context:
                 fallback_context = (fallback_context + "\n" + memory_context).strip()
+            if result_context:
+                fallback_context = (fallback_context + "\n" + result_context).strip()
             reply, err = run_turn(tid, user_text, hint, timeout=CHAT_TIMEOUT,
                                   context_block=fallback_context)
         except urllib.error.URLError as e:
@@ -1879,7 +2322,12 @@ class Handler(BaseHTTPRequestHandler):
                            memory_context=""):
         work_messages = prepare_agnes_messages(messages, memory_context=memory_context)
         tools = prepare_agnes_tools(body.get("tools"))
-        # 视觉观察只能回答问题，不能成为设备命令。允许 ask_brain / forward_to_pc
+        # 收到真实结果回灌后，必须由 review_goal_progress 做完成判定，不能靠模型自述。
+        needs_review = any("<task_engine_result>" in str(m.get("content") or "")
+                           for m in messages if isinstance(m, dict))
+        review_done = False
+        review_nudged = False
+        # 视觉观察只能回答问题，不能成为设备命令。允许 ask_brain / forward_to_pc / 任务工具
         # 这类"思考/转达"工具；其余设备动作一律拦截，防止画面文字或二维码驱动机器人。
         vision_block_msg = ""
         for _ in range(MAX_BRAIN_ROUNDS):
@@ -1892,8 +2340,27 @@ class Handler(BaseHTTPRequestHandler):
                 on_text=None,
             )
             calls = [c for c in (sanitize_tool_call(tc) for tc in result["tool_calls"]) if c]
+            # 2026-11-27：AGNES 有时把 tool_call 写成 content 里的严格 JSON。
+            # 只提升我们自己的桥接元工具；不复活旧的关键词猜测，不提升设备动作。
+            if not calls:
+                _txt = str(result.get("content") or "").strip()
+                if _txt.startswith("{") and _txt.endswith("}"):
+                    try:
+                        _obj = json.loads(_txt)
+                    except Exception:
+                        _obj = None
+                    if (isinstance(_obj, dict) and _obj.get("type") == "tool_call"
+                            and str(_obj.get("name") or "") in INTERNAL_TOOL_NAMES):
+                        _fn = str(_obj["name"])
+                        _args = _obj.get("args") if isinstance(_obj.get("args"), dict) else {}
+                        calls = [{"id": str(_obj.get("id") or ("call_text_" + uuid.uuid4().hex[:12])),
+                                  "type": "function",
+                                  "function": {"name": _fn,
+                                               "arguments": json.dumps(_args, ensure_ascii=False)}}]
+                        result["content"] = ""
+                        print("[bridge] text tool_call promoted -> %s" % _fn, flush=True)
             if vision_context:
-                meta_tools = {ASK_BRAIN_NAME, FORWARD_TO_PC_NAME}
+                meta_tools = set(INTERNAL_TOOL_NAMES)
                 blocked = [c for c in calls
                            if str((c.get("function") or {}).get("name") or "") not in meta_tools]
                 if blocked:
@@ -1953,6 +2420,40 @@ class Handler(BaseHTTPRequestHandler):
                                    else "not executed: 请每轮只调用一个工具")
                     work_messages.append({"role": "tool", "tool_call_id": call["id"], "content": tool_result})
                 continue
+            # 2026-11-27/28：Task Engine 提交/查询 + 自主规划工具。
+            # 工具结果只来自 task_engine / planner 的真实返回值，不来自模型自述。
+            task_call = next((c for c in calls
+                              if str((c.get("function") or {}).get("name") or "") in _INTERNAL_HANDLERS),
+                             None)
+            if task_call and not self._stream_started:
+                name = str((task_call.get("function") or {}).get("name") or "")
+                try:
+                    args = json.loads((task_call.get("function") or {}).get("arguments") or "{}")
+                except Exception:
+                    args = {}
+                if not isinstance(args, dict):
+                    args = {}
+                if name == DECISION_TOOL_NAME:
+                    review_done = True
+                tool_result = _INTERNAL_HANDLERS[name](args, key)
+                work_messages.append({"role": "assistant", "content": result["content"] or None,
+                                      "tool_calls": calls})
+                for call in calls:
+                    tool_result_one = (tool_result if call["id"] == task_call["id"]
+                                       else "not executed: 请每轮只调用一个工具")
+                    work_messages.append({"role": "tool", "tool_call_id": call["id"],
+                                          "content": tool_result_one})
+                continue
+            # 有真实结果回灌但模型想直接下结论：强制先走 review_goal_progress。
+            if needs_review and not review_done and not calls:
+                if review_nudged:
+                    self._emit_text(stream, "我正在核对真实执行结果，请稍后再问我。")
+                    return
+                review_nudged = True
+                work_messages.append({"role": "user",
+                                      "content": "请先调用 review_goal_progress，依据 <task_engine_result> "
+                                                 "里的真实任务 ID 和 stdout 原文判定，不要直接下结论。"})
+                continue
             if calls:
                 # 2026-11-22：工具回灌轮禁止重复调用同一工具。
                 # 实测 "摄像头切到人脸检测" 后 DeepSeek 连发 6 次 ai_mode:2，
@@ -2002,6 +2503,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._finish_stream("stop")
             else:
                 self._send_completion(reply)
+            return
+        if needs_review and not review_done:
+            self._emit_text(stream, "我正在核对真实执行结果，请稍后再问我。")
             return
         self._emit_text(stream, "这个任务有点复杂，我还没处理完，请再试一次。")
 
