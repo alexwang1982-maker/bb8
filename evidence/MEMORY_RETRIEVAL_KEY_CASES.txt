@@ -1,38 +1,43 @@
 BB-8 长期记忆检索/使用 —— 关键用例证据索引（2026-11-28）
 
-真实 API 证据（实时 OpenMuse /api/memory，非 mock）：
-- evidence/MEMORY_REAL_API_EVIDENCE.txt
-  最终运行 22:16:27-22:16:28，tag=BB8REAL105a4d48。
-  - 写入并回读：POST 4 条，返回真实服务端 id/created_at；after_write_count=12→16；4 条 PERSISTED 行逐一列出 id/category/created_at/content。
-  - 相关注入：RESULT relevant=PASS（上下文出现目标长期事实）。
-  - 无关过滤：RESULT irrelevant_filter=PASS；无关查询上下文为空；RESULT cross_turn_filter=PASS。
-  - 冲突澄清：桥日志 memory conflict -> clarification；真实 API 驱动返回「…两条相互冲突的信息…你想按哪一条？」；RESULT conflict_clarification=PASS。
-  - 清理：CLEANUP deleted ×4，cleanup_remaining=12 leaked=0。
+[A] 单写修复后的真实 API 证据（本轮新增，非 mock）
+- evidence/MEMORY_SINGLE_WRITE_API_EVIDENCE.txt
+  最终运行 22:27:46，tag=BB8ONCE4a8926，api_base=http://127.0.0.1:8890。
+  - 输入为上一轮真实语音 ASR 原文形态：“BB8ONCE4a8926 蓝色机器人喜欢喝牛奶请记住”。
+  - 统一提取结果："BB8ONCE4a8926 蓝色机器人喜欢喝牛奶"（无“请/记住”残留）。
+  - bridge 唯一写入口 POST 一次 → baseline_count=12 → after_bridge_count=13，tagged=1。
+  - PERSISTED id=m_60454d19 category=preference created_at=2026-11-28T14:27:46+00:00。
+  - provider.save_memory(msgs) 返回 null；after_provider_count=13 tagged=1（无二次写入）。
+  - RESULT single_request_one_record=PASS。
+  - 跨轮：query=tag+“蓝色机器人喜欢喝什么”，selection 与 provider 上下文均含该条；RESULT cross_turn_retrieval=PASS。
+  - 清理：CLEANUP deleted id=m_60454d19，cleanup_remaining=0 leaked=0；RESULT cleanup=PASS。
 
-真实语音链路证据（真实声卡扬声器→麦克风→WebSocket→真实 ASR/LLM/TTS）：
-- evidence/MEMORY_REAL_VOICE_CONSOLE.txt（完整原始输出，48 行）
-- evidence/MEMORY_REAL_VOICE_TEST.txt（同内容摘要 + SUMMARY_JSON）
-- evidence/voice_*_speak.mp3 / voice_*_speak.wav（Edge TTS 提示音）
-- evidence/voice_*_mic.wav（真实麦克风回采原始录音）
-- evidence/voice_*_tts.opus / voice_*_tts.wav（服务端真实 TTS 下行，libopus 解码）
-- evidence/voice_*_replay_mic.wav（服务端 TTS 经扬声器播放后麦克风回采）
+[B] 通用真实 API 证据（写入/回读/相关注入/无关过滤/冲突澄清）
+- evidence/MEMORY_REAL_API_EVIDENCE.txt（本轮部署后重跑，最后清理 leaked=0）
+  写入4条、真实 id/created_at 回读、相关注入 PASS、无关上下文为空、冲突澄清 PASS。
 
-最终运行时间 22:12:50，RESULT write=PASS recall=PASS irrelevant_filter=PASS conflict_voice=PASS，cleanup leaked=0：
-1. 写入：ASR「蓝色机器人喜欢喝牛奶请记住」→ 桥日志 [22:13:13] memory_write -> '蓝色机器人喜欢喝牛奶请' ok=True → API 回读 2 条；TTS「好/记住了」。
-2. 跨轮：首次 VAD 漏检后真实重试；ASR「蓝色机器人喜欢喝什么只回答饮料名称」→ 桥日志 [22:14:16] memory retrieval -> Brain context (236 chars) → TTS「牛奶」。
-3. 无关过滤：ASR「你好请介绍一下你自己」→ 桥日志无记忆行，TTS「我在」；未注入无关记忆。
-4. 冲突澄清：预置同秒冲突对 created_at=2026-11-28T14:15:02+00:00（UTC=本地22:15:02）；ASR「我喜欢吃草莓吗」→ TTS「我记得两条相互冲突的信息」「…喜欢/不喜欢吃草莓」「你想按哪一条？」；桥日志 [22:15:18] memory conflict -> clarification。
+[C] 真实语音链路证据（上一阶段，宿主机声卡闭环 + 真实 WebSocket/ASR/TTS）
+- evidence/MEMORY_REAL_VOICE_CONSOLE.txt（48行原始输出）、evidence/MEMORY_REAL_VOICE_TEST.txt
+- evidence/voice_*_speak.wav / voice_*_mic.wav / voice_*_tts.wav / voice_*_replay_mic.wav
+- 结果：write/recall/irrelevant_filter/conflict_voice 均 PASS，cleanup leaked=0。
+- 注意：其中写入轮曾回读 2 条（“蓝色机器人喜欢喝牛奶请记住”“蓝色机器人喜欢喝牛奶请”），
+  正是本轮修复的双写问题；该问题已由 [A] 的真实 API 证据验证为单次写入。机器人本体离线，
+  本轮未重做硬件声学验收。
 
-软件回归（最终输出）：
-- evidence/MEMORY_RETRIEVAL_TEST_OUTPUT.txt：Ran 15 tests in 0.016s / OK
-- evidence/MEMORY_RETRIEVAL_SEMANTIC_REGRESSION_OUTPUT.txt：Ran 16 tests in 0.038s / OK
-- evidence/MEMORY_RETRIEVAL_R1_REGRESSION_OUTPUT.txt：Ran 35 tests in 3.211s / OK
+[D] 软件回归（本轮最终输出）
+- evidence/MEMORY_RETRIEVAL_TEST_OUTPUT.txt：Ran 18 tests in 0.016s / OK
+  （新增：触发词残留提取、provider 不写、Handler 单次 POST 三组合）
+- evidence/MEMORY_RETRIEVAL_SEMANTIC_REGRESSION_OUTPUT.txt：Ran 16 tests in 0.071s / OK
+- evidence/MEMORY_RETRIEVAL_R1_REGRESSION_OUTPUT.txt：Ran 35 tests in 2.739s / OK
 
-部署与运行态：
-- 生产文件哈希与回滚清单：G:\openmuse\BB8_MEMORY_BACKUP_20261128_214826\BACKUP_MANIFEST.csv
-- 部署后服务：bridge=200, openmuse=200, ws_http8000=200, admin8003=404（预期无根路由），server.log 显示 memory成功 openmuse。
-- 真实设备 14:c1:9f:50:fc:ec 最近上线 21:47；此后未连接，故无法进行机器人物理麦克风/扬声器声学验收。
-  以上语音验收为宿主机真实声卡 acoustic loopback + 真实服务链路，不冒充机器人硬件声学验收。
+[E] 部署与回滚
+- 旧备份保留：G:\openmuse\BB8_MEMORY_BACKUP_20261128_214826
+- 本轮新备份：G:\openmuse\BB8_MEMORY_BACKUP_20261128_222642\BACKUP_MANIFEST.csv
+  （含 BEFORE 哈希与备份相对路径，可回滚）
+- 部署后 SHA256：bb8_memory.py=1f1066bd…、bridge.py=7fd373fd…、openmuse.py=d6554db4…（工作区与生产一致）
+- 健康检查：openmuse=200、ws_http8000=200、admin8003=404（预期）、bridge=404（根路径预期）；
+  server.log 22:26:59 显示 memory成功 openmuse，22:13:17 之后无新的 provider 写入日志。
 
-未越界声明：
-- 未刷写 ESP32；未调用任何电机/头部动作端点；未扩大范围；未部署到非既定运行时；未以 mock 冒充真实设备验收。
+[F] 边界
+- 机器人本体 14:c1:9f:50:fc:ec 离线；未做物理麦克风/扬声器验收，未刷机，未触发电机。
+- 未以 mock 冒充真实设备验收；测试记忆条目均已清理。

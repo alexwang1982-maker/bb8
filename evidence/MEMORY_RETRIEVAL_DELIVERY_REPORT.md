@@ -18,13 +18,26 @@
 3. **不可信记忆边界**：`dialogue.py` 对 `<memory>` 注入做尖括号转义；记忆块显式声明非本轮指令、
    不构成工具授权、冲突先问用户；`prepare_agnes_tools()` 与视觉动作拦截逻辑未改。
 
+## 本轮追加修复（单写与提取）
+
+- **双写根因**：bridge 语义路由命中 `memory_add` 后写入一次；xiaozhi `connection.py`
+  在连接关闭线程又调用 `openmuse.MemoryProvider.save_memory()`，把原始整句
+  （含“请记住”）再写一次。部署前 server.log 可见两次写入，API 回读两条记录。
+- **统一责任**：`bb8_memory.explicit_memory_request()` 集中识别与切句；
+  `bb8_memory.prepare_memory_write()` 集中隐私门禁与分类；只有 bridge 的 `memory_add()`
+  调用 `POST /api/memory`。provider 的 `save_memory()` 保留接口但不再发请求，
+  避免同一句话出现第二条记录。
+- **提取修正**：“请记住 / 麻烦记住 / 帮我记住”整体作为触发词消费；触发词在句尾且
+  ASR 丢标点时（“…请记住”）清掉尾部“请”，并保留“我老婆”中的“我”。
+  结果内容不含“请”或“记住”。
+
 ## 验证（由内到外）
 
 ### 软件回归（原始输出见 evidence/）
 
 | 项目 | 结果 |
 | --- | --- |
-| `tests.test_long_term_memory -v` | `Ran 15 tests` / `OK` |
+| `tests.test_long_term_memory -v` | `Ran 18 tests` / `OK` |
 | `test_semantic_route.py -v` | `Ran 16 tests` / `OK` |
 | `tests.test_bb8_voice_safety_r1 -v` | `Ran 35 tests` / `OK` |
 
@@ -32,12 +45,24 @@
 
 ### 真实 OpenMuse `/api/memory`（非 mock）
 
-`evidence/MEMORY_REAL_API_EVIDENCE.txt`：22:16:27-22:16:28，写入 4 条带唯一标记的条目，
+`evidence/MEMORY_REAL_API_EVIDENCE.txt`：部署后于 22:27:47 重跑，写入 4 条带唯一标记的条目，
 逐条回读真实服务端 `id/category/created_at/content`（baseline 12 → 16），相关查询注入目标事实，
 无关查询上下文为空，真实 Handler 对同秒冲突对返回「…你想按哪一条？」，
 全部 4 条 DELETE 清理，`cleanup_remaining=12 leaked=0`。
 
-### 真实 WebSocket + 真实语音链路（非 mock）
+### 单次语音请求只写一条（真实 API，本轮新增）
+
+`evidence/MEMORY_SINGLE_WRITE_API_EVIDENCE.txt`：22:27:46，tag=BB8ONCE4a8926。
+输入为上一轮真实语音 ASR 原文形态 `"<tag> 蓝色机器人喜欢喝牛奶请记住"`：
+- 提取结果 `"<tag> 蓝色机器人喜欢喝牛奶"`，无“请/记住”残留；
+- bridge 写入一次后 API `12→13`，带 tag 记录 `tagged=1`，
+  `PERSISTED id=m_60454d19 category=preference created_at=2026-11-28T14:27:46+00:00`；
+- 再调用 provider `save_memory()` 返回 `null`，`after_provider_count=13 tagged=1`（无二次写入）；
+- `RESULT single_request_one_record=PASS`；
+- 跨轮检索 `RESULT cross_turn_retrieval=PASS`（共享检索与 provider 上下文均含该条）；
+- 清理 `cleanup_remaining=0 leaked=0`，`RESULT cleanup=PASS`。
+
+### 真实 WebSocket + 真实语音链路（非 mock，上一阶段）
 
 `evidence/MEMORY_REAL_VOICE_CONSOLE.txt`（48 行完整原始输出）与 `evidence/MEMORY_REAL_VOICE_TEST.txt`：
 22:12:50 起，Edge TTS 提示音经**真实 PC 扬声器播放 → 真实 PC 麦克风回采**（Opus 编码）
@@ -46,6 +71,7 @@
 结果：`RESULT write=PASS recall=PASS irrelevant_filter=PASS conflict_voice=PASS`，`cleanup leaked=0`。
 
 - 写入：ASR「蓝色机器人喜欢喝牛奶请记住」→ `[22:13:13] memory_write ... ok=True`，API 回读 2 条。
+  **这是修复前的双写现象**；本轮已定位为 provider 二次写入并修复，见上节单写真实 API 证据。
 - 跨轮：首次 VAD 漏检后**真实重录重试**；ASR「蓝色机器人喜欢喝什么只回答饮料名称」→
   `[22:14:16] memory retrieval -> Brain context (236 chars)` → TTS「牛奶」。
 - 无关过滤：ASR「你好请介绍一下你自己」→ 桥日志无记忆行，未注入「牛奶」。
@@ -61,15 +87,17 @@
 
 ## 部署与回滚
 
-- 备份：`G:\openmuse\BB8_MEMORY_BACKUP_20261128_214826\BACKUP_MANIFEST.csv`
-  （BEFORE / AFTER / AFTER_RETRY SHA256，含回滚所需原文件哈希）。
-- 部署目标：`bridge/bridge.py`、`bridge/semantic_router.py`、`bb8_memory.py`、
-  `core/providers/memory/openmuse/openmuse.py`、`core/utils/dialogue.py`（生产运行时既定路径）。
+- 旧备份保留：`G:\openmuse\BB8_MEMORY_BACKUP_20261128_214826`（BEFORE / AFTER / AFTER_RETRY）。
+- 本轮新备份：`G:\openmuse\BB8_MEMORY_BACKUP_20261128_222642\BACKUP_MANIFEST.csv`
+  （5 个生产文件的 BEFORE SHA256 + 备份相对路径，可回滚）。
+- 部署目标（本轮变更）：`bb8_memory.py`、`bridge/bridge.py`、
+  `core/providers/memory/openmuse/openmuse.py`；`semantic_router.py` 与 `dialogue.py` 未改。
 - 工作区与生产文件 SHA256 逐一比对一致：
-  `bb8_memory.py=28cfdb0d…`、`bridge.py=0f570131…`、`openmuse.py=c9383f28…`（AFTER_RETRY）、
-  `dialogue.py=80b519bf…`。
-- 重启后健康检查：`bridge=200 {"ok":true,"target":"http://127.0.0.1:8890"}`、`openmuse=200`、
-  `ws_http8000=200`、`admin8003=404`（预期无根路由）；服务监听 8000/8003/8890/8900/18083。
+  `bb8_memory.py=1f1066bd…`、`bridge.py=7fd373fd…`、`openmuse.py=d6554db4…`。
+- 重启后健康检查：`openmuse=200`、`ws_http8000=200`、`admin8003=404`（预期无根路由）、
+  `bridge` 根路径 404（预期）；服务监听 8000/8003/8890/8900/18083。
+  server.log 22:26:59 显示 `memory成功 openmuse`；22:13:17 之后无新的 provider 写入日志，
+  证明部署后的 provider 不再执行二次写入。
 
 ## 边界声明
 
@@ -81,5 +109,7 @@
 - 完整 diff：`evidence/MEMORY_RETRIEVAL_FULL_DIFF.patch`
 - 哈希清单：`evidence/MEMORY_RETRIEVAL_SHA256.csv`
 - 关键用例索引：`evidence/MEMORY_RETRIEVAL_KEY_CASES.txt`
-- 本工具脚本：`tools/verify_real_memory_api.py`、`tools/verify_real_voice_memory.py`、
+- 单次写入原始证据：`evidence/MEMORY_SINGLE_WRITE_API_EVIDENCE.txt`
+- 本轮工具脚本：`tools/verify_real_single_write.py`
+- 既有工具脚本：`tools/verify_real_memory_api.py`、`tools/verify_real_voice_memory.py`、
   `tools/sapi_tts.ps1`、`tools/acoustic_loopback.ps1`

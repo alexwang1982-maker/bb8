@@ -30,6 +30,25 @@ class MemoryPolicyTests(unittest.TestCase):
         self.assertFalse(openmuse_module.bb8_memory.contains_sensitive(
             "我老婆叫佩姐"))
 
+    def test_explicit_request_extraction_strips_trigger_words(self):
+        cases = {
+            "蓝色机器人喜欢喝牛奶请记住": "蓝色机器人喜欢喝牛奶",
+            "蓝色机器人喜欢喝牛奶，请记住": "蓝色机器人喜欢喝牛奶",
+            "请记住：蓝色机器人喜欢喝牛奶": "蓝色机器人喜欢喝牛奶",
+            "麻烦记住蓝色机器人喜欢喝牛奶": "蓝色机器人喜欢喝牛奶",
+            "帮我记住蓝色机器人喜欢喝牛奶": "蓝色机器人喜欢喝牛奶",
+            "我老婆叫佩姐你记住了": "我老婆叫佩姐",
+            "以后叫我小王": "小王",
+            "别记住蓝色机器人喜欢喝牛奶": None,
+        }
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(bb8_memory.explicit_memory_request(text), expected)
+                self.assertEqual(bridge_module.memory_write_request(text), expected)
+                if expected is not None:
+                    self.assertNotIn("请", expected)
+                    self.assertNotIn("记住", expected)
+
     def test_classification_and_stable_fact_relevance(self):
         self.assertEqual(bb8_memory.classify_write("我老婆叫佩姐"), bb8_memory.CATEGORY_STABLE)
         self.assertEqual(bb8_memory.classify_write("以后用中文回答"),
@@ -161,6 +180,55 @@ class ServerProviderTests(unittest.TestCase):
         with mock.patch.object(openmuse_module, "_req", side_effect=RuntimeError("offline")) as req:
             self.assertIsNone(asyncio.run(provider.save_memory(msgs)))
             req.assert_not_called()
+
+    def test_provider_never_writes_to_avoid_double_write(self):
+        provider = openmuse_module.MemoryProvider({})
+        msgs = [{"role": "user", "content": "蓝色机器人喜欢喝牛奶，请记住"}]
+        with mock.patch.object(openmuse_module, "_req",
+                               side_effect=AssertionError("provider must not write")) as req:
+            self.assertIsNone(asyncio.run(provider.save_memory(msgs)))
+            req.assert_not_called()
+
+
+class SingleWriterTests(unittest.TestCase):
+    """一次明确记忆请求只能产生一次 POST，且内容不带触发词残留。"""
+
+    def make_handler(self):
+        handler = object.__new__(bridge_module.Handler)
+        handler._stream_started = False
+        handler.sent = []
+        handler._send_json = lambda obj, code=200: handler.sent.append(obj)
+        return handler
+
+    def test_handler_posts_explicit_memory_once_with_clean_content(self):
+        handler = self.make_handler()
+        body = {"messages": [
+            {"role": "user", "content": "蓝色机器人喜欢喝牛奶请记住"}],
+            "stream": False}
+        decision = bridge_module.semantic.RouteDecision(
+            intent=bridge_module.semantic.INTENT_MEMORY,
+            capability="memory_add", confidence=0.95, source="deterministic")
+        posts = []
+
+        def fake_req(method, path, body_arg=None, timeout=5):
+            posts.append((method, path, body_arg))
+            return {}
+
+        with mock.patch.object(bridge_module.semantic, "route_expression",
+                               return_value=decision), \
+                mock.patch.object(bridge_module, "_req", side_effect=fake_req), \
+                mock.patch.object(bridge_module, "LLM_KEY", "test-key"):
+            handler._handle_chat(body)
+
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0][0], "POST")
+        self.assertEqual(posts[0][1], "/api/memory")
+        content = posts[0][2]["content"]
+        self.assertEqual(content, "蓝色机器人喜欢喝牛奶")
+        self.assertNotIn("请", content)
+        self.assertNotIn("记住", content)
+        answer = handler.sent[-1]["choices"][0]["message"]["content"]
+        self.assertIn("记住了", answer)
 
 
 class ConflictClarificationEndToEndTests(unittest.TestCase):

@@ -1,8 +1,8 @@
 test_cross_turn_retrieval_hidden_in_openmuse_bridge_protocol (tests.test_long_term_memory.BridgeChainTests.test_cross_turn_retrieval_hidden_in_openmuse_bridge_protocol) ... ok
-test_retrieval_failure_degrades_to_empty (tests.test_long_term_memory.BridgeChainTests.test_retrieval_failure_degrades_to_empty) ... [22:15:53] [bridge] memory retrieval skipped: offline
+test_retrieval_failure_degrades_to_empty (tests.test_long_term_memory.BridgeChainTests.test_retrieval_failure_degrades_to_empty) ... [22:26:06] [bridge] memory retrieval skipped: offline
 ok
-test_handler_asks_user_on_undecidable_conflict (tests.test_long_term_memory.ConflictClarificationEndToEndTests.test_handler_asks_user_on_undecidable_conflict) ... [22:15:53] [bridge] semantic_route -> intent=chat capability=chat_llm conf=0.90 source=deterministic
-[22:15:53] [bridge] memory conflict -> clarification
+test_handler_asks_user_on_undecidable_conflict (tests.test_long_term_memory.ConflictClarificationEndToEndTests.test_handler_asks_user_on_undecidable_conflict) ... [22:26:07] [bridge] semantic_route -> intent=chat capability=chat_llm conf=0.90 source=deterministic
+[22:26:07] [bridge] memory conflict -> clarification
 ok
 test_server_provider_also_carries_conflict_into_prompt (tests.test_long_term_memory.ConflictClarificationEndToEndTests.test_server_provider_also_carries_conflict_into_prompt) ... ok
 test_memory_malformed_tag_cannot_escape_memory_slot (tests.test_long_term_memory.DialogueInjectionTests.test_memory_malformed_tag_cannot_escape_memory_slot) ... ok
@@ -10,15 +10,20 @@ test_classification_and_stable_fact_relevance (tests.test_long_term_memory.Memor
 test_conflict_newer_explicit_decision_wins (tests.test_long_term_memory.MemoryPolicyTests.test_conflict_newer_explicit_decision_wins) ... ok
 test_expired_task_state_not_injected (tests.test_long_term_memory.MemoryPolicyTests.test_expired_task_state_not_injected) ... ok
 test_explicit_current_instruction_overrides_history (tests.test_long_term_memory.MemoryPolicyTests.test_explicit_current_instruction_overrides_history) ... ok
+test_explicit_request_extraction_strips_trigger_words (tests.test_long_term_memory.MemoryPolicyTests.test_explicit_request_extraction_strips_trigger_words) ... ok
 test_irrelevant_and_temporary_filtering (tests.test_long_term_memory.MemoryPolicyTests.test_irrelevant_and_temporary_filtering) ... ok
 test_memory_cannot_forge_prompt_or_tool_permission (tests.test_long_term_memory.MemoryPolicyTests.test_memory_cannot_forge_prompt_or_tool_permission) ... ok
 test_undecidable_conflict_requests_clarification (tests.test_long_term_memory.MemoryPolicyTests.test_undecidable_conflict_requests_clarification) ... ok
-test_write_side_privacy_gate (tests.test_long_term_memory.MemoryPolicyTests.test_write_side_privacy_gate) ... [22:15:53] [bridge] memory_add rejected by privacy gate
+test_write_side_privacy_gate (tests.test_long_term_memory.MemoryPolicyTests.test_write_side_privacy_gate) ... [22:26:07] [bridge] memory_add rejected by privacy gate
 ok
+test_provider_never_writes_to_avoid_double_write (tests.test_long_term_memory.ServerProviderTests.test_provider_never_writes_to_avoid_double_write) ... ok
 test_provider_query_uses_relevance_and_sanitizes (tests.test_long_term_memory.ServerProviderTests.test_provider_query_uses_relevance_and_sanitizes) ... ok
 test_provider_write_failure_is_noop (tests.test_long_term_memory.ServerProviderTests.test_provider_write_failure_is_noop) ... ok
+test_handler_posts_explicit_memory_once_with_clean_content (tests.test_long_term_memory.SingleWriterTests.test_handler_posts_explicit_memory_once_with_clean_content) ... [22:26:07] [bridge] semantic_route -> intent=memory capability=memory_add conf=0.95 source=deterministic
+[22:26:07] [bridge] memory_write -> '蓝色机器人喜欢喝牛奶' ok=True
+ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 0.016s
+Ran 18 tests in 0.016s
 
 OK

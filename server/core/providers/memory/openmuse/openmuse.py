@@ -7,8 +7,8 @@ OpenMuse 记忆后端（真源 = G:\\openmuse 的 /api/memory，不另建本地�
    （agent-base-prompt.txt:82）。不依赖模型主动调用工具，也不全量灌入。
 2. 分层与过滤：临时对话、digest、过期任务状态、敏感信息、无关条目一律不注入；
    冲突且不可判定时不注入并要求澄清。
-3. 写入克制：只有在用户明确说“记住 / 以后叫我…”时才回写，写入前做隐私门禁
-   和内容分类，避免把“前进十秒”之类的指令或密钥写进记忆库。
+3. 写入责任唯一：显式记忆（“记住 / 以后叫我…”）由 bridge 的单一写入口处理；
+   本 provider 只做检索，连接关闭时不再二次写入同一句话，避免一次请求产生两条记录。
 """
 
 import asyncio
@@ -39,10 +39,6 @@ API_BASE = os.environ.get("OPENMUSE_API_BASE", "http://127.0.0.1:8890").rstrip("
 TOKEN_FILE = os.environ.get(
     "OPENMUSE_TOKEN_FILE", r"G:\openmuse\data\server_token"
 )
-
-WRITE_TRIGGERS = ("记住", "以后叫我", "以后喊我", "以后称呼我", "以后就叫我")
-WRITE_NEGATIVE = ("不记住", "没记住", "别记住", "不用记住")
-
 
 def _token() -> str:
     try:
@@ -91,30 +87,13 @@ class MemoryProvider(MemoryProviderBase):
         self.exclude = {str(x).lower() for x in (excluded or [])}
 
     async def save_memory(self, msgs, session_id=None):
-        try:
-            last_user = ""
-            for msg in msgs or []:
-                if _role_of(msg) == "user":
-                    last_user = _text_of(msg)
-            if not last_user:
-                return None
-            if any(neg in last_user for neg in WRITE_NEGATIVE):
-                return None
-            if not any(word in last_user for word in WRITE_TRIGGERS):
-                return None
-            content = bb8_memory.sanitize_for_storage(last_user)
-            if not content or bb8_memory.contains_sensitive(content):
-                return None
-            category = bb8_memory.classify_write(content)
-            await asyncio.to_thread(
-                _req,
-                "POST",
-                "/api/memory",
-                {"content": content, "category": category},
-            )
-            logger.bind(tag=TAG).info("openmuse 记忆已写入: %s" % last_user[:40])
-        except Exception as exc:
-            logger.bind(tag=TAG).warning("openmuse save_memory 失败: %s" % exc)
+        """统一写入责任后，这里刻意不写：bridge 已在对话中写入一次。
+
+        connection.py 在连接关闭时仍会调用本方法；若在此按触发词再写一次，
+        同一次语音请求就会在 /api/memory 留下两条记录（其中一条带“请记住”）。
+        保留接口只是为了满足 MemoryProviderBase 约定，不做任何 API 调用。
+        """
+        logger.bind(tag=TAG).debug("openmuse save_memory skipped: bridge owns explicit writes")
         return None
 
     async def query_memory(self, query: str) -> str:

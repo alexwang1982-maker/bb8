@@ -118,6 +118,78 @@ def sanitize_for_prompt(content: str, limit: int = PROMPT_ITEM_LIMIT) -> str:
     return value.strip()
 
 
+# ------------------------------------------------------------ explicit write
+# 写入责任统一：只有 bridge 的显式记忆路径会 POST /api/memory；xiaozhi 侧的
+# OpenMuse provider 只做检索，不再在连接关闭时二次写入同一句话。
+# 触发词识别与内容提取也统一在这里，避免两个进程各自切句造成“请/记住”残留。
+MEMORY_WRITE_TRIGGERS = (
+    "以后只叫我", "以后就叫我", "以后叫我", "以后喊我", "以后称呼我", "只叫我",
+    "请记住", "麻烦记住", "帮我记住", "给我记住", "记住", "记一下",
+)
+MEMORY_WRITE_NEGATIVE = ("不记住", "没记住", "别记住", "不用记住", "记住不")
+
+_MEMORY_TAIL_NOISE = "：:，,。.！!？?；; \t\r\n了啦哦啊吧哈呀呢嘛"
+_MEMORY_POLITE_TAIL = ("麻烦", "帮我", "给我", "请", "一下")
+_MEMORY_POLITE_HEAD = ("你再跟我说一遍", "我再跟你说一遍", "你再跟我说", "你再给我说一遍",
+                       "跟你说一遍", "再说一遍", "说一遍", "你再", "我再",
+                       "请", "麻烦", "再", "帮我", "给我", "你", "记一下")
+
+
+def _strip_memory_tail(value: str) -> str:
+    value = (value or "").strip(_MEMORY_TAIL_NOISE)
+    changed = True
+    while changed:
+        changed = False
+        for token in _MEMORY_POLITE_TAIL:
+            if value.endswith(token) and len(value) > len(token):
+                value = value[:-len(token)].strip(_MEMORY_TAIL_NOISE)
+                changed = True
+                break
+    return value
+
+
+def explicit_memory_request(text: str) -> Optional[str]:
+    """从明确记忆请求中取出要写的内容；不是请求则返回 None。
+
+    “请记住/麻烦记住/帮我记住”整体视为触发词，不会再留下“请”；触发词在
+    句尾时（ASR 常丢标点）取前半句并清掉尾巴上的礼貌词。
+    """
+    t = str(text or "").strip()
+    if not t or len(t) > 80 or any(n in t for n in MEMORY_WRITE_NEGATIVE):
+        return None
+    for trigger in sorted(MEMORY_WRITE_TRIGGERS, key=len, reverse=True):
+        idx = t.find(trigger)
+        if idx < 0:
+            continue
+        before = t[:idx].strip(_MEMORY_TAIL_NOISE)
+        after = t[idx + len(trigger):].strip(_MEMORY_TAIL_NOISE)
+        if len(after) >= 2:
+            return after
+        # 触发词在句尾：“…我老婆叫佩姐你记住了”只取前半句，别写成“了”。
+        if trigger == "记住" and before.endswith("你") and len(before) > 2:
+            before = before[:-1].strip(_MEMORY_TAIL_NOISE)
+        changed = True
+        while changed:
+            changed = False
+            for token in _MEMORY_POLITE_HEAD:
+                if before.startswith(token) and len(before) > len(token):
+                    before = before[len(token):].strip(_MEMORY_TAIL_NOISE)
+                    changed = True
+                    break
+        before = _strip_memory_tail(before)
+        if len(before) >= 2:
+            return before
+    return None
+
+
+def prepare_memory_write(content: str) -> Optional[Dict[str, str]]:
+    """统一写入门禁：返回可直接 POST 的 body；敏感或空内容返回 None。"""
+    value = sanitize_for_storage(content)
+    if not value or contains_sensitive(value):
+        return None
+    return {"content": value, "category": classify_write(value)}
+
+
 def classify_write(text: str) -> str:
     """Classify only text that already passed an explicit write trigger."""
     t = str(text or "")

@@ -1110,58 +1110,25 @@ def local_fast(text, key):
     return None
 
 
-# ---------------- 显式记忆写入（不依赖模型）----------------
-MEM_TRIGGERS = ("记住", "以后只叫我", "以后就叫我", "以后叫我", "只叫我",
-                "以后喊我", "以后称呼我")
-MEM_NEGATIVE = ("不记住", "没记住", "别记住", "不用记住", "记住不")
+# ---------------- 显式记忆写入（唯一写入责任在 bridge）----------------
+# 策略与切句统一放在 bb8_memory，xiaozhi provider 只检索不写入。
+MEM_TRIGGERS = bb8_memory.MEMORY_WRITE_TRIGGERS
+MEM_NEGATIVE = bb8_memory.MEMORY_WRITE_NEGATIVE
 
 
 def memory_write_request(text):
-    """检测显式记忆请求，返回要写入的内容；None 表示不是记忆请求。
-
-    只认「记住X」「以后叫我X」这类明确指令，不做模型推断（避免污染记忆库）。
-    """
-    t = (text or "").strip()
-    if not t or len(t) > 80:
-        return None
-    if any(n in t for n in MEM_NEGATIVE):
-        return None
-    tail_noise = "：:，,。.！! 了啦哦啊吧哈呀呢嘛"
-    for p in MEM_TRIGGERS:
-        if p not in t:
-            continue
-        before, after = t.split(p, 1)
-        after = after.strip(tail_noise)
-        if len(after) >= 2:
-            return after
-        # 触发词在句尾（"…我老婆叫佩姐你记住了"）：取前半句，别写成"了"
-        before = before.strip(tail_noise)
-        noise_prefix = ("你再跟我说一遍", "我再跟你说一遍", "你再跟我说", "你再给我说一遍",
-                        "跟你说一遍", "再说一遍", "说一遍", "你再", "我再",
-                        "你", "我", "请", "麻烦", "再", "帮我", "给我", "记一下")
-        changed = True
-        while changed:
-            changed = False
-            for p in noise_prefix:
-                if before.startswith(p) and len(before) > len(p):
-                    before = before[len(p):].strip(tail_noise)
-                    changed = True
-                    break
-        before = re.sub(r"(你|帮我|给我)$", "", before).strip(tail_noise)
-        if len(before) >= 2:
-            return before
-    return None
+    """检测显式记忆请求，返回干净内容；None 表示不是记忆请求。"""
+    return bb8_memory.explicit_memory_request(text)
 
 
 def memory_add(content):
-    """写入既有 OpenMuse 记忆库；先做敏感信息与类别门禁。"""
-    value = bb8_memory.sanitize_for_storage(content)
-    if not value or bb8_memory.contains_sensitive(value):
+    """唯一写入口：先做敏感信息与类别门禁，再 POST 既有 OpenMuse 记忆库。"""
+    body = bb8_memory.prepare_memory_write(content)
+    if not body:
         print("[bridge] memory_add rejected by privacy gate", flush=True)
         return False
-    category = bb8_memory.classify_write(value)
     try:
-        _req("POST", "/api/memory", {"content": value, "category": category}, timeout=5)
+        _req("POST", "/api/memory", body, timeout=5)
         return True
     except Exception as exc:
         print("[bridge] memory_add failed: %s" % exc, flush=True)
