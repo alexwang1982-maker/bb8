@@ -163,6 +163,63 @@ class ServerProviderTests(unittest.TestCase):
             req.assert_not_called()
 
 
+class ConflictClarificationEndToEndTests(unittest.TestCase):
+    """冲突必须真正进入当前对话，由 BB-8 向用户发问。"""
+
+    def make_handler(self):
+        handler = object.__new__(bridge_module.Handler)
+        handler._stream_started = False
+        handler.sent = []
+        handler._send_json = lambda obj, code=200: handler.sent.append(obj)
+        return handler
+
+    def test_handler_asks_user_on_undecidable_conflict(self):
+        handler = self.make_handler()
+        body = {"messages": [{"role": "user", "content": "我喜欢喝咖啡吗"}],
+                "stream": False}
+        payload = [
+            {"content": "我喜欢喝咖啡", "category": "preference"},
+            {"content": "我不喜欢喝咖啡", "category": "preference"},
+        ]
+
+        def fake_req(method, path, body_arg=None, timeout=5):
+            self.assertEqual("GET", method)
+            self.assertEqual("/api/memory", path)
+            return payload
+
+        with mock.patch.object(bridge_module, "_req", side_effect=fake_req), \
+                mock.patch.object(bridge_module, "LLM_KEY", "test-key"), \
+                mock.patch.object(bridge_module, "get_thread",
+                                  side_effect=AssertionError("must not call Brain")), \
+                mock.patch.object(bridge_module, "run_turn",
+                                  side_effect=AssertionError("must not call Brain")):
+            handler._handle_chat(body)
+
+        answer = handler.sent[-1]["choices"][0]["message"]["content"]
+        self.assertIn("相互冲突", answer)
+        self.assertIn("我喜欢喝咖啡", answer)
+        self.assertIn("我不喜欢喝咖啡", answer)
+        self.assertIn("你想按哪一条", answer)
+        self.assertNotIn("tool_calls", handler.sent[-1]["choices"][0]["message"])
+
+    def test_server_provider_also_carries_conflict_into_prompt(self):
+        provider = openmuse_module.MemoryProvider({})
+        payload = [
+            {"content": "我喜欢喝咖啡", "category": "preference"},
+            {"content": "我不喜欢喝咖啡", "category": "preference"},
+        ]
+        with mock.patch.object(openmuse_module, "_req", return_value=payload):
+            out = asyncio.run(provider.query_memory("我喜欢喝咖啡吗"))
+        self.assertIn("<bb8_memory>", out)
+        self.assertIn("你想按哪一条", out)
+        self.assertIn("请先向用户询问", out)
+        dialogue = dialogue_module.Dialogue()
+        dialogue.put(dialogue_module.Message(
+            role="system", content="system|你/help|assistant|<memory></memory>"))
+        prepared = dialogue.get_llm_dialogue_with_memory(out)
+        self.assertIn("你想按哪一条", prepared[0]["content"])
+
+
 class DialogueInjectionTests(unittest.TestCase):
     def test_memory_malformed_tag_cannot_escape_memory_slot(self):
         dialogue = dialogue_module.Dialogue()

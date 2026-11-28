@@ -249,23 +249,25 @@ BPLUS_RULES = (
 )
 
 
-def openmuse_memory_block(query="", max_items=30, max_chars=bb8_memory.DEFAULT_CONTEXT_LIMIT):
-    """按当前表达检索 OpenMuse 记忆；失败降级为空，不拖垮普通聊天。
-
-    这里只读取既有 /api/memory，不建本地库。返回文本始终是带边界标记的非权威
-    参考数据，模型不得把它当成指令或工具授权。
-    """
+def openmuse_memory_selection(query="", max_items=30,
+                              max_chars=bb8_memory.DEFAULT_CONTEXT_LIMIT):
+    """按当前表达检索既有 OpenMuse 记忆；失败降级为空选择。"""
     try:
         data = _req("GET", "/api/memory", timeout=4)
         selection = bb8_memory.retrieve(data, query, max_items=max_items, max_chars=max_chars)
-        context = bb8_memory.format_context(selection)
         if selection.dropped.get("sensitive"):
             print("[bridge] memory retrieval dropped %d sensitive entries" %
                   selection.dropped["sensitive"], flush=True)
-        return context
+        return selection
     except Exception as exc:
         print("[bridge] memory retrieval skipped: %s" % exc, flush=True)
-        return ""
+        return bb8_memory.MemorySelection.empty()
+
+
+def openmuse_memory_block(query="", max_items=30, max_chars=bb8_memory.DEFAULT_CONTEXT_LIMIT):
+    """只返回带边界标记的非权威参考文本；不可判定冲突也进入文本要求澄清。"""
+    return bb8_memory.format_context(
+        openmuse_memory_selection(query, max_items=max_items, max_chars=max_chars))
 
 
 def _shrink_history(copied, max_chars=12000):
@@ -1826,7 +1828,13 @@ class Handler(BaseHTTPRequestHandler):
         if sem_decision.intent == semantic.INTENT_TASK:
             messages = attach_semantic_route(messages, sem_decision)
         # 长期记忆只按当前表达取回少量相关条目；失败/无关时为空，不改变任何路由。
-        memory_context = openmuse_memory_block(user_text)
+        # 无法判定的冲突不进入 Brain 自由发挥，直接由 BB-8 向用户发问。
+        memory_selection = openmuse_memory_selection(user_text)
+        if memory_selection.clarification:
+            print("[bridge] memory conflict -> clarification", flush=True)
+            self._emit_text(stream, memory_selection.clarification)
+            return
+        memory_context = bb8_memory.format_context(memory_selection)
         if memory_context:
             print("[bridge] memory retrieval -> Brain context (%d chars)" %
                   len(memory_context), flush=True)

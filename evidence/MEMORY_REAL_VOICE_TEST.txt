@@ -1,0 +1,48 @@
+REAL VOICE + MEMORY ACCEPTANCE
+time=2026-11-28T22:12:50.758662 ws=ws://192.168.1.7:8000/xiaozhi/v1/
+NOTE: physical host mic/speaker acoustic loop; robot transducer access unavailable
+[write] SPOKEN(text)=蓝色机器人喜欢喝牛奶，请记住
+[write] REAL MIC frames=116 samples=111824 rms=1452.2
+[write] WS welcome session=f84d6373-bebb-4f2d-9a7e-21d0c2e6437f sample_rate=16000
+TTS audio decoded at 24000 Hz frames=36 bytes=103680
+[write] REAL ASR stt=["蓝色机器人喜欢喝牛奶请记住"]
+[write] REAL TTS text=["好", "记住了"]
+[write] REAL TTS audio_packets=36 wav=voice_write_tts.wav
+[write] BRIDGE memory logs=["[22:13:13] [bridge] semantic_route -> intent=memory capability=memory_add conf=0.95 source=deterministic", "[22:13:13] [bridge] memory_write -> '蓝色机器人喜欢喝牛奶请' ok=True"]
+[write] REAL API persisted=2 ["蓝色机器人喜欢喝牛奶请记住", "蓝色机器人喜欢喝牛奶请"]
+[recall] SPOKEN(text)=蓝色机器人喜欢喝什么？只回答饮料名称
+[recall] REAL MIC frames=133 samples=127808 rms=1451.9
+[recall] WS welcome session=df3f644d-fc55-43b9-8467-f2b839a01359 sample_rate=16000
+[recall] REAL ASR stt=["蓝色机器人喜欢喝什么只回答饮料名称", "嗯"]
+[recall] REAL TTS text=[]
+[recall] REAL TTS audio_packets=0 wav=none
+[recall] BRIDGE memory logs=["[22:13:46] [bridge] memory retrieval -> Brain context (236 chars)"]
+[recall] real voice round missed by VAD, retry 1/3
+[recall_retry1] SPOKEN(text)=蓝色机器人喜欢喝什么？只回答饮料名称
+[recall_retry1] REAL MIC frames=133 samples=127808 rms=1337.1
+[recall_retry1] WS welcome session=b716b85b-8ec8-4403-81a3-51190297f4d2 sample_rate=16000
+TTS audio decoded at 24000 Hz frames=19 bytes=54720
+[recall_retry1] REAL ASR stt=["蓝色机器人喜欢喝什么只回答饮料名称"]
+[recall_retry1] REAL TTS text=["牛奶"]
+[recall_retry1] REAL TTS audio_packets=19 wav=voice_recall_retry1_tts.wav
+[recall_retry1] BRIDGE memory logs=["[22:14:16] [bridge] memory retrieval -> Brain context (236 chars)"]
+[irrelevant] SPOKEN(text)=你好，请介绍一下你自己
+[irrelevant] REAL MIC frames=99 samples=95792 rms=1002.2
+[irrelevant] WS welcome session=ad3afe09-90fb-4707-8d59-b83e161ff777 sample_rate=16000
+TTS audio decoded at 24000 Hz frames=18 bytes=51840
+[irrelevant] REAL ASR stt=["你好请介绍一下你自己", "嗯呵"]
+[irrelevant] REAL TTS text=["我在"]
+[irrelevant] REAL TTS audio_packets=18 wav=voice_irrelevant_tts.wav
+[irrelevant] BRIDGE memory logs=[]
+[conflict] seeded same-timestamp pair created_at=2026-11-28T14:15:02+00:00
+[conflict] SPOKEN(text)=我喜欢吃草莓吗
+[conflict] REAL MIC frames=99 samples=95808 rms=944.4
+[conflict] WS welcome session=606034e8-a56e-410d-8dff-e62eeb1eabb9 sample_rate=16000
+TTS audio decoded at 24000 Hz frames=160 bytes=460800
+[conflict] REAL ASR stt=["我喜欢吃草莓吗"]
+[conflict] REAL TTS text=["我记得两条相互冲突的信息", "「语音验收cdcef6 我喜欢吃草莓」「语音验收cdcef6 我不喜欢吃草莓」", "你想按哪一条？"]
+[conflict] REAL TTS audio_packets=160 wav=voice_conflict_tts.wav
+[conflict] BRIDGE memory logs=["[22:15:18] [bridge] memory conflict -> clarification"]
+RESULT write=PASS recall=PASS irrelevant_filter=PASS conflict_voice=PASS
+cleanup leaked=0
+SUMMARY_JSON={"tag": "语音验收cdcef6", "turns": [{"stem": "write", "spoken": "蓝色机器人喜欢喝牛奶，请记住", "stt": ["蓝色机器人喜欢喝牛奶请记住"], "tts": ["好", "记住了"], "states": ["start", "sentence_start", "sentence_start", "stop"], "audio_packets": 36, "tts_wav": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_write_tts.wav", "replay_mic": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_write_replay_mic.wav", "bridge_memory_logs": ["[22:13:13] [bridge] semantic_route -> intent=memory capability=memory_add conf=0.95 source=deterministic", "[22:13:13] [bridge] memory_write -> '蓝色机器人喜欢喝牛奶请' ok=True"]}, {"stem": "recall_retry1", "spoken": "蓝色机器人喜欢喝什么？只回答饮料名称", "stt": ["蓝色机器人喜欢喝什么只回答饮料名称"], "tts": ["牛奶"], "states": ["start", "sentence_start", "stop"], "audio_packets": 19, "tts_wav": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_recall_retry1_tts.wav", "replay_mic": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_recall_retry1_replay_mic.wav", "bridge_memory_logs": ["[22:14:16] [bridge] memory retrieval -> Brain context (236 chars)"]}, {"stem": "irrelevant", "spoken": "你好，请介绍一下你自己", "stt": ["你好请介绍一下你自己", "嗯呵"], "tts": ["我在"], "states": ["start", "stop", "start", "sentence_start", "stop"], "audio_packets": 18, "tts_wav": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_irrelevant_tts.wav", "replay_mic": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_irrelevant_replay_mic.wav", "bridge_memory_logs": []}, {"stem": "conflict", "spoken": "我喜欢吃草莓吗", "stt": ["我喜欢吃草莓吗"], "tts": ["我记得两条相互冲突的信息", "「语音验收cdcef6 我喜欢吃草莓」「语音验收cdcef6 我不喜欢吃草莓」", "你想按哪一条？"], "states": ["start", "sentence_start", "sentence_start", "sentence_start", "stop"], "audio_packets": 160, "tts_wav": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_conflict_tts.wav", "replay_mic": "D:\\Temp\\opencode\\bb8-voice-p0\\evidence\\voice_conflict_replay_mic.wav", "bridge_memory_logs": ["[22:15:18] [bridge] memory conflict -> clarification"]}]}

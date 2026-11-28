@@ -18,8 +18,18 @@ import sys
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
-import bb8_memory
+def _load_bb8_memory():
+    """仓库与生产目录层级不同：向上查找共享策略模块，不依赖固定层级。"""
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "bb8_memory.py").is_file():
+            if str(parent) not in sys.path:
+                sys.path.insert(0, str(parent))
+            break
+    import bb8_memory as module
+    return module
+
+
+bb8_memory = _load_bb8_memory()
 
 from ..base import MemoryProviderBase, logger
 
@@ -115,10 +125,12 @@ class MemoryProvider(MemoryProviderBase):
                 data, query, max_items=self.max_items,
                 max_chars=bb8_memory.DEFAULT_CONTEXT_LIMIT,
             )
-            if not selection.items:
+            context = bb8_memory.format_context(selection)
+            if not context:
                 return ""
-            logger.bind(tag=TAG).debug("openmuse 注入相关记忆 %d 条" % len(selection.items))
-            return bb8_memory.format_context(selection)
+            logger.bind(tag=TAG).debug("openmuse 注入相关记忆 %d 条 / 冲突 %d 组" %
+                                       (len(selection.items), len(selection.conflicts)))
+            return context
         except Exception as exc:
             logger.bind(tag=TAG).warning("openmuse query_memory 失败: %s" % exc)
             return ""
