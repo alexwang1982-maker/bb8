@@ -2,19 +2,24 @@
 OpenMuse 记忆后端（真源 = G:\\openmuse 的 /api/memory，不另建本地库）
 
 设计要点：
-1. 只读注入：query_memory() 把 OpenMuse 的记忆条目原样取回，交给 xiaozhi-server
-   原生的 <memory> 注入通道（agent-base-prompt.txt:82）。这样记忆“始终在场”，
-   不依赖模型主动调用工具，比 MCP 工具检索更可靠。
-2. 过滤 digest：OpenMuse 会定时写入“团队动态”代码笔记，实测占 3293/3450 字符，
-   全是噪音，注入后会污染对话，这里按 category 排除。
-3. 写入克制：只有在用户明确说“记住 / 以后叫我…”时才回写，避免把
-   “前进十秒”之类的指令写进记忆库。
+1. 按需检索：query_memory() 按当前表达从既有 OpenMuse /api/memory 取回少量
+   相关条目，交给 xiaozhi-server 原生的 <memory> 注入通道
+   （agent-base-prompt.txt:82）。不依赖模型主动调用工具，也不全量灌入。
+2. 分层与过滤：临时对话、digest、过期任务状态、敏感信息、无关条目一律不注入；
+   冲突且不可判定时不注入并要求澄清。
+3. 写入克制：只有在用户明确说“记住 / 以后叫我…”时才回写，写入前做隐私门禁
+   和内容分类，避免把“前进十秒”之类的指令或密钥写进记忆库。
 """
 
 import asyncio
 import json
 import os
+import sys
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
+import bb8_memory
 
 from ..base import MemoryProviderBase, logger
 
@@ -87,11 +92,15 @@ class MemoryProvider(MemoryProviderBase):
                 return None
             if not any(word in last_user for word in WRITE_TRIGGERS):
                 return None
+            content = bb8_memory.sanitize_for_storage(last_user)
+            if not content or bb8_memory.contains_sensitive(content):
+                return None
+            category = bb8_memory.classify_write(content)
             await asyncio.to_thread(
                 _req,
                 "POST",
                 "/api/memory",
-                {"content": last_user[:500], "category": "profile"},
+                {"content": content, "category": category},
             )
             logger.bind(tag=TAG).info("openmuse 记忆已写入: %s" % last_user[:40])
         except Exception as exc:
@@ -99,22 +108,17 @@ class MemoryProvider(MemoryProviderBase):
         return None
 
     async def query_memory(self, query: str) -> str:
+        """按当前表达筛选少量相关记忆；失败/无关时返回空串。"""
         try:
             data = await asyncio.to_thread(_req, "GET", "/api/memory")
-            items = data if isinstance(data, list) else (data or {}).get("memories", [])
-            lines = []
-            for item in items[: self.max_items]:
-                if not isinstance(item, dict):
-                    continue
-                if str(item.get("category") or "").lower() in self.exclude:
-                    continue
-                content = str(item.get("content") or "").strip()
-                if content:
-                    lines.append("- " + content[:500])
-            if not lines:
+            selection = bb8_memory.retrieve(
+                data, query, max_items=self.max_items,
+                max_chars=bb8_memory.DEFAULT_CONTEXT_LIMIT,
+            )
+            if not selection.items:
                 return ""
-            logger.bind(tag=TAG).debug("openmuse 注入记忆 %d 条" % len(lines))
-            return "\n".join(lines)
+            logger.bind(tag=TAG).debug("openmuse 注入相关记忆 %d 条" % len(selection.items))
+            return bb8_memory.format_context(selection)
         except Exception as exc:
             logger.bind(tag=TAG).warning("openmuse query_memory 失败: %s" % exc)
             return ""

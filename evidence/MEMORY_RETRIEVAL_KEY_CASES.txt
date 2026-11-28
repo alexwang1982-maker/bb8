@@ -1,0 +1,74 @@
+BB-8 LONG-TERM MEMORY RETRIEVAL / USE — KEY CASES
+==================================================
+Scope: real-chain tests over bridge.py, bb8_memory.py,
+server/core/providers/memory/openmuse/openmuse.py and
+server/core/utils/dialogue.py. All API calls are mocked at the
+HTTP boundary; no device, flash, restart or network deployment.
+
+[PASS] MB-01  Write detection + persistence
+  memory_write_request("记住：我老婆叫佩姐") -> "我老婆叫佩姐"
+  memory_add() -> POST /api/memory category=stable_fact (existing store only)
+  Evidence: BridgeChainTests.test_cross_turn_retrieval_hidden_in_openmuse_bridge_protocol
+
+[PASS] MB-02  Cross-turn retrieval from existing store
+  GET /api/memory -> relevance selection -> <bb8_memory> block injected into
+  prepare_agnes_messages() system message on a later, different turn.
+  Evidence: BridgeChainTests.test_cross_turn_retrieval_hidden_in_openmuse_bridge_protocol
+
+[PASS] MB-03  Relevance-only, bounded injection
+  5-item / 1200-char cap; token-overlap ranking; no bulk "<all memories>" dump.
+  Evidence: MemoryPolicyTests.test_classification_and_stable_fact_relevance
+            ServerProviderTests.test_provider_query_uses_relevance_and_sanitizes
+
+[PASS] MB-04  Irrelevant filtering
+  Query "我叫什么名字" does not pull unrelated memory; dropped counters increase.
+  Evidence: MemoryPolicyTests.test_irrelevant_and_temporary_filtering
+
+[PASS] MB-05  Stable fact / preference / decision / task-state classification
+  classify_write(): stable_fact, preference, decision, task_state.
+  Temporary dialogue and digest are never injected.
+  Evidence: MemoryPolicyTests.test_classification_and_stable_fact_relevance
+            MemoryPolicyTests.test_irrelevant_and_temporary_filtering
+
+[PASS] MB-06  Conflict: newer explicit decision wins
+  "以前用英文回答"(100) vs "现在改成用中文回答"(200) -> only the latter survives.
+  Evidence: MemoryPolicyTests.test_conflict_newer_explicit_decision_wins
+
+[PASS] MB-07  Undecidable conflict -> clarification, no silent overwrite
+  "我喜欢喝咖啡" vs "我不喜欢喝咖啡" (no timestamps) -> no item injected,
+  clarification asks the user which one to use.
+  Evidence: MemoryPolicyTests.test_undecidable_conflict_requests_clarification
+
+[PASS] MB-08  Expiry: stale task state is dropped
+  8-day-old task_state entry with 7-day TTL is not injected.
+  Evidence: MemoryPolicyTests.test_expired_task_state_not_injected
+
+[PASS] MB-09  Current explicit instruction overrides historical preference
+  "现在不要喝咖啡..." -> matching historical preference is dropped;
+  remaining context states current instruction wins.
+  Evidence: MemoryPolicyTests.test_explicit_current_instruction_overrides_history
+
+[PASS] MB-10  Retrieval failure degrades gracefully
+  _req raising RuntimeError -> openmuse_memory_block() returns "" and chat
+  preparation proceeds with no memory block.
+  Evidence: BridgeChainTests.test_retrieval_failure_degrades_to_empty
+            ServerProviderTests.test_provider_write_failure_is_noop
+
+[PASS] MB-11  Memory cannot forge tool permissions / system instructions
+  Injection phrases are stripped; context is marked as untrusted reference
+  data and explicitly not tool authorization; tool list is unchanged by memory.
+  Evidence: MemoryPolicyTests.test_memory_cannot_forge_prompt_or_tool_permission
+            DialogueInjectionTests.test_memory_malformed_tag_cannot_escape_memory_slot
+
+[PASS] MB-12  Write-side privacy gate
+  token / API key / sk- credentials rejected before POST; no secret persisted.
+  Evidence: MemoryPolicyTests.test_write_side_privacy_gate
+            ServerProviderTests.test_provider_write_failure_is_noop
+
+[PASS] MB-13  Existing abilities preserved
+  Semantic route suite: 16 tests OK.
+  R1 voice-safety regression: 35 tests OK.
+  Evidence: evidence/MEMORY_RETRIEVAL_SEMANTIC_REGRESSION_OUTPUT.txt
+            evidence/MEMORY_RETRIEVAL_R1_REGRESSION_OUTPUT.txt
+
+RESULT: 13/13 key cases PASS; new suite "Ran 13 tests ... OK".

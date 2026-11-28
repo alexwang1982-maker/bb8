@@ -111,11 +111,13 @@ class Dialogue:
                 "{{current_time}}", datetime.now().strftime("%H:%M")
             )
 
-            # 填充记忆
+            # 填充记忆：memory_str 是不可信参考数据，先转义尖括号，
+            # 防止条目伪造标签/系统语气，更不能授权工具或设备动作。
             if memory_str is not None:
+                safe_memory = str(memory_str).replace("<", "&lt;").replace(">", "&gt;")
                 full_prompt = re.sub(
                     r"<memory>.*?</memory>",
-                    f"<memory>\n{memory_str}\n</memory>",
+                    lambda _: "<memory>\n" + safe_memory + "\n</memory>",
                     full_prompt,
                     flags=re.DOTALL,
                 )

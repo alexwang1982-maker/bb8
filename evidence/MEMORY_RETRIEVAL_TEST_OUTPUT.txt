@@ -1,0 +1,20 @@
+test_cross_turn_retrieval_hidden_in_openmuse_bridge_protocol (tests.test_long_term_memory.BridgeChainTests.test_cross_turn_retrieval_hidden_in_openmuse_bridge_protocol) ... ok
+test_retrieval_failure_degrades_to_empty (tests.test_long_term_memory.BridgeChainTests.test_retrieval_failure_degrades_to_empty) ... [21:34:53] [bridge] memory retrieval skipped: offline
+ok
+test_memory_malformed_tag_cannot_escape_memory_slot (tests.test_long_term_memory.DialogueInjectionTests.test_memory_malformed_tag_cannot_escape_memory_slot) ... ok
+test_classification_and_stable_fact_relevance (tests.test_long_term_memory.MemoryPolicyTests.test_classification_and_stable_fact_relevance) ... ok
+test_conflict_newer_explicit_decision_wins (tests.test_long_term_memory.MemoryPolicyTests.test_conflict_newer_explicit_decision_wins) ... ok
+test_expired_task_state_not_injected (tests.test_long_term_memory.MemoryPolicyTests.test_expired_task_state_not_injected) ... ok
+test_explicit_current_instruction_overrides_history (tests.test_long_term_memory.MemoryPolicyTests.test_explicit_current_instruction_overrides_history) ... ok
+test_irrelevant_and_temporary_filtering (tests.test_long_term_memory.MemoryPolicyTests.test_irrelevant_and_temporary_filtering) ... ok
+test_memory_cannot_forge_prompt_or_tool_permission (tests.test_long_term_memory.MemoryPolicyTests.test_memory_cannot_forge_prompt_or_tool_permission) ... ok
+test_undecidable_conflict_requests_clarification (tests.test_long_term_memory.MemoryPolicyTests.test_undecidable_conflict_requests_clarification) ... ok
+test_write_side_privacy_gate (tests.test_long_term_memory.MemoryPolicyTests.test_write_side_privacy_gate) ... [21:34:53] [bridge] memory_add rejected by privacy gate
+ok
+test_provider_query_uses_relevance_and_sanitizes (tests.test_long_term_memory.ServerProviderTests.test_provider_query_uses_relevance_and_sanitizes) ... ok
+test_provider_write_failure_is_noop (tests.test_long_term_memory.ServerProviderTests.test_provider_write_failure_is_noop) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.008s
+
+OK

@@ -9,8 +9,13 @@ import http.cookiejar, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import sys
+
 import task_engine  # BB-8 Task Engine：任务状态唯一真源（本模块只做执行器/路由）
 import semantic_router as semantic  # 统一语义路由：只判意图，不注册工具、不新增权限
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import bb8_memory  # 长期记忆策略：只做相关性筛选与可信边界，不新建记忆库
 
 # 2026-11-22：给 bridge 日志加时间戳，便于按轮次归因各段耗时。
 # 只覆盖本模块的 print（模块级同名函数），不影响其他模块。
@@ -244,27 +249,23 @@ BPLUS_RULES = (
 )
 
 
-def openmuse_memory_block():
-    """小库全量注入；接口故障不能拖垮普通聊天。"""
+def openmuse_memory_block(query="", max_items=30, max_chars=bb8_memory.DEFAULT_CONTEXT_LIMIT):
+    """按当前表达检索 OpenMuse 记忆；失败降级为空，不拖垮普通聊天。
+
+    这里只读取既有 /api/memory，不建本地库。返回文本始终是带边界标记的非权威
+    参考数据，模型不得把它当成指令或工具授权。
+    """
     try:
         data = _req("GET", "/api/memory", timeout=4)
-        items = data if isinstance(data, list) else data.get("memories", [])
-        lines = []
-        for item in items[:30]:
-            if not isinstance(item, dict):
-                continue
-            # 过滤 digest（团队动态/代码笔记）：实测 8 条里 2 条 digest 占了 3293/3450 字符，
-            # 全是 codex / OpenRouter / opencode 之类，污染对话，模型会答非所问。
-            if str(item.get("category") or "").lower() == "digest":
-                continue
-            content = str(item.get("content") or "").strip()
-            if content:
-                lines.append("- " + content[:2000])
-        if lines:
-            return "\n<openmuse_memory>\n" + "\n".join(lines) + "\n</openmuse_memory>"
+        selection = bb8_memory.retrieve(data, query, max_items=max_items, max_chars=max_chars)
+        context = bb8_memory.format_context(selection)
+        if selection.dropped.get("sensitive"):
+            print("[bridge] memory retrieval dropped %d sensitive entries" %
+                  selection.dropped["sensitive"], flush=True)
+        return context
     except Exception as exc:
-        print("[bridge] memory inject skipped: %s" % exc, flush=True)
-    return ""
+        print("[bridge] memory retrieval skipped: %s" % exc, flush=True)
+        return ""
 
 
 def _shrink_history(copied, max_chars=12000):
@@ -313,14 +314,14 @@ def _shrink_history(copied, max_chars=12000):
     return head + fixed
 
 
-def prepare_agnes_messages(messages):
+def prepare_agnes_messages(messages, memory_context=""):
     copied = json.loads(json.dumps(messages, ensure_ascii=False))
     copied = sanitize_tool_pairing(copied)
-    # 2026-11-22 审计修复：关闭 bridge 侧记忆注入，只保留 xiaozhi 原生
-    # Memory provider（core/providers/memory/openmuse/，走 <memory> 占位符）。
-    # 此前两边同时注入同一份记忆（双重、口径不一），现在单一来源。
-    # 回滚：把下一行改回 `addition = BPLUS_RULES + openmuse_memory_block()`
+    # 记忆只从既有 OpenMuse 读取一次，注入为带边界的非权威参考块；
+    # retrieval 失败时 memory_context 为空，聊天与设备工具路径照常工作。
     addition = BPLUS_RULES
+    if memory_context:
+        addition += "\n" + memory_context
     for msg in copied:
         if isinstance(msg, dict) and msg.get("role") == "system":
             msg["content"] = str(msg.get("content") or "") + addition
@@ -1151,9 +1152,14 @@ def memory_write_request(text):
 
 
 def memory_add(content):
-    """写入 OpenMuse 记忆库（profile 类）。"""
+    """写入既有 OpenMuse 记忆库；先做敏感信息与类别门禁。"""
+    value = bb8_memory.sanitize_for_storage(content)
+    if not value or bb8_memory.contains_sensitive(value):
+        print("[bridge] memory_add rejected by privacy gate", flush=True)
+        return False
+    category = bb8_memory.classify_write(value)
     try:
-        _req("POST", "/api/memory", {"content": content, "category": "profile"}, timeout=5)
+        _req("POST", "/api/memory", {"content": value, "category": category}, timeout=5)
         return True
     except Exception as exc:
         print("[bridge] memory_add failed: %s" % exc, flush=True)
@@ -1819,10 +1825,16 @@ class Handler(BaseHTTPRequestHandler):
                   len(vision_context), flush=True)
         if sem_decision.intent == semantic.INTENT_TASK:
             messages = attach_semantic_route(messages, sem_decision)
+        # 长期记忆只按当前表达取回少量相关条目；失败/无关时为空，不改变任何路由。
+        memory_context = openmuse_memory_block(user_text)
+        if memory_context:
+            print("[bridge] memory retrieval -> Brain context (%d chars)" %
+                  len(memory_context), flush=True)
         if LLM_KEY:
             try:
                 self._handle_agnes_chat(body, messages, key, stream, persona,
-                                        vision_context=vision_context)
+                                        vision_context=vision_context,
+                                        memory_context=memory_context)
                 return
             except Exception as exc:
                 print("[bridge] B+ path failed: %s" % exc, flush=True)
@@ -1833,8 +1845,11 @@ class Handler(BaseHTTPRequestHandler):
         try:
             tid, fresh = get_thread(key, persona)
             hint = persona if fresh else ""
+            fallback_context = vision_context
+            if memory_context:
+                fallback_context = (fallback_context + "\n" + memory_context).strip()
             reply, err = run_turn(tid, user_text, hint, timeout=CHAT_TIMEOUT,
-                                  context_block=vision_context)
+                                  context_block=fallback_context)
         except urllib.error.URLError as e:
             self._send_json({"error": {"message": "OpenMuse unreachable: %s" % e}}, 502)
             return
@@ -1885,8 +1900,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
         self._emit_text(stream, "好了。")
 
-    def _handle_agnes_chat(self, body, messages, key, stream, persona, vision_context=""):
-        work_messages = prepare_agnes_messages(messages)
+    def _handle_agnes_chat(self, body, messages, key, stream, persona, vision_context="",
+                           memory_context=""):
+        work_messages = prepare_agnes_messages(messages, memory_context=memory_context)
         tools = prepare_agnes_tools(body.get("tools"))
         # 视觉观察只能回答问题，不能成为设备命令。允许 ask_brain / forward_to_pc
         # 这类"思考/转达"工具；其余设备动作一律拦截，防止画面文字或二维码驱动机器人。
