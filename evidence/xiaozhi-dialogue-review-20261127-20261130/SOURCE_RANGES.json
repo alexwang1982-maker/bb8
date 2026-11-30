@@ -1,70 +1,94 @@
 {
   "server_log": {
     "source": "G:\\openmuse\\xiaozhi-server\\src\\xiaozhi-esp32-server-main\\main\\xiaozhi-server\\tmp\\server.log",
-    "selected_lines": 5365,
-    "first_ts_local": "2026-11-28 08:22:30+08:00",
+    "selected_lines": 10262,
+    "first_ts_local": "2026-11-27 07:23:36+08:00",
     "last_ts_local": "2026-11-30 08:46:42+08:00"
   },
   "openmuse_threads": {
     "source": "G:\\openmuse\\data\\threads\\index.json",
     "selected_threads": [
       {
-        "id": "t_ff03ac57",
+        "id": "t_f4073492",
         "title": "[DEVICE_3]",
+        "created_local": "2026-11-27T16:37:45.164000+08:00",
+        "updated_local": "2026-11-27T16:37:50.482000+08:00"
+      },
+      {
+        "id": "t_6ff316a9",
+        "title": "[DEVICE_4]",
+        "created_local": "2026-11-27T16:55:35.938000+08:00",
+        "updated_local": "2026-11-27T16:56:52.650000+08:00"
+      },
+      {
+        "id": "t_f9eda729",
+        "title": "[DEVICE_5]",
+        "created_local": "2026-11-27T18:51:23.999000+08:00",
+        "updated_local": "2026-11-27T18:53:25.092000+08:00"
+      },
+      {
+        "id": "t_c548f168",
+        "title": "[DEVICE_5]",
+        "created_local": "2026-11-27T18:57:09.173000+08:00",
+        "updated_local": "2026-11-27T18:57:09.173000+08:00"
+      },
+      {
+        "id": "t_ff03ac57",
+        "title": "[DEVICE_6]",
         "created_local": "2026-11-28T11:44:30.816000+08:00",
         "updated_local": "2026-11-28T11:44:42.386000+08:00"
       },
       {
         "id": "t_28ca05ae",
-        "title": "[DEVICE_4]",
+        "title": "[DEVICE_7]",
         "created_local": "2026-11-28T23:56:03.529000+08:00",
         "updated_local": "2026-11-28T23:59:50.703000+08:00"
       },
       {
         "id": "t_cc42545f",
-        "title": "[DEVICE_4]",
+        "title": "[DEVICE_7]",
         "created_local": "2026-11-29T00:19:15.290000+08:00",
         "updated_local": "2026-11-29T00:20:05.493000+08:00"
       },
       {
         "id": "t_db028bc6",
-        "title": "[DEVICE_5]",
+        "title": "[DEVICE_8]",
         "created_local": "2026-11-29T09:17:17.092000+08:00",
         "updated_local": "2026-11-29T09:27:28.708000+08:00"
       },
       {
         "id": "t_6098a185",
-        "title": "[DEVICE_5]",
+        "title": "[DEVICE_8]",
         "created_local": "2026-11-29T09:34:58.260000+08:00",
         "updated_local": "2026-11-29T09:52:46.410000+08:00"
       },
       {
         "id": "t_fe58a219",
-        "title": "[DEVICE_5]",
+        "title": "[DEVICE_8]",
         "created_local": "2026-11-29T09:55:23.704000+08:00",
         "updated_local": "2026-11-29T10:12:19.506000+08:00"
       },
       {
         "id": "t_c266c424",
-        "title": "[DEVICE_5]",
+        "title": "[DEVICE_8]",
         "created_local": "2026-11-29T10:15:58.796000+08:00",
         "updated_local": "2026-11-29T10:35:01.531000+08:00"
       },
       {
         "id": "t_975ff03a",
-        "title": "[DEVICE_5]",
+        "title": "[DEVICE_8]",
         "created_local": "2026-11-29T10:42:17.203000+08:00",
         "updated_local": "2026-11-29T10:59:45.550000+08:00"
       },
       {
         "id": "t_429c1232",
-        "title": "[DEVICE_5]",
+        "title": "[DEVICE_8]",
         "created_local": "2026-11-29T11:13:59.287000+08:00",
         "updated_local": "2026-11-29T11:13:59.287000+08:00"
       },
       {
         "id": "t_9752e1fc",
-        "title": "[DEVICE_6]",
+        "title": "[DEVICE_9]",
         "created_local": "2026-11-30T08:24:29.766000+08:00",
         "updated_local": "2026-11-30T08:24:29.766000+08:00"
       }
@@ -78,6 +102,6 @@
       "G:\\openmuse\\xiaozhi-server\\bridge\\bridge.err.log",
       "G:\\openmuse\\xiaozhi-server\\bridge\\bridge.log"
     ],
-    "lines": 800
+    "lines": 1029
   }
 }
