@@ -101,7 +101,7 @@
 - **通过项**：服务端健康、哈希一致性、编译、固件刷写与启动、唤醒词、MCP ready、真机 `self.status`、全部 R8 安全互锁域、固定低功率轮式运动、固定头部小转。
 - **失败/未通过项**：摄像头 I2C/capture 链路；R18 live（审计根未配置）；R19 live（材料/隔离探针配置缺失 + Python 子进程在 AppContainer 内挂起）；历史 run1–run4 回归未全通过；物理急停/IMPACT 与 P 域 BOOT 长按解锁未做（用户不要按板键）。所有原始失败证据保留，未伪造通过。
 - **回滚点**：服务端 `BACKUP_20261130_110739\bridge\`；固件 `BACKUP_20261130_110739\firmware\`，原 BIN SHA-256 `18717EDF34DDA5EB8CA0F2DB82DAB17AB579183F501ADD3EC59D59CF82CABF79`。
-- **仓库状态**：审计包分支 `review/deploy-audit-20261130` @ `9a9f99ab79245c221c6dbcb391374ffad50cca9b`；执行记录分支 `review/deploy-execution-20261130` @ `a069f8ead30cb9c24c62c025cb3a95dc012b6259`（54 个脱敏文件）；`main` @ `563ff60472c8351b756b6563bfa36913bfe18c3e` 未改；未 push 部署代码、未 merge、未清理历史。
+- **仓库状态**：审计包分支 `review/deploy-audit-20261130` @ `9a9f99ab79245c221c6dbcb391374ffad50cca9b`；执行记录分支 `review/deploy-execution-20261130`（54 个脱敏文件，HEAD 以远端为准）；`main` @ `563ff60472c8351b756b6563bfa36913bfe18c3e` 未改；未 push 部署代码、未 merge、未清理历史。
 - 后续如需继续：补齐 `BB8_FS_AUDIT_ROOTS` / `BB8_INPUT_MATERIALS` / no-write 隔离环境后再重跑 R18/R19；摄像头需硬件排查；物理急停/IMPACT 需用户另行授权板键操作。
 
 ## 门禁说明
