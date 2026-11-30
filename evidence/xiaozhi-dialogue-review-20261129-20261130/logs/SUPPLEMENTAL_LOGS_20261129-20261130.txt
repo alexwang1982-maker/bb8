@@ -1,0 +1,627 @@
+xiaozhi.log:1: 261130 08:01:54[[DEVICE_1]][core.utils.gc_manager]-INFO-启动全局GC管理器，间隔300秒
+xiaozhi.log:2: 261130 08:01:54[[DEVICE_1]][core.utils.gc_manager]-INFO-GC循环任务被取消
+xiaozhi.log:3: 261130 08:01:54[[DEVICE_1]][core.utils.gc_manager]-INFO-GC循环任务已退出
+xiaozhi.log:5: 261130 08:01:59[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: llm成功 openai
+xiaozhi.log:6: 261130 08:01:59[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: intent成功 function_call
+xiaozhi.log:7: 261130 08:01:59[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: memory成功 openmuse
+xiaozhi.log:8: 261130 08:01:59[[DEVICE_1]][core.providers.vad.silero]-INFO-SileroVAD
+xiaozhi.log:9: 261130 08:01:59[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: vad成功 SileroVAD
+xiaozhi.log:10: 261130 08:02:39[[DEVICE_1]][core.utils.modules_initialize]-INFO-ASR模块初始化完成
+xiaozhi.log:11: 261130 08:02:39[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: asr成功 SherpaParaformerASR
+xiaozhi.log:12: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-OTA接口是		http://[IP_1]:8003/xiaozhi/ota/
+xiaozhi.log:13: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-视觉分析接口是	http://[IP_1]:8003/mcp/vision/explain
+xiaozhi.log:14: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-Websocket地址是	ws://[IP_1]:8000/xiaozhi/v1/
+xiaozhi.log:15: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-=======上面的地址是websocket协议地址，请勿用浏览器访问=======
+xiaozhi.log:16: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-如想测试websocket请启动digital-human模块，打开浏览器交互测试
+xiaozhi.log:17: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-=============================================================
+xiaozhi.log:19: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-OTA请求设备ID: [MAC_1]
+xiaozhi.log:20: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-OTA请求ClientID: [UUID_8]
+xiaozhi.log:21: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-未配置MQTT网关，为设备 [MAC_1] 下发WebSocket配置
+xiaozhi.log:22: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-Firmware cache refreshed: 0 models
+xiaozhi.log:23: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-查找型号 bb8 的固件，找到 0 个候选
+xiaozhi.log:24: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-设备 [MAC_1] 固件已是最新: 2.6.0
+xiaozhi.log:25: 261130 08:36:18[[DEVICE_1]][core.api.ota_handler]-INFO-OTA_RESP_BODY: {"server_time":{"timestamp":1795998977911,"timezone_offset":480},"firmware":{"version":"2.6.0","url":""},"websocket":{"url":"ws://[IP_1]:8000/xiaozhi/v1/","token":""}}
+xiaozhi.log:27: 261130 08:37:21[[DEVICE_1]][core.connection]-INFO-[IP_2] conn - Headers: {'host': '[IP_1]', 'client-id': '[UUID_8]', 'connection': 'Upgrade', 'device-id': '[MAC_1]', 'protocol-version': '1', 'sec-websocket-key': 'Lc9GKQS0eNhop/8/K/H82Q==', 'sec-websocket-version': '13', 'upgrade': 'websocket'}
+xiaozhi.log:28: 261130 08:37:21[[DEVICE_1]][core.connection]-INFO-配置输出音频采样率为: 24000
+xiaozhi.log:29: 261130 08:37:22[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到hello消息：{"type":"hello","version":1,"features":{"mcp":true,"mcp_20260728":true,"udp_probe":true,"aec":false,"glyph_push":false},"transport":"websocket","audio_params":{"format":"opus","sample_rate":16000,"channels":1,"frame_duration":60}}
+xiaozhi.log:30: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:31: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"bb8","version":"2.6.0"}}}}
+xiaozhi.log:32: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"self.get_device_status","description":"Provides the real-time information of the device, including the current status of the audio speaker, screen, battery, network, and why the device last restarted.\nUse this tool for: \n1. Answering questions about current condition (e.g. what is the current volume of the audio speaker?)\n2. Answering why the device rebooted or restarted - whether it was powered on, reset by its button, or crashed. This is about the device, not about the conversation.\n3. As the first step to control the device (e.g. turn up / down the volume of the audio speaker, etc.)","inputSchema":{"type":"object","properties":{}}},{"name":"self.audio_speaker.set_volume","description":"Set the volume of the audio speaker. If the current volume is unknown, you must call `self.get_device_status` tool first and then call this tool.","inputSchema":{"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"]}},{"name":"self.selftest.motor","description":"电机自检。依次做 4 个极小动作：A通道正转、A通道反转、B通道正转、B通道反转，每步只转 0.4 秒、力度 12%。急停/故障锁定时拒绝执行；头部已顶限位时跳过对应步骤。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.drive","description":"让 BB-8 滚动。speed 正数=前进，负数=后退（-100~100）；duration_ms 毫秒后自动停（上限 5000ms，超过会被截断）。急停/故障/碰撞保护生效时会被拒绝或提前刹停。","inputSchema":{"type":"object","properties":{"speed":{"type":"integer","default":40,"minimum":-100,"maximum":100},"duration_ms":{"type":"integer","default":1000,"minimum":200,"maximum":10000}}}},{"name":"self.motor.stop","description":"立刻停止滚动。","inputSchema":{"type":"object","properties":{}}},{"name":"self.head.turn","description":"转动头部。direction 只能是 left 或 right；speed 30~100；duration_ms 毫秒后自动停（撞到限位会提前刹停并返回失败状态）。","inputSchema":{"type":"object","properties":{"direction":{"type":"string","default":"left"},"speed":{"type":"integer","default":60,"minimum":30,"maximum":100},"duration_ms":{"type":"integer","default":600,"minimum":100,"maximum":5000}}}},{"name":"self.head.center","description":"让头部回到中位（靠中位开关 C SW）。","inputSchema":{"type":"object","properties":{}}},{"name":"self.eye.set","description":"控制眼睛灯。on=true 点亮，on=false 熄灭。","inputSchema":{"type":"object","properties":{"on":{"type":"boolean","default":true}}}},{"name":"self.status","description":"读取机器人状态：限位/按头/碰撞开关、两个电机速度，以及分离后的安全状态：域 P(estop/drive_fault/head_fault) 与域 R(collision_stop/visual_stop/brake_now_stop/stop_source/motion_inhibit_ms)、safety_gen。动作被拒时先调它区分原因。","inputSchema":{"type":"object","properties":{}}},{"name":"self.camera.send","description":"向摄像头串口发一条命令并等回复（用于配网/切识别模式/查IP）。命令示例：ai_mode:4 切人脸识别、ai_mode:2 人脸检测、ai_mode:5 二维码、ai_mode:3 颜色、ai_mode:0 普通图传、sta_ip 查IP。命令末尾自带冒号，不要再加换行。","inputSchema":{"type":"object","properties":{"command":{"type":"string","default":""},"wait_ms":{"type":"integer","default":2000,"minimum":500,"maximum":5000}}}},{"name":"self.camera.latest","description":"秒回摄像头最近的识别输出（坐标/人脸id/二维码文本等，最近约600字符）以及数据距今多少毫秒（age_ms）。用于回答\"摄像头识别到什么/有人吗/什么颜色/扫到什么\"。不发命令；要切识别模式请用 self.camera.send。","inputSchema":{"type":"object","properties":{}}},{"name":"self.behavior.set","description":"开关『自主跟随』。默认关闭（2026-11-24 起，开机不会自动跟随）。on=true 一直跟随（需摄像头在线）；on=false 关闭。只动头，不动轮子。开启前会检查摄像头是否有数据，没数据返回 blocked。急停/碰撞保护生效期间无法开启。","inputSchema":{"type":"object","properties":{"on":{"type":"boolean","default":false}}}},{"name":"self.camera.i2c","description":"读取摄像头 IIC 识别结果（自检用）。返回 ok x=.. y=.. area=.. mode=..；area=0 表示没检测到目标；no ack 表示 SDA/SCL 没接好或地址不对。","inputSchema":{"type":"object","properties":{}}},{"name":"self.camera.i2c_mode","description":"通过 IIC 设置摄像头 AI 模式（0普通 1猫狗 2人脸检测 3颜色 4人脸识别 5二维码）。设置后等 0.5 秒再读 self.camera.i2c。","inputSchema":{"type":"object","properties":{"mode":{"type":"integer","default":2,"minimum":0,"maximum":5}}}},{"name":"self.camera.i2c_scan","description":"扫描摄像头 IIC 接线：自动试 SDA/SCL 的几种引脚组合和速率，找到能应答地址 0x33 的一组并保留。接线不确定时用它。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.brake_now","description":"紧急刹车（头部和驱动轮都停）。属于域 R 可恢复停止：之后所有运动被拒绝，但不会永久锁机；最短保持期结束后需显式恢复（self.motor.resume 或 BOOT 长按）。物理按头长按才是域 P 永久急停。","inputSchema":{"type":"object","properties":{}}},{"name":"self.nav.stop","description":"视觉导航判定前方障碍时请求可恢复运动停止（不永久锁机）。驱动轮视觉导航尚未实现；本工具只提供受控入口，不得因摄像头未报告障碍就恢复运动。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.resume","description":"显式恢复域 R 可恢复停止（碰撞/视觉/brake_now）。仅在物理输入已释放、电机已停、最短保持期已过且无域 P 持久锁存时生效；无法解除物理急停或硬件故障。","inputSchema":{"type":"object","properties":{}}}]}}}
+xiaozhi.log:33: 261130 08:37:23[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-客户端设备支持的工具数量: 18
+xiaozhi.log:34: 261130 08:37:24[[DEVICE_1]][core.utils.prompt_manager]-INFO-使用快速提示词: 你是"小志"，王坚（称呼"坚哥"）的 BB-8 桌面机器人。
+xiaozhi.log:36: 261130 08:37:24[[DEVICE_2]][core.connection]-INFO-快速初始化组件: prompt成功 你是"小志"，王坚（称呼"坚哥"）的 BB-8 桌面机器人。
+xiaozhi.log:38: 261130 08:37:24[[DEVICE_1]][core.utils.voiceprint_provider]-INFO-执行声纹服务器健康检查
+xiaozhi.log:39: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-WARNING-声纹识别服务器连接被拒绝
+xiaozhi.log:40: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-INFO-健康检查结果已缓存: False
+xiaozhi.log:41: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-WARNING-声纹识别服务器不可用，声纹识别已禁用: http://[IP_3]:8010/voiceprint/identify
+xiaozhi.log:42: 261130 08:37:26[[DEVICE_1]][core.providers.tools.unified_tool_handler]-INFO-当前支持的函数列表: ['change_role', 'get_lunar', 'web_search', 'get_weather', 'play_music', 'handle_exit_intent', 'get_news_from_newsnow', 'set_voice', 'self_get_device_status', 'self_audio_speaker_set_volume', 'self_selftest_motor', 'self_motor_drive', 'self_motor_stop', 'self_head_turn', 'self_head_center', 'self_eye_set', 'self_status', 'self_camera_send', 'self_camera_latest', 'self_behavior_set', 'self_camera_i2c', 'self_camera_i2c_mode', 'self_camera_i2c_scan', 'self_motor_brake_now', 'self_nav_stop', 'self_motor_resume']
+xiaozhi.log:43: 261130 08:37:26[[DEVICE_1]][core.providers.tools.unified_tool_handler]-INFO-当前支持的函数列表: ['change_role', 'get_lunar', 'web_search', 'get_weather', 'play_music', 'handle_exit_intent', 'get_news_from_newsnow', 'set_voice', 'self_get_device_status', 'self_audio_speaker_set_volume', 'self_selftest_motor', 'self_motor_drive', 'self_motor_stop', 'self_head_turn', 'self_head_center', 'self_eye_set', 'self_status', 'self_camera_send', 'self_camera_latest', 'self_behavior_set', 'self_camera_i2c', 'self_camera_i2c_mode', 'self_camera_i2c_scan', 'self_motor_brake_now', 'self_nav_stop', 'self_motor_resume']
+xiaozhi.log:44: 261130 08:37:28[[DEVICE_1]][plugins_func.functions.get_weather]-ERROR-获取天气城市失败：HTTP 401，代码 None
+xiaozhi.log:45: 261130 08:37:30[[DEVICE_1]][plugins_func.functions.get_weather]-INFO-和风天气失败，已用 wttr.in 兜底: 上海市
+xiaozhi.log:46: 261130 08:37:41[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_139]
+xiaozhi.log:47: 261130 08:37:53[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 你好小子
+xiaozhi.log:48: 261130 08:37:53[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 你好小子
+xiaozhi.log:49: 261130 08:37:57[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 你好呀
+xiaozhi.log:50: 261130 08:37:57[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 你好呀
+xiaozhi.log:51: 261130 08:37:58[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 你好呀，重试0次
+xiaozhi.log:52: 261130 08:37:58[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
+xiaozhi.log:53: 261130 08:38:00[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:54: 261130 08:38:06[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_140]
+xiaozhi.log:55: 261130 08:38:06[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 声音调到三十
+xiaozhi.log:56: 261130 08:38:06[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 声音调到三十
+xiaozhi.log:57: 261130 08:38:08[[DEVICE_1]][core.providers.tools.unified_tool_manager]-INFO-执行工具: self_audio_speaker_set_volume，参数: {'volume': 30}
+xiaozhi.log:58: 261130 08:38:08[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-发送客户端mcp工具调用请求: self.audio_speaker.set_volume，参数: {"volume": 30}
+xiaozhi.log:59: 261130 08:38:08[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"true"}],"isError":false}}}
+xiaozhi.log:60: 261130 08:38:08[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-客户端mcp工具调用 self.audio_speaker.set_volume 成功，原始结果: {'content': [{'type': 'text', 'text': 'true'}], 'isError': False}
+xiaozhi.log:61: 261130 08:38:15[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 好嘞
+xiaozhi.log:62: 261130 08:38:15[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 好嘞
+xiaozhi.log:63: 261130 08:38:15[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 好嘞，重试0次
+xiaozhi.log:64: 261130 08:38:16[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 音量调到30了
+xiaozhi.log:65: 261130 08:38:16[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 音量调到30了，重试0次
+xiaozhi.log:66: 261130 08:38:16[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
+xiaozhi.log:67: 261130 08:38:19[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:68: 261130 08:40:01[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_141]
+xiaozhi.log:69: 261130 08:40:02[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 你看到了什么
+xiaozhi.log:70: 261130 08:40:02[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 你看到了什么
+xiaozhi.log:71: 261130 08:40:07[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 我现在看不清
+xiaozhi.log:72: 261130 08:40:07[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 我现在看不清，重试0次
+xiaozhi.log:73: 261130 08:40:07[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 我现在看不清
+xiaozhi.log:74: 261130 08:40:08[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 等一下再试
+xiaozhi.log:75: 261130 08:40:13[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 等一下再试，重试0次
+xiaozhi.log:76: 261130 08:40:13[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
+xiaozhi.log:77: 261130 08:40:15[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:78: 261130 08:41:20[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_142]
+xiaozhi.log:79: 261130 08:41:20[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 你为什么看不清
+xiaozhi.log:80: 261130 08:41:20[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 你为什么看不清
+xiaozhi.log:81: 261130 08:41:22[[DEVICE_1]][core.providers.tools.unified_tool_manager]-INFO-执行工具: self_camera_latest，参数: {}
+xiaozhi.log:82: 261130 08:41:22[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-发送客户端mcp工具调用请求: self.camera.latest，参数: {}
+xiaozhi.log:83: 261130 08:41:22[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"age_ms=305089\n"}],"isError":false}}}
+xiaozhi.log:84: 261130 08:41:22[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-客户端mcp工具调用 self.camera.latest 成功，原始结果: {'content': [{'type': 'text', 'text': 'age_ms=305089\n'}], 'isError': False}
+xiaozhi.log:85: 261130 08:41:26[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 摄像头数据太旧了，快五分钟没更新
+xiaozhi.log:86: 261130 08:41:26[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 摄像头数据太旧了，快五分钟没更新
+xiaozhi.log:87: 261130 08:41:26[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 摄像头数据太旧了，快五分钟没更新，重试0次
+xiaozhi.log:88: 261130 08:41:27[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 我看看能不能重新连上
+xiaozhi.log:89: 261130 08:41:27[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 我看看能不能重新连上，重试0次
+xiaozhi.log:90: 261130 08:41:27[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
+xiaozhi.log:91: 261130 08:41:32[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:92: 261130 08:46:32[[DEVICE_2]][core.handle.receiveAudioHandle]-INFO-结束对话，无需发送结束提示语
+xiaozhi.log:93: 261130 08:46:32[[DEVICE_2]][core.connection]-INFO-保存对话历史 19 条（[MAC_1]）
+xiaozhi.log:94: 261130 08:46:32[[DEVICE_2]][core.connection]-INFO-超时检查任务已退出
+xiaozhi.log:95: 261130 08:46:32[[DEVICE_1]][core.providers.tools.unified_tool_handler]-INFO-工具处理器清理完成
+xiaozhi.log:96: 261130 08:46:42[[DEVICE_2]][core.connection]-INFO-客户端断开连接
+xiaozhi.log:97: 261130 08:46:42[[DEVICE_2]][core.connection]-INFO-保存对话历史 19 条（[MAC_1]）
+xiaozhi.log:98: 261130 08:46:42[[DEVICE_1]][core.providers.tools.unified_tool_handler]-INFO-工具处理器清理完成
+xiaozhi.log:99: 261130 08:46:42[[DEVICE_2]][core.connection]-INFO-连接资源已释放
+xiaozhi.log:100: 261130 08:46:42[[DEVICE_2]][core.connection]-INFO-连接资源已释放
+xiaozhi.err.log:1: Exception in thread Thread-3 (_readerthread):
+xiaozhi.err.log:2: Traceback (most recent call last):
+xiaozhi.err.log:3:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\threading.py", line 1045, in _bootstrap_inner
+xiaozhi.err.log:4:     self.run()
+xiaozhi.err.log:5:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\threading.py", line 982, in run
+xiaozhi.err.log:6:     self._target(*self._args, **self._kwargs)
+xiaozhi.err.log:7:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\subprocess.py", line 1599, in _readerthread
+xiaozhi.err.log:8:     buffer.append(fh.read())
+xiaozhi.err.log:9:                   ^^^^^^^^^
+xiaozhi.err.log:10:   File "<frozen codecs>", line 322, in decode
+xiaozhi.err.log:11: UnicodeDecodeError: 'utf-8' codec can't decode byte 0xd2 in position 0: invalid continuation byte
+xiaozhi.err.log:12: Traceback (most recent call last):
+xiaozhi.err.log:13:   File "G:\openmuse\xiaozhi-server\src\xiaozhi-esp32-server-main\main\xiaozhi-server\app.py", line 182, in <module>
+xiaozhi.err.log:14:     asyncio.run(main())
+xiaozhi.err.log:15:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\asyncio\runners.py", line 190, in run
+xiaozhi.err.log:16:     return runner.run(main)
+xiaozhi.err.log:17:            ^^^^^^^^^^^^^^^^
+xiaozhi.err.log:18:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\asyncio\runners.py", line 118, in run
+xiaozhi.err.log:19:     return self._loop.run_until_complete(task)
+xiaozhi.err.log:20:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+xiaozhi.err.log:21:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\asyncio\base_events.py", line 654, in run_until_complete
+xiaozhi.err.log:22:     return future.result()
+xiaozhi.err.log:23:            ^^^^^^^^^^^^^^^
+xiaozhi.err.log:24:   File "G:\openmuse\xiaozhi-server\src\xiaozhi-esp32-server-main\main\xiaozhi-server\app.py", line 95, in main
+xiaozhi.err.log:25:     await start_bb8_safe_test_server(bb8_safe_server)
+xiaozhi.err.log:26:   File "G:\openmuse\xiaozhi-server\src\xiaozhi-esp32-server-main\main\xiaozhi-server\app.py", line 55, in start_bb8_safe_test_server
+xiaozhi.err.log:27:     await server.start()
+xiaozhi.err.log:28:   File "G:\openmuse\xiaozhi-server\src\xiaozhi-esp32-server-main\main\xiaozhi-server\core\bb8_safe_test.py", line 895, in start
+xiaozhi.err.log:29:     await self._site.start()
+xiaozhi.err.log:30:   File "G:\openmuse\xiaozhi-server\.venv2\Lib\site-packages\aiohttp\web_runner.py", line 138, in start
+xiaozhi.err.log:31:     self._server = await loop.create_server(
+xiaozhi.err.log:32:                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+xiaozhi.err.log:33:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\asyncio\base_events.py", line 1536, in create_server
+xiaozhi.err.log:34:     raise OSError(err.errno, msg) from None
+xiaozhi.err.log:35: OSError: [Errno 10048] error while attempting to bind on address ('[IP_3]', 18083): 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。
+openmuse.log:9519: 2026-11-29 00:08:34.680 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9520: 2026-11-29 00:08:36.441 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9521: 2026-11-29 00:19:17.623 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9522: 2026-11-29 00:19:21.806 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9523: 2026-11-29 00:19:30.039 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9524: 2026-11-29 00:19:46.385 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9525: 2026-11-29 00:19:51.539 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 36223ms after run start
+openmuse.log:9526: 2026-11-29 00:19:54.397 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2633ms ttft=5155ms total=8019ms chars=3 tools=4 model=agnes-3.0-flash
+openmuse.log:9527: 2026-11-29 00:19:54.616 | ERROR    | openmuse.tools.base:safe_execute:117 - tool mempalace__mempalace_checkpoint crashed
+openmuse.log:9540: 2026-11-29 00:19:54.806 | ERROR    | openmuse.tools.base:safe_execute:117 - tool mempalace__mempalace_checkpoint crashed
+openmuse.log:9553: 2026-11-29 00:19:54.826 | ERROR    | openmuse.tools.base:safe_execute:117 - tool mempalace__mempalace_checkpoint crashed
+openmuse.log:9566: 2026-11-29 00:19:58.173 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1317ms ttft=1333ms total=3339ms chars=1157 tools=1 model=agnes-3.0-flash
+openmuse.log:9567: 2026-11-29 00:20:02.758 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1347ms ttft=1353ms total=4370ms chars=528 tools=1 model=agnes-3.0-flash
+openmuse.log:9568: 2026-11-29 00:20:05.450 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1978ms ttft=1978ms total=2425ms chars=226 tools=1 model=agnes-3.0-flash
+openmuse.log:9569: 2026-11-29 00:23:36.694 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9570: 2026-11-29 00:23:38.468 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9571: 2026-11-29 00:38:38.692 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9572: 2026-11-29 00:38:40.362 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9573: 2026-11-29 00:53:40.566 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9574: 2026-11-29 00:53:42.211 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9575: 2026-11-29 01:08:42.446 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9576: 2026-11-29 01:08:44.093 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9577: 2026-11-29 01:23:44.324 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9578: 2026-11-29 01:23:46.014 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9579: 2026-11-29 01:38:46.253 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9580: 2026-11-29 01:38:47.920 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9581: 2026-11-29 01:53:48.177 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9582: 2026-11-29 01:53:49.858 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9583: 2026-11-29 02:08:50.087 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9584: 2026-11-29 02:08:51.793 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9585: 2026-11-29 02:23:52.004 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9586: 2026-11-29 02:23:53.900 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9587: 2026-11-29 02:38:54.149 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9588: 2026-11-29 02:38:55.841 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9589: 2026-11-29 02:53:56.052 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9590: 2026-11-29 02:53:57.797 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9591: 2026-11-29 03:08:58.034 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9592: 2026-11-29 03:08:59.729 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9593: 2026-11-29 03:23:59.943 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9594: 2026-11-29 03:24:01.683 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9595: 2026-11-29 03:39:01.925 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9596: 2026-11-29 03:39:03.635 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9597: 2026-11-29 03:54:03.915 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9598: 2026-11-29 03:54:05.688 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9599: 2026-11-29 04:09:05.939 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9600: 2026-11-29 04:09:07.587 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9601: 2026-11-29 04:24:07.910 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9602: 2026-11-29 04:24:09.580 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9603: 2026-11-29 04:39:09.759 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9604: 2026-11-29 04:39:11.455 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9605: 2026-11-29 04:54:11.669 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9606: 2026-11-29 04:54:13.335 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9607: 2026-11-29 05:09:13.587 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9608: 2026-11-29 05:09:15.284 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9609: 2026-11-29 05:24:15.526 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9610: 2026-11-29 05:24:17.131 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9611: 2026-11-29 05:39:17.352 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9612: 2026-11-29 05:39:19.042 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9613: 2026-11-29 05:54:19.296 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9614: 2026-11-29 05:54:20.945 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9615: 2026-11-29 06:09:21.225 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9616: 2026-11-29 06:09:22.871 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9617: 2026-11-29 06:24:23.076 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9618: 2026-11-29 06:24:24.845 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9619: 2026-11-29 06:39:25.090 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9620: 2026-11-29 06:39:26.823 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9621: 2026-11-29 06:54:27.067 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9622: 2026-11-29 06:54:28.766 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9623: 2026-11-29 07:09:29.020 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9624: 2026-11-29 07:09:30.716 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9625: 2026-11-29 07:24:30.938 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9626: 2026-11-29 07:24:32.566 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9627: 2026-11-29 07:39:32.812 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9628: 2026-11-29 07:39:34.476 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9629: 2026-11-29 07:54:34.706 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9630: 2026-11-29 07:54:36.335 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9631: 2026-11-29 08:09:36.589 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9632: 2026-11-29 08:09:38.300 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9633: 2026-11-29 08:24:38.491 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9634: 2026-11-29 08:24:40.170 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9635: 2026-11-29 08:39:40.622 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9636: 2026-11-29 08:39:42.435 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9637: 2026-11-29 08:54:42.718 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9638: 2026-11-29 08:54:44.706 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9639: 2026-11-29 09:09:44.962 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9640: 2026-11-29 09:09:46.753 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9641: 2026-11-29 09:17:19.349 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1955ms ttft=n/ams total=2200ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9642: 2026-11-29 09:17:20.654 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1142ms ttft=n/ams total=1202ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9643: 2026-11-29 09:17:22.068 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1319ms ttft=n/ams total=1358ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9644: 2026-11-29 09:17:23.709 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1436ms ttft=n/ams total=1520ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9645: 2026-11-29 09:17:24.962 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1113ms ttft=n/ams total=1188ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9646: 2026-11-29 09:17:26.230 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1099ms ttft=n/ams total=1208ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9647: 2026-11-29 09:17:26.281 | WARNING  | openmuse.server.events:save:69 - could not save timeline G:\openmuse\data\threads\t_db028bc6.json: [WinError 5] 拒绝访问。: 'G:\\openmuse\\data\\threads\\t_db028bc6.tmp' -> 'G:\\openmuse\\data\\threads\\t_db028bc6.json'
+openmuse.log:9648: 2026-11-29 09:17:27.622 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1127ms ttft=n/ams total=1318ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9649: 2026-11-29 09:17:29.133 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1402ms ttft=n/ams total=1468ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9650: 2026-11-29 09:17:30.524 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1279ms ttft=n/ams total=1345ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9651: 2026-11-29 09:17:32.069 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1373ms ttft=n/ams total=1498ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9652: 2026-11-29 09:17:34.449 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9653: 2026-11-29 09:17:38.572 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9654: 2026-11-29 09:17:46.687 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9655: 2026-11-29 09:18:02.969 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9656: 2026-11-29 09:18:35.250 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 5/5
+openmuse.log:9657: 2026-11-29 09:18:36.719 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1327ms ttft=n/ams total=1473ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9658: 2026-11-29 09:18:39.720 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2629ms ttft=n/ams total=2777ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9659: 2026-11-29 09:18:43.184 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3323ms ttft=n/ams total=3417ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9660: 2026-11-29 09:18:47.708 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4374ms ttft=n/ams total=4494ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9661: 2026-11-29 09:18:49.479 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1535ms ttft=n/ams total=1652ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9662: 2026-11-29 09:18:51.784 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2085ms ttft=n/ams total=2230ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9663: 2026-11-29 09:19:02.164 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=6481ms ttft=n/ams total=10275ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9664: 2026-11-29 09:24:47.133 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9665: 2026-11-29 09:24:50.412 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9666: 2026-11-29 09:24:56.544 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=6280ms ttft=n/ams total=6388ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9667: 2026-11-29 09:24:58.755 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1996ms ttft=n/ams total=2106ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9668: 2026-11-29 09:25:04.378 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2652ms ttft=n/ams total=5574ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9669: 2026-11-29 09:27:23.116 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=9923ms ttft=n/ams total=9977ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9670: 2026-11-29 09:27:28.680 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3658ms ttft=n/ams total=5503ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9671: 2026-11-29 09:35:00.045 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1762ms after run start
+openmuse.log:9672: 2026-11-29 09:35:00.189 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1661ms ttft=1747ms total=1891ms chars=1 tools=2 model=agnes-3.0-flash
+openmuse.log:9673: 2026-11-29 09:35:03.694 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1208ms ttft=n/ams total=1306ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9674: 2026-11-29 09:35:12.890 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=8496ms ttft=n/ams total=8592ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9675: 2026-11-29 09:35:20.349 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1370ms ttft=1545ms total=1652ms chars=1 tools=2 model=agnes-3.0-flash
+openmuse.log:9676: 2026-11-29 09:35:28.086 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1529ms ttft=1529ms total=3565ms chars=459 tools=1 model=agnes-3.0-flash
+openmuse.log:9677: 2026-11-29 09:39:34.057 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2351ms ttft=n/ams total=2412ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9678: 2026-11-29 09:39:35.456 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3864ms after run start
+openmuse.log:9679: 2026-11-29 09:39:37.413 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1331ms ttft=1333ms total=3291ms chars=837 tools=1 model=agnes-3.0-flash
+openmuse.log:9680: 2026-11-29 09:39:50.648 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9681: 2026-11-29 09:39:52.414 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9682: 2026-11-29 09:45:00.855 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2566ms after run start
+openmuse.log:9683: 2026-11-29 09:45:04.592 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2540ms ttft=2544ms total=6281ms chars=895 tools=1 model=agnes-3.0-flash
+openmuse.log:9684: 2026-11-29 09:47:39.207 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3642ms after run start
+openmuse.log:9685: 2026-11-29 09:47:42.556 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3623ms ttft=3624ms total=6972ms chars=1007 tools=1 model=agnes-3.0-flash
+openmuse.log:9686: 2026-11-29 09:49:38.014 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3959ms after run start
+openmuse.log:9687: 2026-11-29 09:49:39.307 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3936ms ttft=3937ms total=5230ms chars=231 tools=1 model=agnes-3.0-flash
+openmuse.log:9688: 2026-11-29 09:51:41.178 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2526ms ttft=2535ms total=3710ms chars=185 tools=1 model=agnes-3.0-flash
+openmuse.log:9689: 2026-11-29 09:52:45.191 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2629ms after run start
+openmuse.log:9690: 2026-11-29 09:52:46.393 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2594ms ttft=2612ms total=3814ms chars=270 tools=1 model=agnes-3.0-flash
+openmuse.log:9691: 2026-11-29 09:54:52.666 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9692: 2026-11-29 09:54:54.358 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9693: 2026-11-29 09:55:25.226 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1398ms ttft=n/ams total=1488ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9694: 2026-11-29 09:55:26.332 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2611ms after run start
+openmuse.log:9695: 2026-11-29 09:55:27.465 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1039ms ttft=1047ms total=2179ms chars=309 tools=0 model=agnes-3.0-flash
+openmuse.log:9696: 2026-11-29 09:59:38.322 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1680ms after run start
+openmuse.log:9697: 2026-11-29 09:59:43.518 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1657ms ttft=1658ms total=6854ms chars=564 tools=0 model=agnes-3.0-flash
+openmuse.log:9698: 2026-11-29 10:00:48.223 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2311ms after run start
+openmuse.log:9699: 2026-11-29 10:00:50.639 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2291ms ttft=2292ms total=4708ms chars=511 tools=0 model=agnes-3.0-flash
+openmuse.log:9700: 2026-11-29 10:03:17.399 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2190ms after run start
+openmuse.log:9701: 2026-11-29 10:03:19.979 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1948ms ttft=2168ms total=4749ms chars=511 tools=0 model=agnes-3.0-flash
+openmuse.log:9702: 2026-11-29 10:06:05.597 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 4808ms after run start
+openmuse.log:9703: 2026-11-29 10:06:09.570 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4792ms ttft=4801ms total=8774ms chars=510 tools=0 model=agnes-3.0-flash
+openmuse.log:9704: 2026-11-29 10:08:14.238 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1972ms after run start
+openmuse.log:9705: 2026-11-29 10:08:14.812 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1953ms ttft=1953ms total=2528ms chars=160 tools=0 model=agnes-3.0-flash
+openmuse.log:9706: 2026-11-29 10:09:54.655 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9707: 2026-11-29 10:09:56.354 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9708: 2026-11-29 10:11:15.573 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1771ms after run start
+openmuse.log:9709: 2026-11-29 10:11:15.873 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1738ms ttft=1749ms total=2050ms chars=103 tools=0 model=agnes-3.0-flash
+openmuse.log:9710: 2026-11-29 10:12:19.215 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1906ms after run start
+openmuse.log:9711: 2026-11-29 10:12:19.496 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1894ms ttft=1896ms total=2176ms chars=98 tools=0 model=agnes-3.0-flash
+openmuse.log:9712: 2026-11-29 10:16:00.314 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1408ms ttft=n/ams total=1478ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9713: 2026-11-29 10:16:08.414 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 9594ms after run start
+openmuse.log:9714: 2026-11-29 10:16:11.247 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=8069ms ttft=8069ms total=10902ms chars=269 tools=0 model=agnes-3.0-flash
+openmuse.log:9715: 2026-11-29 10:17:59.670 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2253ms ttft=n/ams total=2386ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9716: 2026-11-29 10:18:00.756 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3477ms after run start
+openmuse.log:9717: 2026-11-29 10:18:01.581 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1035ms ttft=1047ms total=1871ms chars=233 tools=0 model=agnes-3.0-flash
+openmuse.log:9718: 2026-11-29 10:19:20.044 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2996ms ttft=n/ams total=3077ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9719: 2026-11-29 10:19:24.647 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 7693ms after run start
+openmuse.log:9720: 2026-11-29 10:19:25.749 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4508ms ttft=4530ms total=5633ms chars=374 tools=0 model=agnes-3.0-flash
+openmuse.log:9721: 2026-11-29 10:20:48.957 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1714ms ttft=n/ams total=1769ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9722: 2026-11-29 10:20:50.335 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3168ms after run start
+openmuse.log:9723: 2026-11-29 10:20:51.335 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1312ms ttft=1313ms total=2313ms chars=490 tools=0 model=agnes-3.0-flash
+openmuse.log:9724: 2026-11-29 10:22:02.104 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3385ms ttft=n/ams total=3387ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9725: 2026-11-29 10:22:03.452 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 4740ms after run start
+openmuse.log:9726: 2026-11-29 10:22:04.081 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1304ms ttft=1308ms total=1937ms chars=481 tools=0 model=agnes-3.0-flash
+openmuse.log:9727: 2026-11-29 10:22:04.087 | WARNING  | openmuse.server.events:save:69 - could not save timeline G:\openmuse\data\threads\t_c266c424.json: [WinError 5] 拒绝访问。: 'G:\\openmuse\\data\\threads\\t_c266c424.tmp' -> 'G:\\openmuse\\data\\threads\\t_c266c424.json'
+openmuse.log:9728: 2026-11-29 10:24:46.923 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1771ms ttft=n/ams total=1840ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9729: 2026-11-29 10:24:49.021 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3953ms after run start
+openmuse.log:9730: 2026-11-29 10:24:49.862 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2063ms ttft=2064ms total=2904ms chars=481 tools=0 model=agnes-3.0-flash
+openmuse.log:9731: 2026-11-29 10:24:56.572 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9732: 2026-11-29 10:24:58.302 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9733: 2026-11-29 10:26:40.048 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4655ms ttft=n/ams total=4744ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9734: 2026-11-29 10:26:43.653 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 8370ms after run start
+openmuse.log:9735: 2026-11-29 10:26:44.443 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3565ms ttft=3567ms total=4358ms chars=481 tools=0 model=agnes-3.0-flash
+openmuse.log:9736: 2026-11-29 10:28:24.360 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2422ms ttft=n/ams total=2489ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9737: 2026-11-29 10:28:25.708 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3856ms after run start
+openmuse.log:9738: 2026-11-29 10:28:26.307 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1284ms ttft=1285ms total=1883ms chars=481 tools=0 model=agnes-3.0-flash
+openmuse.log:9739: 2026-11-29 10:29:50.037 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2259ms ttft=n/ams total=2357ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9740: 2026-11-29 10:29:51.612 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3945ms after run start
+openmuse.log:9741: 2026-11-29 10:29:52.222 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1288ms ttft=1512ms total=2121ms chars=481 tools=0 model=agnes-3.0-flash
+openmuse.log:9742: 2026-11-29 10:31:26.022 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3166ms after run start
+openmuse.log:9743: 2026-11-29 10:31:26.670 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3160ms ttft=3161ms total=3810ms chars=159 tools=0 model=agnes-3.0-flash
+openmuse.log:9744: 2026-11-29 10:33:20.681 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2913ms after run start
+openmuse.log:9745: 2026-11-29 10:33:20.981 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2895ms ttft=2896ms total=3196ms chars=187 tools=0 model=agnes-3.0-flash
+openmuse.log:9746: 2026-11-29 10:34:59.896 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2267ms ttft=n/ams total=2326ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9747: 2026-11-29 10:35:01.121 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3573ms after run start
+openmuse.log:9748: 2026-11-29 10:35:01.523 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1174ms ttft=1186ms total=1587ms chars=159 tools=0 model=agnes-3.0-flash
+openmuse.log:9749: 2026-11-29 10:39:58.592 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9750: 2026-11-29 10:40:00.346 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9751: 2026-11-29 10:42:18.887 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1648ms after run start
+openmuse.log:9752: 2026-11-29 10:42:22.813 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1620ms ttft=1635ms total=5561ms chars=3190 tools=1 model=agnes-3.0-flash
+openmuse.log:9753: 2026-11-29 10:42:24.585 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1644ms ttft=n/ams total=1693ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9754: 2026-11-29 10:42:26.136 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1347ms ttft=n/ams total=1508ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9755: 2026-11-29 10:42:28.730 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1355ms ttft=n/ams total=1888ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9756: 2026-11-29 10:44:06.770 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1565ms after run start
+openmuse.log:9757: 2026-11-29 10:44:08.018 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1540ms ttft=1543ms total=2790ms chars=909 tools=0 model=agnes-3.0-flash
+openmuse.log:9758: 2026-11-29 10:45:24.991 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1521ms after run start
+openmuse.log:9759: 2026-11-29 10:45:26.182 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1500ms ttft=1501ms total=2692ms chars=883 tools=0 model=agnes-3.0-flash
+openmuse.log:9760: 2026-11-29 10:50:21.669 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1866ms ttft=n/ams total=1928ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9761: 2026-11-29 10:50:22.999 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3276ms after run start
+openmuse.log:9762: 2026-11-29 10:50:27.122 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1264ms ttft=1269ms total=5391ms chars=1743 tools=0 model=agnes-3.0-flash
+openmuse.log:9763: 2026-11-29 10:52:19.787 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3435ms ttft=n/ams total=3549ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9764: 2026-11-29 10:52:22.062 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 5847ms after run start
+openmuse.log:9765: 2026-11-29 10:52:26.511 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2006ms ttft=2221ms total=6669ms chars=1949 tools=0 model=agnes-3.0-flash
+openmuse.log:9766: 2026-11-29 10:53:32.244 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2326ms ttft=n/ams total=2425ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9767: 2026-11-29 10:53:34.163 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 4354ms after run start
+openmuse.log:9768: 2026-11-29 10:53:36.432 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1841ms ttft=1846ms total=4115ms chars=2052 tools=0 model=agnes-3.0-flash
+openmuse.log:9769: 2026-11-29 10:55:00.628 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9770: 2026-11-29 10:55:02.425 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9771: 2026-11-29 10:59:03.633 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2639ms after run start
+openmuse.log:9772: 2026-11-29 10:59:04.282 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2632ms ttft=2633ms total=3282ms chars=485 tools=0 model=agnes-3.0-flash
+openmuse.log:9773: 2026-11-29 10:59:08.579 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1739ms after run start
+openmuse.log:9774: 2026-11-29 10:59:09.493 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1698ms ttft=1721ms total=2635ms chars=268 tools=0 model=agnes-3.0-flash
+openmuse.log:9775: 2026-11-29 10:59:12.124 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1555ms after run start
+openmuse.log:9776: 2026-11-29 10:59:12.554 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1538ms ttft=1539ms total=1971ms chars=488 tools=0 model=agnes-3.0-flash
+openmuse.log:9777: 2026-11-29 10:59:29.969 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 15916ms after run start
+openmuse.log:9778: 2026-11-29 10:59:30.390 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2379ms ttft=15894ms total=16316ms chars=376 tools=0 model=agnes-3.0-flash
+openmuse.log:9779: 2026-11-29 10:59:37.893 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1210ms after run start
+openmuse.log:9780: 2026-11-29 10:59:38.317 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1195ms ttft=1196ms total=1619ms chars=408 tools=0 model=agnes-3.0-flash
+openmuse.log:9781: 2026-11-29 10:59:44.658 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2826ms after run start
+openmuse.log:9782: 2026-11-29 10:59:45.535 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2803ms ttft=2803ms total=3679ms chars=715 tools=0 model=agnes-3.0-flash
+openmuse.log:9783: 2026-11-29 11:10:02.616 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9784: 2026-11-29 11:10:04.444 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9785: 2026-11-29 11:14:01.564 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9786: 2026-11-29 11:14:05.679 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9787: 2026-11-29 11:14:13.807 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9788: 2026-11-29 11:14:35.680 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=21710ms ttft=n/ams total=21872ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9789: 2026-11-29 11:14:35.758 | ERROR    | openmuse.tools.base:safe_execute:117 - tool mempalace__mempalace_add_drawer crashed
+openmuse.log:9802: 2026-11-29 11:14:37.022 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1135ms ttft=n/ams total=1259ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9803: 2026-11-29 11:14:37.046 | ERROR    | openmuse.tools.base:safe_execute:117 - tool mempalace__mempalace_add_drawer crashed
+openmuse.log:9816: 2026-11-29 11:14:39.326 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9817: 2026-11-29 11:14:41.760 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2410ms ttft=n/ams total=2433ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9818: 2026-11-29 11:14:41.805 | ERROR    | openmuse.tools.base:safe_execute:117 - tool mempalace__mempalace_reconnect crashed
+openmuse.log:9831: 2026-11-29 11:14:41.833 | DEBUG    | openmuse.agent.core:run:382 - folded queued user message(s) into the running turn
+openmuse.log:9832: 2026-11-29 11:14:48.792 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 49489ms after run start
+openmuse.log:9833: 2026-11-29 11:14:50.207 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=6918ms ttft=6951ms total=8366ms chars=200 tools=1 model=agnes-3.0-flash
+openmuse.log:9834: 2026-11-29 11:14:58.359 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9835: 2026-11-29 11:15:00.434 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 4414ms after run start
+openmuse.log:9836: 2026-11-29 11:15:00.827 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2072ms ttft=2074ms total=2466ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9837: 2026-11-29 11:15:03.975 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9838: 2026-11-29 11:15:08.103 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9839: 2026-11-29 11:15:16.262 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9840: 2026-11-29 11:15:32.530 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9841: 2026-11-29 11:15:34.439 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 32738ms after run start
+openmuse.log:9842: 2026-11-29 11:15:34.801 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1901ms ttft=1907ms total=2269ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9843: 2026-11-29 11:15:37.064 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9844: 2026-11-29 11:15:38.598 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 3785ms after run start
+openmuse.log:9845: 2026-11-29 11:15:38.914 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1144ms ttft=1533ms total=1850ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9846: 2026-11-29 11:24:44.985 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9847: 2026-11-29 11:24:49.154 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9848: 2026-11-29 11:24:57.323 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9849: 2026-11-29 11:24:59.401 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 16753ms after run start
+openmuse.log:9850: 2026-11-29 11:24:59.691 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2074ms ttft=2074ms total=2362ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9851: 2026-11-29 11:25:03.585 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9852: 2026-11-29 11:25:04.708 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9853: 2026-11-29 11:25:07.301 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9854: 2026-11-29 11:25:07.742 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9855: 2026-11-29 11:25:15.946 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9856: 2026-11-29 11:25:18.096 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 17028ms after run start
+openmuse.log:9857: 2026-11-29 11:25:18.381 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2147ms ttft=2148ms total=2434ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9858: 2026-11-29 11:40:07.808 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9859: 2026-11-29 11:40:09.664 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9860: 2026-11-29 11:42:24.584 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9861: 2026-11-29 11:42:28.715 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9862: 2026-11-29 11:42:36.934 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9863: 2026-11-29 11:42:53.230 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9864: 2026-11-29 11:42:56.395 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 34170ms after run start
+openmuse.log:9865: 2026-11-29 11:42:56.792 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3131ms ttft=3164ms total=3561ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9866: 2026-11-29 11:44:46.555 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9867: 2026-11-29 11:44:50.729 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9868: 2026-11-29 11:44:58.900 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9869: 2026-11-29 11:45:15.178 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9870: 2026-11-29 11:45:18.112 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 33957ms after run start
+openmuse.log:9871: 2026-11-29 11:45:18.561 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2764ms ttft=2934ms total=3382ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9872: 2026-11-29 11:50:17.818 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9873: 2026-11-29 11:50:21.966 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9874: 2026-11-29 11:50:30.173 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9875: 2026-11-29 11:50:46.425 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9876: 2026-11-29 11:50:48.461 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 32964ms after run start
+openmuse.log:9877: 2026-11-29 11:50:48.744 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2029ms ttft=2035ms total=2319ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9878: 2026-11-29 11:55:10.188 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9879: 2026-11-29 11:55:12.736 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9880: 2026-11-29 12:07:34.803 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9881: 2026-11-29 12:07:38.997 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9882: 2026-11-29 12:07:47.170 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9883: 2026-11-29 12:08:07.395 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 34972ms after run start
+openmuse.log:9884: 2026-11-29 12:08:07.785 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2835ms ttft=20223ms total=20614ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9885: 2026-11-29 12:09:07.125 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9886: 2026-11-29 12:09:11.357 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9887: 2026-11-29 12:09:20.388 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 15614ms after run start
+openmuse.log:9888: 2026-11-29 12:09:21.721 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2385ms ttft=9029ms total=10362ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9889: 2026-11-29 12:09:36.351 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9890: 2026-11-29 12:09:40.541 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9891: 2026-11-29 12:09:48.691 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9892: 2026-11-29 12:09:50.042 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 15970ms after run start
+openmuse.log:9893: 2026-11-29 12:09:50.350 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1322ms ttft=1350ms total=1658ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9894: 2026-11-29 12:10:13.228 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9895: 2026-11-29 12:10:15.229 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9896: 2026-11-29 12:18:13.635 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9897: 2026-11-29 12:18:17.871 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9898: 2026-11-29 12:18:26.105 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9899: 2026-11-29 12:18:42.438 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9900: 2026-11-29 12:18:44.845 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 33503ms after run start
+openmuse.log:9901: 2026-11-29 12:18:45.104 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2388ms ttft=2398ms total=2657ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9902: 2026-11-29 12:18:59.680 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9903: 2026-11-29 12:19:03.973 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9904: 2026-11-29 12:19:12.210 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9905: 2026-11-29 12:19:13.465 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 16125ms after run start
+openmuse.log:9906: 2026-11-29 12:19:13.759 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1253ms ttft=1253ms total=1548ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9907: 2026-11-29 12:25:15.916 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9908: 2026-11-29 12:25:17.692 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9909: 2026-11-29 12:35:27.478 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2280ms after run start
+openmuse.log:9910: 2026-11-29 12:35:27.763 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2260ms ttft=2261ms total=2545ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9911: 2026-11-29 12:36:13.543 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9912: 2026-11-29 12:36:17.737 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9913: 2026-11-29 12:36:25.958 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9914: 2026-11-29 12:36:28.723 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 17553ms after run start
+openmuse.log:9915: 2026-11-29 12:36:28.979 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2756ms ttft=2763ms total=3019ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9916: 2026-11-29 12:36:36.381 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9917: 2026-11-29 12:36:40.596 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9918: 2026-11-29 12:36:48.814 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9919: 2026-11-29 12:36:51.524 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 17561ms after run start
+openmuse.log:9920: 2026-11-29 12:36:52.387 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2708ms ttft=2709ms total=3572ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9921: 2026-11-29 12:40:17.892 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9922: 2026-11-29 12:40:19.808 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9923: 2026-11-29 12:51:47.676 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9924: 2026-11-29 12:51:51.910 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9925: 2026-11-29 12:52:00.188 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9926: 2026-11-29 12:52:02.609 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 17320ms after run start
+openmuse.log:9927: 2026-11-29 12:52:02.970 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2390ms ttft=2420ms total=2782ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9928: 2026-11-29 12:52:09.122 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9929: 2026-11-29 12:52:13.324 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9930: 2026-11-29 12:52:21.556 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9931: 2026-11-29 12:52:23.501 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 16668ms after run start
+openmuse.log:9932: 2026-11-29 12:52:23.806 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1929ms ttft=1944ms total=2250ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9933: 2026-11-29 12:55:20.080 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9934: 2026-11-29 12:55:21.867 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9935: 2026-11-29 13:02:29.805 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9936: 2026-11-29 13:02:34.085 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9937: 2026-11-29 13:02:36.012 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 8592ms after run start
+openmuse.log:9938: 2026-11-29 13:02:36.394 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1910ms ttft=1927ms total=2309ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9939: 2026-11-29 13:02:47.747 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9940: 2026-11-29 13:02:52.048 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9941: 2026-11-29 13:03:00.296 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9942: 2026-11-29 13:03:02.197 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 16847ms after run start
+openmuse.log:9943: 2026-11-29 13:03:02.495 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1866ms ttft=1898ms total=2196ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9944: 2026-11-29 13:08:42.608 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9945: 2026-11-29 13:08:46.852 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9946: 2026-11-29 13:08:55.041 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9947: 2026-11-29 13:09:11.481 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9948: 2026-11-29 13:09:43.870 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 5/5
+openmuse.log:9949: 2026-11-29 13:09:46.054 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 65802ms after run start
+openmuse.log:9950: 2026-11-29 13:09:46.295 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2183ms ttft=2183ms total=2425ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9951: 2026-11-29 13:10:22.050 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9952: 2026-11-29 13:10:23.787 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9953: 2026-11-29 13:11:51.520 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2103ms after run start
+openmuse.log:9954: 2026-11-29 13:11:51.857 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2058ms ttft=2086ms total=2423ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9955: 2026-11-29 13:25:24.013 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9956: 2026-11-29 13:25:26.008 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9957: 2026-11-29 13:33:31.961 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9958: 2026-11-29 13:33:36.259 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9959: 2026-11-29 13:33:44.440 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9960: 2026-11-29 13:34:00.934 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9961: 2026-11-29 13:34:03.690 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 34175ms after run start
+openmuse.log:9962: 2026-11-29 13:34:03.980 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2748ms ttft=2755ms total=3044ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9963: 2026-11-29 13:40:26.200 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9964: 2026-11-29 13:40:27.929 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9965: 2026-11-29 13:55:28.322 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9966: 2026-11-29 13:55:29.964 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9967: 2026-11-29 14:10:30.187 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9968: 2026-11-29 14:10:32.823 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9969: 2026-11-29 14:18:43.000 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9970: 2026-11-29 14:18:47.292 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9971: 2026-11-29 14:18:55.609 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9972: 2026-11-29 14:19:11.958 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9973: 2026-11-29 14:19:14.431 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 33869ms after run start
+openmuse.log:9974: 2026-11-29 14:19:14.731 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2445ms ttft=2472ms total=2772ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9975: 2026-11-29 14:25:28.297 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2395ms after run start
+openmuse.log:9976: 2026-11-29 14:25:28.496 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2314ms ttft=2343ms total=2542ms chars=90 tools=1 model=agnes-3.0-flash
+openmuse.log:9977: 2026-11-29 14:25:31.287 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1080ms ttft=1091ms total=2534ms chars=1122 tools=1 model=agnes-3.0-flash
+openmuse.log:9978: 2026-11-29 14:25:33.523 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9979: 2026-11-29 14:25:35.312 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9980: 2026-11-29 14:32:50.110 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 1969ms after run start
+openmuse.log:9981: 2026-11-29 14:32:50.335 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1908ms ttft=1909ms total=2133ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9982: 2026-11-29 14:32:59.595 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9983: 2026-11-29 14:33:03.846 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9984: 2026-11-29 14:33:12.053 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9985: 2026-11-29 14:33:28.390 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9986: 2026-11-29 14:34:00.700 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 5/5
+openmuse.log:9987: 2026-11-29 14:34:02.820 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 65582ms after run start
+openmuse.log:9988: 2026-11-29 14:34:03.109 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2118ms ttft=2118ms total=2408ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9989: 2026-11-29 14:34:05.266 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 2134ms after run start
+openmuse.log:9990: 2026-11-29 14:34:05.537 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2100ms ttft=2128ms total=2398ms chars=217 tools=1 model=agnes-3.0-flash
+openmuse.log:9991: 2026-11-29 14:40:36.095 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9992: 2026-11-29 14:40:37.969 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9993: 2026-11-29 14:55:38.246 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9994: 2026-11-29 14:55:39.949 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9995: 2026-11-29 15:10:40.171 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9996: 2026-11-29 15:10:41.980 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9997: 2026-11-29 15:25:42.204 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9998: 2026-11-29 15:25:43.958 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9999: 2026-11-29 15:40:44.246 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10000: 2026-11-29 15:40:45.957 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10001: 2026-11-29 15:55:46.221 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10002: 2026-11-29 15:55:48.121 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10003: 2026-11-29 16:10:48.336 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10004: 2026-11-29 16:10:50.236 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10005: 2026-11-29 16:25:50.489 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10006: 2026-11-29 16:25:52.217 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10007: 2026-11-29 16:40:52.435 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10008: 2026-11-29 16:40:54.174 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10009: 2026-11-29 16:55:54.383 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10010: 2026-11-29 16:55:56.066 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10011: 2026-11-29 17:10:56.278 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10012: 2026-11-29 17:10:57.977 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10013: 2026-11-29 17:25:58.214 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10014: 2026-11-29 17:25:59.945 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10015: 2026-11-29 17:41:00.183 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10016: 2026-11-29 17:41:01.988 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10017: 2026-11-29 17:56:02.248 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10018: 2026-11-29 17:56:03.995 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10019: 2026-11-29 18:11:04.187 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10020: 2026-11-29 18:11:05.943 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10021: 2026-11-29 18:26:06.460 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10022: 2026-11-29 18:26:09.729 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10023: 2026-11-29 18:41:10.043 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10024: 2026-11-29 18:41:11.837 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10025: 2026-11-29 18:56:12.075 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10026: 2026-11-29 18:56:13.780 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10027: 2026-11-29 19:11:14.036 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10028: 2026-11-29 19:11:15.718 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10029: 2026-11-29 19:26:15.931 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10030: 2026-11-29 19:26:17.808 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10031: 2026-11-29 19:41:18.049 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10032: 2026-11-29 19:41:19.674 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10033: 2026-11-29 19:56:19.902 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10034: 2026-11-29 19:56:21.555 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10035: 2026-11-29 20:11:21.797 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10036: 2026-11-29 20:11:23.454 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10037: 2026-11-29 20:26:23.684 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10038: 2026-11-29 20:26:25.455 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10039: 2026-11-29 20:41:25.663 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10040: 2026-11-29 20:41:27.382 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10041: 2026-11-29 20:56:27.632 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10042: 2026-11-29 20:56:29.411 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10043: 2026-11-29 21:11:29.586 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10044: 2026-11-29 21:11:31.421 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10045: 2026-11-29 21:26:31.647 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10046: 2026-11-29 21:26:33.441 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10047: 2026-11-29 21:41:33.689 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10048: 2026-11-29 21:41:35.342 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10049: 2026-11-29 21:56:35.554 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10050: 2026-11-29 21:56:37.208 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10051: 2026-11-29 22:11:37.432 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10052: 2026-11-29 22:11:39.123 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10053: 2026-11-30 08:01:06.905 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10054: 2026-11-30 08:01:16.728 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10055: 2026-11-30 08:01:20.844 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10056: 2026-11-30 08:01:20.845 | INFO     | openmuse.server.service:start:289 - MuseService started (74 threads)
+openmuse.log:10057: 2026-11-30 08:01:20.848 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10058: 2026-11-30 08:01:20.849 | INFO     | openmuse.server.service:start:289 - MuseService started (74 threads)
+openmuse.log:10059: 2026-11-30 08:01:43.326 | INFO     | openmuse.server.api:_prewarm_stt:269 - STT prewarmed (first utterance won't pay the model-load cost)
+openmuse.log:10060: 2026-11-30 08:16:17.211 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10061: 2026-11-30 08:16:19.433 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10062: 2026-11-30 08:24:33.615 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2584ms ttft=n/ams total=2646ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10063: 2026-11-30 08:24:34.984 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 4058ms after run start
+openmuse.log:10064: 2026-11-30 08:24:35.106 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1179ms ttft=1197ms total=1313ms chars=1 tools=2 model=agnes-3.0-flash
+openmuse.log:10065: 2026-11-30 08:24:36.605 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1133ms ttft=n/ams total=1403ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10066: 2026-11-30 08:24:37.973 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1175ms ttft=n/ams total=1299ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10067: 2026-11-30 08:24:39.300 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1109ms ttft=n/ams total=1237ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10068: 2026-11-30 08:24:40.334 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=946ms ttft=n/ams total=971ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10069: 2026-11-30 08:24:41.719 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1284ms ttft=n/ams total=1307ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10070: 2026-11-30 08:24:42.954 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1097ms ttft=n/ams total=1166ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10071: 2026-11-30 08:24:44.032 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=941ms ttft=n/ams total=993ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10072: 2026-11-30 08:24:46.349 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:10073: 2026-11-30 08:24:50.612 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:10074: 2026-11-30 08:24:58.761 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:10075: 2026-11-30 08:25:15.018 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:10076: 2026-11-30 08:25:47.328 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 5/5
+openmuse.log:10077: 2026-11-30 08:25:49.546 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2099ms ttft=n/ams total=2220ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10078: 2026-11-30 08:25:49.611 | DEBUG    | openmuse.agent.core:run:382 - folded queued user message(s) into the running turn
+openmuse.log:10079: 2026-11-30 08:25:51.207 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1536ms ttft=n/ams total=1600ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10080: 2026-11-30 08:25:52.292 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=951ms ttft=n/ams total=1032ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10081: 2026-11-30 08:25:53.697 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=1144ms ttft=n/ams total=1309ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10082: 2026-11-30 08:25:56.450 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2385ms ttft=n/ams total=2523ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10083: 2026-11-30 08:26:05.205 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=2634ms ttft=n/ams total=8568ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:10084: 2026-11-30 08:31:19.658 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10085: 2026-11-30 08:31:21.641 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10086: 2026-11-30 08:46:21.917 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:10087: 2026-11-30 08:46:23.824 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
