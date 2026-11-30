@@ -8,50 +8,50 @@ xiaozhi.log:8: 261130 08:01:59[[DEVICE_1]][core.providers.vad.silero]-INFO-Siler
 xiaozhi.log:9: 261130 08:01:59[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: vad成功 SileroVAD
 xiaozhi.log:10: 261130 08:02:39[[DEVICE_1]][core.utils.modules_initialize]-INFO-ASR模块初始化完成
 xiaozhi.log:11: 261130 08:02:39[[DEVICE_1]][core.utils.modules_initialize]-INFO-初始化组件: asr成功 SherpaParaformerASR
-xiaozhi.log:12: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-OTA接口是		http://[IP_1]:8003/xiaozhi/ota/
-xiaozhi.log:13: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-视觉分析接口是	http://[IP_1]:8003/mcp/vision/explain
-xiaozhi.log:14: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-Websocket地址是	ws://[IP_1]:8000/xiaozhi/v1/
+xiaozhi.log:12: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-OTA接口是		http://[IP_2]:8003/xiaozhi/ota/
+xiaozhi.log:13: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-视觉分析接口是	http://[IP_2]:8003/mcp/vision/explain
+xiaozhi.log:14: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-Websocket地址是	ws://[IP_2]:8000/xiaozhi/v1/
 xiaozhi.log:15: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-=======上面的地址是websocket协议地址，请勿用浏览器访问=======
 xiaozhi.log:16: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-如想测试websocket请启动digital-human模块，打开浏览器交互测试
 xiaozhi.log:17: 261130 08:02:40[[DEVICE_1]][__main__]-INFO-=============================================================
 xiaozhi.log:19: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-OTA请求设备ID: [MAC_1]
-xiaozhi.log:20: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-OTA请求ClientID: [UUID_8]
+xiaozhi.log:20: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-OTA请求ClientID: [UUID_79]
 xiaozhi.log:21: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-未配置MQTT网关，为设备 [MAC_1] 下发WebSocket配置
 xiaozhi.log:22: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-Firmware cache refreshed: 0 models
 xiaozhi.log:23: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-查找型号 bb8 的固件，找到 0 个候选
 xiaozhi.log:24: 261130 08:36:17[[DEVICE_1]][core.api.ota_handler]-INFO-设备 [MAC_1] 固件已是最新: 2.6.0
-xiaozhi.log:25: 261130 08:36:18[[DEVICE_1]][core.api.ota_handler]-INFO-OTA_RESP_BODY: {"server_time":{"timestamp":1795998977911,"timezone_offset":480},"firmware":{"version":"2.6.0","url":""},"websocket":{"url":"ws://[IP_1]:8000/xiaozhi/v1/","token":""}}
-xiaozhi.log:27: 261130 08:37:21[[DEVICE_1]][core.connection]-INFO-[IP_2] conn - Headers: {'host': '[IP_1]', 'client-id': '[UUID_8]', 'connection': 'Upgrade', 'device-id': '[MAC_1]', 'protocol-version': '1', 'sec-websocket-key': 'Lc9GKQS0eNhop/8/K/H82Q==', 'sec-websocket-version': '13', 'upgrade': 'websocket'}
+xiaozhi.log:25: 261130 08:36:18[[DEVICE_1]][core.api.ota_handler]-INFO-OTA_RESP_BODY: {"server_time":{"timestamp":1795998977911,"timezone_offset":480},"firmware":{"version":"2.6.0","url":""},"websocket":{"url":"ws://[IP_2]:8000/xiaozhi/v1/","token":""}}
+xiaozhi.log:27: 261130 08:37:21[[DEVICE_1]][core.connection]-INFO-[IP_4] conn - Headers: {'host': '[IP_2]', 'client-id': '[UUID_79]', 'connection': 'Upgrade', 'device-id': '[MAC_1]', 'protocol-version': '1', 'sec-websocket-key': 'Lc9GKQS0eNhop/8/K/H82Q==', 'sec-websocket-version': '13', 'upgrade': 'websocket'}
 xiaozhi.log:28: 261130 08:37:21[[DEVICE_1]][core.connection]-INFO-配置输出音频采样率为: 24000
 xiaozhi.log:29: 261130 08:37:22[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到hello消息：{"type":"hello","version":1,"features":{"mcp":true,"mcp_20260728":true,"udp_probe":true,"aec":false,"glyph_push":false},"transport":"websocket","audio_params":{"format":"opus","sample_rate":16000,"channels":1,"frame_duration":60}}
-xiaozhi.log:30: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
-xiaozhi.log:31: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"bb8","version":"2.6.0"}}}}
-xiaozhi.log:32: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"self.get_device_status","description":"Provides the real-time information of the device, including the current status of the audio speaker, screen, battery, network, and why the device last restarted.\nUse this tool for: \n1. Answering questions about current condition (e.g. what is the current volume of the audio speaker?)\n2. Answering why the device rebooted or restarted - whether it was powered on, reset by its button, or crashed. This is about the device, not about the conversation.\n3. As the first step to control the device (e.g. turn up / down the volume of the audio speaker, etc.)","inputSchema":{"type":"object","properties":{}}},{"name":"self.audio_speaker.set_volume","description":"Set the volume of the audio speaker. If the current volume is unknown, you must call `self.get_device_status` tool first and then call this tool.","inputSchema":{"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"]}},{"name":"self.selftest.motor","description":"电机自检。依次做 4 个极小动作：A通道正转、A通道反转、B通道正转、B通道反转，每步只转 0.4 秒、力度 12%。急停/故障锁定时拒绝执行；头部已顶限位时跳过对应步骤。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.drive","description":"让 BB-8 滚动。speed 正数=前进，负数=后退（-100~100）；duration_ms 毫秒后自动停（上限 5000ms，超过会被截断）。急停/故障/碰撞保护生效时会被拒绝或提前刹停。","inputSchema":{"type":"object","properties":{"speed":{"type":"integer","default":40,"minimum":-100,"maximum":100},"duration_ms":{"type":"integer","default":1000,"minimum":200,"maximum":10000}}}},{"name":"self.motor.stop","description":"立刻停止滚动。","inputSchema":{"type":"object","properties":{}}},{"name":"self.head.turn","description":"转动头部。direction 只能是 left 或 right；speed 30~100；duration_ms 毫秒后自动停（撞到限位会提前刹停并返回失败状态）。","inputSchema":{"type":"object","properties":{"direction":{"type":"string","default":"left"},"speed":{"type":"integer","default":60,"minimum":30,"maximum":100},"duration_ms":{"type":"integer","default":600,"minimum":100,"maximum":5000}}}},{"name":"self.head.center","description":"让头部回到中位（靠中位开关 C SW）。","inputSchema":{"type":"object","properties":{}}},{"name":"self.eye.set","description":"控制眼睛灯。on=true 点亮，on=false 熄灭。","inputSchema":{"type":"object","properties":{"on":{"type":"boolean","default":true}}}},{"name":"self.status","description":"读取机器人状态：限位/按头/碰撞开关、两个电机速度，以及分离后的安全状态：域 P(estop/drive_fault/head_fault) 与域 R(collision_stop/visual_stop/brake_now_stop/stop_source/motion_inhibit_ms)、safety_gen。动作被拒时先调它区分原因。","inputSchema":{"type":"object","properties":{}}},{"name":"self.camera.send","description":"向摄像头串口发一条命令并等回复（用于配网/切识别模式/查IP）。命令示例：ai_mode:4 切人脸识别、ai_mode:2 人脸检测、ai_mode:5 二维码、ai_mode:3 颜色、ai_mode:0 普通图传、sta_ip 查IP。命令末尾自带冒号，不要再加换行。","inputSchema":{"type":"object","properties":{"command":{"type":"string","default":""},"wait_ms":{"type":"integer","default":2000,"minimum":500,"maximum":5000}}}},{"name":"self.camera.latest","description":"秒回摄像头最近的识别输出（坐标/人脸id/二维码文本等，最近约600字符）以及数据距今多少毫秒（age_ms）。用于回答\"摄像头识别到什么/有人吗/什么颜色/扫到什么\"。不发命令；要切识别模式请用 self.camera.send。","inputSchema":{"type":"object","properties":{}}},{"name":"self.behavior.set","description":"开关『自主跟随』。默认关闭（2026-11-24 起，开机不会自动跟随）。on=true 一直跟随（需摄像头在线）；on=false 关闭。只动头，不动轮子。开启前会检查摄像头是否有数据，没数据返回 blocked。急停/碰撞保护生效期间无法开启。","inputSchema":{"type":"object","properties":{"on":{"type":"boolean","default":false}}}},{"name":"self.camera.i2c","description":"读取摄像头 IIC 识别结果（自检用）。返回 ok x=.. y=.. area=.. mode=..；area=0 表示没检测到目标；no ack 表示 SDA/SCL 没接好或地址不对。","inputSchema":{"type":"object","properties":{}}},{"name":"self.camera.i2c_mode","description":"通过 IIC 设置摄像头 AI 模式（0普通 1猫狗 2人脸检测 3颜色 4人脸识别 5二维码）。设置后等 0.5 秒再读 self.camera.i2c。","inputSchema":{"type":"object","properties":{"mode":{"type":"integer","default":2,"minimum":0,"maximum":5}}}},{"name":"self.camera.i2c_scan","description":"扫描摄像头 IIC 接线：自动试 SDA/SCL 的几种引脚组合和速率，找到能应答地址 0x33 的一组并保留。接线不确定时用它。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.brake_now","description":"紧急刹车（头部和驱动轮都停）。属于域 R 可恢复停止：之后所有运动被拒绝，但不会永久锁机；最短保持期结束后需显式恢复（self.motor.resume 或 BOOT 长按）。物理按头长按才是域 P 永久急停。","inputSchema":{"type":"object","properties":{}}},{"name":"self.nav.stop","description":"视觉导航判定前方障碍时请求可恢复运动停止（不永久锁机）。驱动轮视觉导航尚未实现；本工具只提供受控入口，不得因摄像头未报告障碍就恢复运动。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.resume","description":"显式恢复域 R 可恢复停止（碰撞/视觉/brake_now）。仅在物理输入已释放、电机已停、最短保持期已过且无域 P 持久锁存时生效；无法解除物理急停或硬件故障。","inputSchema":{"type":"object","properties":{}}}]}}}
+xiaozhi.log:30: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_87]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:31: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_87]","type":"mcp","payload":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{}},"serverInfo":{"name":"bb8","version":"2.6.0"}}}}
+xiaozhi.log:32: 261130 08:37:23[[DEVICE_1]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_87]","type":"mcp","payload":{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"self.get_device_status","description":"Provides the real-time information of the device, including the current status of the audio speaker, screen, battery, network, and why the device last restarted.\nUse this tool for: \n1. Answering questions about current condition (e.g. what is the current volume of the audio speaker?)\n2. Answering why the device rebooted or restarted - whether it was powered on, reset by its button, or crashed. This is about the device, not about the conversation.\n3. As the first step to control the device (e.g. turn up / down the volume of the audio speaker, etc.)","inputSchema":{"type":"object","properties":{}}},{"name":"self.audio_speaker.set_volume","description":"Set the volume of the audio speaker. If the current volume is unknown, you must call `self.get_device_status` tool first and then call this tool.","inputSchema":{"type":"object","properties":{"volume":{"type":"integer","minimum":0,"maximum":100}},"required":["volume"]}},{"name":"self.selftest.motor","description":"电机自检。依次做 4 个极小动作：A通道正转、A通道反转、B通道正转、B通道反转，每步只转 0.4 秒、力度 12%。急停/故障锁定时拒绝执行；头部已顶限位时跳过对应步骤。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.drive","description":"让 BB-8 滚动。speed 正数=前进，负数=后退（-100~100）；duration_ms 毫秒后自动停（上限 5000ms，超过会被截断）。急停/故障/碰撞保护生效时会被拒绝或提前刹停。","inputSchema":{"type":"object","properties":{"speed":{"type":"integer","default":40,"minimum":-100,"maximum":100},"duration_ms":{"type":"integer","default":1000,"minimum":200,"maximum":10000}}}},{"name":"self.motor.stop","description":"立刻停止滚动。","inputSchema":{"type":"object","properties":{}}},{"name":"self.head.turn","description":"转动头部。direction 只能是 left 或 right；speed 30~100；duration_ms 毫秒后自动停（撞到限位会提前刹停并返回失败状态）。","inputSchema":{"type":"object","properties":{"direction":{"type":"string","default":"left"},"speed":{"type":"integer","default":60,"minimum":30,"maximum":100},"duration_ms":{"type":"integer","default":600,"minimum":100,"maximum":5000}}}},{"name":"self.head.center","description":"让头部回到中位（靠中位开关 C SW）。","inputSchema":{"type":"object","properties":{}}},{"name":"self.eye.set","description":"控制眼睛灯。on=true 点亮，on=false 熄灭。","inputSchema":{"type":"object","properties":{"on":{"type":"boolean","default":true}}}},{"name":"self.status","description":"读取机器人状态：限位/按头/碰撞开关、两个电机速度，以及分离后的安全状态：域 P(estop/drive_fault/head_fault) 与域 R(collision_stop/visual_stop/brake_now_stop/stop_source/motion_inhibit_ms)、safety_gen。动作被拒时先调它区分原因。","inputSchema":{"type":"object","properties":{}}},{"name":"self.camera.send","description":"向摄像头串口发一条命令并等回复（用于配网/切识别模式/查IP）。命令示例：ai_mode:4 切人脸识别、ai_mode:2 人脸检测、ai_mode:5 二维码、ai_mode:3 颜色、ai_mode:0 普通图传、sta_ip 查IP。命令末尾自带冒号，不要再加换行。","inputSchema":{"type":"object","properties":{"command":{"type":"string","default":""},"wait_ms":{"type":"integer","default":2000,"minimum":500,"maximum":5000}}}},{"name":"self.camera.latest","description":"秒回摄像头最近的识别输出（坐标/人脸id/二维码文本等，最近约600字符）以及数据距今多少毫秒（age_ms）。用于回答\"摄像头识别到什么/有人吗/什么颜色/扫到什么\"。不发命令；要切识别模式请用 self.camera.send。","inputSchema":{"type":"object","properties":{}}},{"name":"self.behavior.set","description":"开关『自主跟随』。默认关闭（2026-11-24 起，开机不会自动跟随）。on=true 一直跟随（需摄像头在线）；on=false 关闭。只动头，不动轮子。开启前会检查摄像头是否有数据，没数据返回 blocked。急停/碰撞保护生效期间无法开启。","inputSchema":{"type":"object","properties":{"on":{"type":"boolean","default":false}}}},{"name":"self.camera.i2c","description":"读取摄像头 IIC 识别结果（自检用）。返回 ok x=.. y=.. area=.. mode=..；area=0 表示没检测到目标；no ack 表示 SDA/SCL 没接好或地址不对。","inputSchema":{"type":"object","properties":{}}},{"name":"self.camera.i2c_mode","description":"通过 IIC 设置摄像头 AI 模式（0普通 1猫狗 2人脸检测 3颜色 4人脸识别 5二维码）。设置后等 0.5 秒再读 self.camera.i2c。","inputSchema":{"type":"object","properties":{"mode":{"type":"integer","default":2,"minimum":0,"maximum":5}}}},{"name":"self.camera.i2c_scan","description":"扫描摄像头 IIC 接线：自动试 SDA/SCL 的几种引脚组合和速率，找到能应答地址 0x33 的一组并保留。接线不确定时用它。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.brake_now","description":"紧急刹车（头部和驱动轮都停）。属于域 R 可恢复停止：之后所有运动被拒绝，但不会永久锁机；最短保持期结束后需显式恢复（self.motor.resume 或 BOOT 长按）。物理按头长按才是域 P 永久急停。","inputSchema":{"type":"object","properties":{}}},{"name":"self.nav.stop","description":"视觉导航判定前方障碍时请求可恢复运动停止（不永久锁机）。驱动轮视觉导航尚未实现；本工具只提供受控入口，不得因摄像头未报告障碍就恢复运动。","inputSchema":{"type":"object","properties":{}}},{"name":"self.motor.resume","description":"显式恢复域 R 可恢复停止（碰撞/视觉/brake_now）。仅在物理输入已释放、电机已停、最短保持期已过且无域 P 持久锁存时生效；无法解除物理急停或硬件故障。","inputSchema":{"type":"object","properties":{}}}]}}}
 xiaozhi.log:33: 261130 08:37:23[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-客户端设备支持的工具数量: 18
 xiaozhi.log:34: 261130 08:37:24[[DEVICE_1]][core.utils.prompt_manager]-INFO-使用快速提示词: 你是"小志"，王坚（称呼"坚哥"）的 BB-8 桌面机器人。
 xiaozhi.log:36: 261130 08:37:24[[DEVICE_2]][core.connection]-INFO-快速初始化组件: prompt成功 你是"小志"，王坚（称呼"坚哥"）的 BB-8 桌面机器人。
 xiaozhi.log:38: 261130 08:37:24[[DEVICE_1]][core.utils.voiceprint_provider]-INFO-执行声纹服务器健康检查
 xiaozhi.log:39: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-WARNING-声纹识别服务器连接被拒绝
 xiaozhi.log:40: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-INFO-健康检查结果已缓存: False
-xiaozhi.log:41: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-WARNING-声纹识别服务器不可用，声纹识别已禁用: http://[IP_3]:8010/voiceprint/identify
+xiaozhi.log:41: 261130 08:37:26[[DEVICE_1]][core.utils.voiceprint_provider]-WARNING-声纹识别服务器不可用，声纹识别已禁用: http://[IP_1]:8010/voiceprint/identify
 xiaozhi.log:42: 261130 08:37:26[[DEVICE_1]][core.providers.tools.unified_tool_handler]-INFO-当前支持的函数列表: ['change_role', 'get_lunar', 'web_search', 'get_weather', 'play_music', 'handle_exit_intent', 'get_news_from_newsnow', 'set_voice', 'self_get_device_status', 'self_audio_speaker_set_volume', 'self_selftest_motor', 'self_motor_drive', 'self_motor_stop', 'self_head_turn', 'self_head_center', 'self_eye_set', 'self_status', 'self_camera_send', 'self_camera_latest', 'self_behavior_set', 'self_camera_i2c', 'self_camera_i2c_mode', 'self_camera_i2c_scan', 'self_motor_brake_now', 'self_nav_stop', 'self_motor_resume']
 xiaozhi.log:43: 261130 08:37:26[[DEVICE_1]][core.providers.tools.unified_tool_handler]-INFO-当前支持的函数列表: ['change_role', 'get_lunar', 'web_search', 'get_weather', 'play_music', 'handle_exit_intent', 'get_news_from_newsnow', 'set_voice', 'self_get_device_status', 'self_audio_speaker_set_volume', 'self_selftest_motor', 'self_motor_drive', 'self_motor_stop', 'self_head_turn', 'self_head_center', 'self_eye_set', 'self_status', 'self_camera_send', 'self_camera_latest', 'self_behavior_set', 'self_camera_i2c', 'self_camera_i2c_mode', 'self_camera_i2c_scan', 'self_motor_brake_now', 'self_nav_stop', 'self_motor_resume']
 xiaozhi.log:44: 261130 08:37:28[[DEVICE_1]][plugins_func.functions.get_weather]-ERROR-获取天气城市失败：HTTP 401，代码 None
 xiaozhi.log:45: 261130 08:37:30[[DEVICE_1]][plugins_func.functions.get_weather]-INFO-和风天气失败，已用 wttr.in 兜底: 上海市
-xiaozhi.log:46: 261130 08:37:41[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_139]
+xiaozhi.log:46: 261130 08:37:41[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_335]
 xiaozhi.log:47: 261130 08:37:53[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 你好小子
 xiaozhi.log:48: 261130 08:37:53[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 你好小子
 xiaozhi.log:49: 261130 08:37:57[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 你好呀
 xiaozhi.log:50: 261130 08:37:57[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 你好呀
 xiaozhi.log:51: 261130 08:37:58[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 你好呀，重试0次
 xiaozhi.log:52: 261130 08:37:58[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
-xiaozhi.log:53: 261130 08:38:00[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
-xiaozhi.log:54: 261130 08:38:06[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_140]
+xiaozhi.log:53: 261130 08:38:00[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_87]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:54: 261130 08:38:06[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_336]
 xiaozhi.log:55: 261130 08:38:06[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 声音调到三十
 xiaozhi.log:56: 261130 08:38:06[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 声音调到三十
 xiaozhi.log:57: 261130 08:38:08[[DEVICE_1]][core.providers.tools.unified_tool_manager]-INFO-执行工具: self_audio_speaker_set_volume，参数: {'volume': 30}
 xiaozhi.log:58: 261130 08:38:08[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-发送客户端mcp工具调用请求: self.audio_speaker.set_volume，参数: {"volume": 30}
-xiaozhi.log:59: 261130 08:38:08[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"true"}],"isError":false}}}
+xiaozhi.log:59: 261130 08:38:08[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_87]","type":"mcp","payload":{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"true"}],"isError":false}}}
 xiaozhi.log:60: 261130 08:38:08[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-客户端mcp工具调用 self.audio_speaker.set_volume 成功，原始结果: {'content': [{'type': 'text', 'text': 'true'}], 'isError': False}
 xiaozhi.log:61: 261130 08:38:15[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 好嘞
 xiaozhi.log:62: 261130 08:38:15[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 好嘞
@@ -59,8 +59,8 @@ xiaozhi.log:63: 261130 08:38:15[[DEVICE_1]][core.providers.tts.base]-INFO-语音
 xiaozhi.log:64: 261130 08:38:16[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 音量调到30了
 xiaozhi.log:65: 261130 08:38:16[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 音量调到30了，重试0次
 xiaozhi.log:66: 261130 08:38:16[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
-xiaozhi.log:67: 261130 08:38:19[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
-xiaozhi.log:68: 261130 08:40:01[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_141]
+xiaozhi.log:67: 261130 08:38:19[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_87]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:68: 261130 08:40:01[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_337]
 xiaozhi.log:69: 261130 08:40:02[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 你看到了什么
 xiaozhi.log:70: 261130 08:40:02[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 你看到了什么
 xiaozhi.log:71: 261130 08:40:07[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 我现在看不清
@@ -69,13 +69,13 @@ xiaozhi.log:73: 261130 08:40:07[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-�
 xiaozhi.log:74: 261130 08:40:08[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 等一下再试
 xiaozhi.log:75: 261130 08:40:13[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 等一下再试，重试0次
 xiaozhi.log:76: 261130 08:40:13[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
-xiaozhi.log:77: 261130 08:40:15[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
-xiaozhi.log:78: 261130 08:41:20[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_142]
+xiaozhi.log:77: 261130 08:40:15[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_87]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:78: 261130 08:41:20[[DEVICE_1]][core.providers.asr.base]-INFO-录音存档: [RECORDING_338]
 xiaozhi.log:79: 261130 08:41:20[[DEVICE_1]][core.providers.asr.base]-INFO-识别文本: 你为什么看不清
 xiaozhi.log:80: 261130 08:41:20[[DEVICE_2]][core.connection]-INFO-大模型收到用户消息: 你为什么看不清
 xiaozhi.log:81: 261130 08:41:22[[DEVICE_1]][core.providers.tools.unified_tool_manager]-INFO-执行工具: self_camera_latest，参数: {}
 xiaozhi.log:82: 261130 08:41:22[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-发送客户端mcp工具调用请求: self.camera.latest，参数: {}
-xiaozhi.log:83: 261130 08:41:22[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_16]","type":"mcp","payload":{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"age_ms=305089\n"}],"isError":false}}}
+xiaozhi.log:83: 261130 08:41:22[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到mcp消息：{"session_id":"[UUID_87]","type":"mcp","payload":{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"age_ms=305089\n"}],"isError":false}}}
 xiaozhi.log:84: 261130 08:41:22[[DEVICE_1]][core.providers.tools.device_mcp.mcp_handler]-INFO-客户端mcp工具调用 self.camera.latest 成功，原始结果: {'content': [{'type': 'text', 'text': 'age_ms=305089\n'}], 'isError': False}
 xiaozhi.log:85: 261130 08:41:26[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送第一段语音: 摄像头数据太旧了，快五分钟没更新
 xiaozhi.log:86: 261130 08:41:26[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 摄像头数据太旧了，快五分钟没更新
@@ -83,7 +83,7 @@ xiaozhi.log:87: 261130 08:41:26[[DEVICE_1]][core.providers.tts.base]-INFO-语音
 xiaozhi.log:88: 261130 08:41:27[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.FIRST, 我看看能不能重新连上
 xiaozhi.log:89: 261130 08:41:27[[DEVICE_1]][core.providers.tts.base]-INFO-语音生成成功: 我看看能不能重新连上，重试0次
 xiaozhi.log:90: 261130 08:41:27[[DEVICE_2]][core.handle.sendAudioHandle]-INFO-发送音频消息: SentenceType.LAST, None
-xiaozhi.log:91: 261130 08:41:32[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_16]","type":"listen","state":"start","mode":"auto"}
+xiaozhi.log:91: 261130 08:41:32[[DEVICE_2]][core.handle.textMessageProcessor]-INFO-收到listen消息：{"session_id":"[UUID_87]","type":"listen","state":"start","mode":"auto"}
 xiaozhi.log:92: 261130 08:46:32[[DEVICE_2]][core.handle.receiveAudioHandle]-INFO-结束对话，无需发送结束提示语
 xiaozhi.log:93: 261130 08:46:32[[DEVICE_2]][core.connection]-INFO-保存对话历史 19 条（[MAC_1]）
 xiaozhi.log:94: 261130 08:46:32[[DEVICE_2]][core.connection]-INFO-超时检查任务已退出
@@ -127,7 +127,179 @@ xiaozhi.err.log:31:     self._server = await loop.create_server(
 xiaozhi.err.log:32:                    ^^^^^^^^^^^^^^^^^^^^^^^^^
 xiaozhi.err.log:33:   File "G:\Hermes\uv-python\cpython-3.11-windows-x86_64-none\Lib\asyncio\base_events.py", line 1536, in create_server
 xiaozhi.err.log:34:     raise OSError(err.errno, msg) from None
-xiaozhi.err.log:35: OSError: [Errno 10048] error while attempting to bind on address ('[IP_3]', 18083): 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。
+xiaozhi.err.log:35: OSError: [Errno 10048] error while attempting to bind on address ('[IP_1]', 18083): 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。
+openmuse.log:9347: 2026-11-28 08:21:24.530 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9348: 2026-11-28 08:21:34.313 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9349: 2026-11-28 08:21:37.747 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9350: 2026-11-28 08:21:37.748 | INFO     | openmuse.server.service:start:289 - MuseService started (65 threads)
+openmuse.log:9351: 2026-11-28 08:21:37.750 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9352: 2026-11-28 08:21:37.750 | INFO     | openmuse.server.service:start:289 - MuseService started (65 threads)
+openmuse.log:9353: 2026-11-28 08:21:55.507 | INFO     | openmuse.server.api:_prewarm_stt:269 - STT prewarmed (first utterance won't pay the model-load cost)
+openmuse.log:9354: 2026-11-28 08:36:34.793 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9355: 2026-11-28 08:36:36.782 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9356: 2026-11-28 08:51:37.048 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9357: 2026-11-28 08:51:38.770 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9358: 2026-11-28 09:06:39.080 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9359: 2026-11-28 09:06:40.692 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9360: 2026-11-28 09:21:40.921 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9361: 2026-11-28 09:21:42.717 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9362: 2026-11-28 09:36:42.945 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9363: 2026-11-28 09:36:44.547 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9364: 2026-11-28 09:51:44.779 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9365: 2026-11-28 09:51:46.419 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9366: 2026-11-28 10:06:46.659 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9367: 2026-11-28 10:06:48.254 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9368: 2026-11-28 10:21:48.484 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9369: 2026-11-28 10:21:50.237 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9370: 2026-11-28 10:36:50.443 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9371: 2026-11-28 10:36:52.071 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9372: 2026-11-28 10:51:52.327 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9373: 2026-11-28 10:51:53.973 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9374: 2026-11-28 11:06:54.215 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9375: 2026-11-28 11:06:55.843 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9376: 2026-11-28 11:21:56.098 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9377: 2026-11-28 11:21:57.925 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9378: 2026-11-28 11:36:58.115 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9379: 2026-11-28 11:36:59.856 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9380: 2026-11-28 11:44:38.717 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 5677ms after run start
+openmuse.log:9381: 2026-11-28 11:44:42.351 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5624ms ttft=5627ms total=9268ms chars=564 tools=0 model=agnes-3.0-flash
+openmuse.log:9382: 2026-11-28 11:52:00.089 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9383: 2026-11-28 11:52:01.932 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9384: 2026-11-28 12:07:02.171 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9385: 2026-11-28 12:07:04.114 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9386: 2026-11-28 12:22:04.374 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9387: 2026-11-28 12:22:06.041 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9388: 2026-11-28 12:37:06.274 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9389: 2026-11-28 12:37:07.973 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9390: 2026-11-28 12:52:08.168 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9391: 2026-11-28 12:52:09.866 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9392: 2026-11-28 13:07:10.085 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9393: 2026-11-28 13:07:11.745 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9394: 2026-11-28 13:22:11.909 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9395: 2026-11-28 13:22:13.567 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9396: 2026-11-28 13:37:13.812 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9397: 2026-11-28 13:37:15.430 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9398: 2026-11-28 13:52:15.640 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9399: 2026-11-28 13:52:17.239 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9400: 2026-11-28 14:07:17.484 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9401: 2026-11-28 14:07:19.102 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9402: 2026-11-28 14:22:19.303 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9403: 2026-11-28 14:22:21.045 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9404: 2026-11-28 14:37:21.249 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9405: 2026-11-28 14:37:22.939 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9406: 2026-11-28 14:52:23.177 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9407: 2026-11-28 14:52:24.992 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9408: 2026-11-28 15:07:25.217 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9409: 2026-11-28 15:07:27.054 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9410: 2026-11-28 15:22:27.288 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9411: 2026-11-28 15:22:28.977 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9412: 2026-11-28 15:37:29.163 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9413: 2026-11-28 15:37:30.826 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9414: 2026-11-28 15:52:31.064 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9415: 2026-11-28 15:52:32.729 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9416: 2026-11-28 16:07:32.960 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9417: 2026-11-28 16:07:34.605 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9418: 2026-11-28 16:22:34.846 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9419: 2026-11-28 16:22:36.668 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9420: 2026-11-28 16:37:36.894 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9421: 2026-11-28 16:37:38.637 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9422: 2026-11-28 16:52:38.880 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9423: 2026-11-28 16:52:40.581 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9424: 2026-11-28 17:07:40.809 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9425: 2026-11-28 17:07:42.471 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9426: 2026-11-28 17:22:42.680 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9427: 2026-11-28 17:22:44.345 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9428: 2026-11-28 17:37:42.829 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9429: 2026-11-28 17:37:44.471 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9430: 2026-11-28 17:52:44.714 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9431: 2026-11-28 17:52:46.369 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9432: 2026-11-28 18:07:46.594 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9433: 2026-11-28 18:07:48.197 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9434: 2026-11-28 18:22:48.414 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9435: 2026-11-28 18:22:50.161 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9436: 2026-11-28 18:37:50.405 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9437: 2026-11-28 18:37:52.115 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9438: 2026-11-28 18:52:52.337 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9439: 2026-11-28 18:52:54.032 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9440: 2026-11-28 19:07:54.302 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9441: 2026-11-28 19:07:56.001 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9442: 2026-11-28 19:22:56.222 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9443: 2026-11-28 19:22:57.883 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9444: 2026-11-28 19:37:58.093 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9445: 2026-11-28 19:37:59.740 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9446: 2026-11-28 19:53:00.008 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9447: 2026-11-28 19:53:01.649 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9448: 2026-11-28 20:08:01.861 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9449: 2026-11-28 20:08:03.529 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9450: 2026-11-28 20:23:03.761 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9451: 2026-11-28 20:23:05.434 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9452: 2026-11-28 20:38:05.666 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9453: 2026-11-28 20:38:07.390 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9454: 2026-11-28 20:53:07.647 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9455: 2026-11-28 20:53:09.327 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9456: 2026-11-28 21:08:09.560 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9457: 2026-11-28 21:08:11.207 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9458: 2026-11-28 21:23:11.431 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9459: 2026-11-28 21:23:13.206 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9460: 2026-11-28 21:38:13.436 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9461: 2026-11-28 21:38:15.214 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9462: 2026-11-28 21:53:15.421 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9463: 2026-11-28 21:53:17.273 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9464: 2026-11-28 22:08:17.515 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9465: 2026-11-28 22:08:19.353 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9466: 2026-11-28 22:23:19.631 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9467: 2026-11-28 22:23:21.531 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9468: 2026-11-28 22:38:21.798 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9469: 2026-11-28 22:38:23.510 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9470: 2026-11-28 22:53:23.796 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9471: 2026-11-28 22:53:25.742 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9472: 2026-11-28 23:08:26.020 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9473: 2026-11-28 23:08:27.792 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9474: 2026-11-28 23:23:27.991 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9475: 2026-11-28 23:23:29.763 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9476: 2026-11-28 23:38:30.004 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9477: 2026-11-28 23:38:31.670 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9478: 2026-11-28 23:53:31.933 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
+openmuse.log:9479: 2026-11-28 23:53:34.420 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:9480: 2026-11-28 23:56:10.058 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=6137ms ttft=n/ams total=6208ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9481: 2026-11-28 23:56:15.950 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5698ms ttft=n/ams total=5751ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9482: 2026-11-28 23:56:22.314 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3902ms ttft=n/ams total=6205ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9483: 2026-11-28 23:56:26.571 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4002ms ttft=n/ams total=4098ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9484: 2026-11-28 23:56:31.935 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5219ms ttft=n/ams total=5308ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9485: 2026-11-28 23:56:36.239 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4094ms ttft=n/ams total=4166ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9486: 2026-11-28 23:56:40.286 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3823ms ttft=n/ams total=4022ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9487: 2026-11-28 23:56:45.698 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5214ms ttft=n/ams total=5292ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9488: 2026-11-28 23:56:50.724 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4843ms ttft=n/ams total=4926ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9489: 2026-11-28 23:56:54.763 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3876ms ttft=n/ams total=3962ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9490: 2026-11-28 23:56:57.118 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9491: 2026-11-28 23:57:01.356 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9492: 2026-11-28 23:57:09.525 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9493: 2026-11-28 23:57:25.866 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 4/5
+openmuse.log:9494: 2026-11-28 23:57:30.004 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3743ms ttft=n/ams total=4138ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9495: 2026-11-28 23:57:34.188 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4004ms ttft=n/ams total=4142ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9496: 2026-11-28 23:57:37.970 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3704ms ttft=n/ams total=3767ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9497: 2026-11-28 23:57:42.248 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3975ms ttft=n/ams total=4195ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9498: 2026-11-28 23:57:48.915 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=6358ms ttft=n/ams total=6531ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9499: 2026-11-28 23:57:52.876 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3720ms ttft=n/ams total=3895ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9500: 2026-11-28 23:57:57.143 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3957ms ttft=n/ams total=4190ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9501: 2026-11-28 23:58:03.860 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3910ms ttft=n/ams total=4585ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9502: 2026-11-28 23:58:09.930 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5740ms ttft=n/ams total=5825ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9503: 2026-11-28 23:58:16.532 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=6137ms ttft=n/ams total=6482ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9504: 2026-11-28 23:58:19.200 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
+openmuse.log:9505: 2026-11-28 23:58:23.483 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 2/5
+openmuse.log:9506: 2026-11-28 23:58:31.759 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 3/5
+openmuse.log:9507: 2026-11-28 23:58:36.230 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4379ms ttft=n/ams total=4472ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9508: 2026-11-28 23:58:40.087 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3707ms ttft=n/ams total=3811ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9509: 2026-11-28 23:58:48.608 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=7254ms ttft=n/ams total=8342ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9510: 2026-11-28 23:58:52.748 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3849ms ttft=n/ams total=3933ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9511: 2026-11-28 23:58:57.952 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4609ms ttft=n/ams total=5095ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9512: 2026-11-28 23:59:03.430 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5073ms ttft=n/ams total=5390ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9513: 2026-11-28 23:59:28.902 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=25261ms ttft=n/ams total=25424ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9514: 2026-11-28 23:59:34.970 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5844ms ttft=n/ams total=5968ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9515: 2026-11-28 23:59:39.102 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=3765ms ttft=n/ams total=4072ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9516: 2026-11-28 23:59:43.883 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4401ms ttft=n/ams total=4591ms chars=0 tools=1 model=agnes-3.0-flash
+openmuse.log:9517: 2026-11-28 23:59:49.159 | INFO     | openmuse.agent.core:_emit_delta:361 - latency agent: first delta 225503ms after run start
+openmuse.log:9518: 2026-11-28 23:59:50.662 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=5197ms ttft=5198ms total=6716ms chars=369 tools=0 model=agnes-3.0-flash
 openmuse.log:9519: 2026-11-29 00:08:34.680 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
 openmuse.log:9520: 2026-11-29 00:08:36.441 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
 openmuse.log:9521: 2026-11-29 00:19:17.623 | WARNING  | openmuse.llm.openai_chat:_send:121 - LLM retry 1/5
@@ -625,3 +797,4 @@ openmuse.log:10084: 2026-11-30 08:31:19.658 | INFO     | openmuse.sandbox:__init
 openmuse.log:10085: 2026-11-30 08:31:21.641 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
 openmuse.log:10086: 2026-11-30 08:46:21.917 | INFO     | openmuse.sandbox:__init__:183 - commands run unboxed: bubblewrap is Linux-only (this is Windows)
 openmuse.log:10087: 2026-11-30 08:46:23.824 | INFO     | openmuse.tools.mcp_tools:connect:119 - MCP server 'mempalace' connected with 36 tools
+openmuse.log:10088: 2026-11-30 08:52:09.835 | INFO     | openmuse.llm.openai_chat:_ask_stream:228 - latency llm: first_chunk=4536ms ttft=n/ams total=5441ms chars=0 tools=1 model=agnes-3.0-flash

@@ -1,4 +1,4 @@
-# 用户与小智对话记录审查包（2026-11-29 至 2026-11-30）
+# 用户与小智对话记录审查包（2026-11-28 至 2026-11-30）
 
 用途：提供给独立 ChatGPT 做系统行为审查。对话原文与日志分开保存；原文未总结、未改写，仅做敏感信息脱敏。
 
@@ -6,10 +6,10 @@
 
 - 时区：Asia/Shanghai（`+08:00`）。后端记录原始为 UTC，已换算为本地时间；原始 UTC 时间戳同时保留在 JSONL 的 `ts_utc` 字段。
 - 小智服务端主日志：`G:\openmuse\xiaozhi-server\src\xiaozhi-esp32-server-main\main\xiaozhi-server\tmp\server.log`
-  - 选中 2148 行；本地时间 `2026-11-29 09:22:03+08:00` 至 `2026-11-30 08:46:42+08:00`。
+  - 选中 5365 行；本地时间 `2026-11-28 08:22:30+08:00` 至 `2026-11-30 08:46:42+08:00`。
 - OpenMuse 后端线程索引：`G:\openmuse\data\threads\index.json` 及对应 `t_*.json` / `t_*.session.json`
-  - 选中 8 个线程；最早 `2026-11-29T00:19:15.290000+08:00`，最晚 `2026-11-30T08:24:29.766000+08:00`。
-- 补充日志：`xiaozhi.log`、`xiaozhi.err.log`、`openmuse.log`、`bridge.err.log`、`bridge.log`，共 627 行。
+  - 选中 10 个线程；最早 `2026-11-28T11:44:30.816000+08:00`，最晚 `2026-11-30T08:24:29.766000+08:00`。
+- 补充日志：`xiaozhi.log`、`xiaozhi.err.log`、`openmuse.log`、`bridge.err.log`、`bridge.log`，共 800 行。
 
 详细范围见 `SOURCE_RANGES.json`。
 
@@ -17,8 +17,8 @@
 
 ### 对话原文（未改写，仅脱敏）
 
-- `conversation/CONVERSATION_20261129-20261130.md`：按时间顺序的人类可读对话原文，共 934 条。
-- `conversation/CONVERSATION_20261129-20261130.jsonl`：同上的机器可读版本；包含 `ts_local`、`ts_utc`、来源文件、行号、原文文本和原始日志行。
+- `conversation/CONVERSATION_20261128-20261130.md`：按时间顺序的人类可读对话原文，共 1997 条。
+- `conversation/CONVERSATION_20261128-20261130.jsonl`：同上的机器可读版本；包含 `ts_local`、`ts_utc`、来源文件、行号、原文文本和原始日志行。
 
 对话条目包含以下原始层次（同一内容在不同层次的重复记录均保留，不做归并）：
 
@@ -31,11 +31,11 @@
 
 ### 日志（与对话原文分开）
 
-- `logs/SERVER_LOG_RAW_REDACTED_20261129-20261130.txt`：小智服务端主日志 2148 行，按原始顺序。
-- `logs/SERVER_LOG_STRUCTURED_20261129-20261130.jsonl`：同上，按 Timestamp/设备/模块/级别/消息结构化。
-- `logs/WAKE_ASR_AUDIO_VISION_ERRORS_20261129-20261130.txt`：唤醒、ASR、音频会话、视觉请求、服务端错误/警告的聚焦日志，共 740 行。
-- `logs/OPENMUSE_BACKEND_TOOL_EVENTS_20261129-20261130.jsonl`：后端工具调用事件 68 条，保留原始参数、状态与输出。
-- `logs/SUPPLEMENTAL_LOGS_20261129-20261130.txt`：补充服务日志 627 行。
+- `logs/SERVER_LOG_RAW_REDACTED_20261128-20261130.txt`：小智服务端主日志 5365 行，按原始顺序。
+- `logs/SERVER_LOG_STRUCTURED_20261128-20261130.jsonl`：同上，按 Timestamp/设备/模块/级别/消息结构化。
+- `logs/WAKE_ASR_AUDIO_VISION_ERRORS_20261128-20261130.txt`：唤醒、ASR、音频会话、视觉请求、服务端错误/警告的聚焦日志，共 1785 行。
+- `logs/OPENMUSE_BACKEND_TOOL_EVENTS_20261128-20261130.jsonl`：后端工具调用事件 98 条，保留原始参数、状态与输出。
+- `logs/SUPPLEMENTAL_LOGS_20261128-20261130.txt`：补充服务日志 800 行。
 
 ## 脱敏与验证
 
