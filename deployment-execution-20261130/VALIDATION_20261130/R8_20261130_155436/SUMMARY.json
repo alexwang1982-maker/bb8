@@ -1,0 +1,97 @@
+﻿[
+    {
+        "step":  "00_status_baseline",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "status 读取成功",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\00_status_baseline.json"
+    },
+    {
+        "step":  "01_brake_now",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 brake-now 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[],\"r_active_after\":[\"brake_now_stop\"],\"source_after\":\"BRAKE_NOW\",\"gen_before\":1,\"gen_after\":2,\"action_text\":\"ok: brake_now stop active. All motion refused; explicit resume required after minimum hold (self.motor.resume or physical BOOT long-press).\",\"expected\":{\"brake_now_stop_set\":true,\"source_is_brake_now\":true,\"gen_increased\":true,\"action_ok\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\01_brake_now.json"
+    },
+    {
+        "step":  "02_resume_during_hold",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 resume 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[\"brake_now_stop\"],\"r_active_after\":[\"brake_now_stop\"],\"source_after\":\"BRAKE_NOW\",\"gen_before\":2,\"gen_after\":2,\"action_text\":\"refused: minimum hold not elapsed\",\"expect_refusal_during_hold_or_p\":true,\"expected\":{\"refusal_matches\":true,\"gen_unchanged_on_refusal\":true,\"r_unchanged_on_refusal\":true,\"source_unchanged_on_refusal\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\02_resume_during_hold.json"
+    },
+    {
+        "step":  "03_resume_after_hold",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 resume 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[\"brake_now_stop\"],\"r_active_after\":[],\"source_after\":\"NONE\",\"gen_before\":2,\"gen_after\":3,\"action_text\":\"ok: recoverable stop cleared; safety_gen=3\",\"expect_refusal_during_hold_or_p\":false,\"expected\":{\"refusal_matches\":true,\"r_cleared\":true,\"source_none\":true,\"gen_increased\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\03_resume_after_hold.json"
+    },
+    {
+        "step":  "04_nav_stop",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 nav-stop 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[],\"r_active_after\":[\"visual_stop\"],\"source_after\":\"VISUAL\",\"gen_before\":3,\"gen_after\":4,\"action_text\":\"ok: visual obstacle stop active; explicit resume required\",\"expected\":{\"visual_stop_set\":true,\"source_is_visual\":true,\"gen_increased\":true,\"action_ok\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\04_nav_stop.json"
+    },
+    {
+        "step":  "05_drive_refusal",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 drive-refusal 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[\"visual_stop\"],\"r_active_after\":[\"visual_stop\"],\"source_after\":\"VISUAL\",\"gen_before\":4,\"gen_after\":4,\"action_text\":\"refused: visual obstacle stop; recovery: explicit resume required (self.motor.resume)\",\"expected\":{\"refused\":true,\"r_unchanged\":true,\"gen_unchanged\":true,\"motors_zero\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\05_drive_refusal.json"
+    },
+    {
+        "step":  "06_resume_after_nav",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 resume 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[\"visual_stop\"],\"r_active_after\":[],\"source_after\":\"NONE\",\"gen_before\":4,\"gen_after\":5,\"action_text\":\"ok: recoverable stop cleared; safety_gen=5\",\"expect_refusal_during_hold_or_p\":false,\"expected\":{\"refusal_matches\":true,\"r_cleared\":true,\"source_none\":true,\"gen_increased\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\06_resume_after_nav.json"
+    },
+    {
+        "step":  "07_status_pre_motion",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "status 读取成功",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\07_status_pre_motion.json"
+    },
+    {
+        "step":  "07b_pre_motion_gate",
+        "http":  "GATE",
+        "ok":  true,
+        "code":  "ok",
+        "message":  "all blocking fields zero, stop_source=NONE",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\07b_pre_motion_gate.json"
+    },
+    {
+        "step":  "08_drive_test",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "R8 drive-test 验证通过",
+        "checks":  "{\"p_unchanged\":true,\"p_active_after\":[],\"r_active_before\":[],\"r_active_after\":[],\"source_after\":\"NONE\",\"gen_before\":5,\"gen_after\":5,\"action_text\":\"true\",\"expected\":{\"drive_attempted\":true,\"p_unchanged\":true}}",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\08_drive_test.json"
+    },
+    {
+        "step":  "09_status_post_motion",
+        "http":  200,
+        "ok":  true,
+        "code":  "ok",
+        "message":  "status 读取成功",
+        "file":  "G:\\bb8-deploy-execution-20261130\\VALIDATION_20261130\\R8_20261130_155436\\09_status_post_motion.json"
+    }
+]

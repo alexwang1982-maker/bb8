@@ -1,0 +1,7 @@
+file,size_bytes,sha256,source
+xiaozhi.bin,2132464,1754E02A6F4264C6CD4CA4586BA109E925C2A78AA45B1C2D20538FCA8A194F2A,D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\xiaozhi.bin
+xiaozhi.elf,26458832,A754105CCB50A1940145E8A6614702F8E29D9DA8C645100BA34D09E436615102,D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\xiaozhi.elf
+generated_assets.bin,561011,E84FD68B57E769F34226917E5F6372D520AFABB7C23174F9010A1450A5B02A16,D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\generated_assets.bin
+bootloader.bin,15344,DCB12C5646FA6702E27217BE9BCBA0D048F7C02DB7FE17DC88CC65BBD023093B,D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\bootloader\bootloader.bin
+partition-table.bin,3072,4811619CACAE08EF2E0E71B7220C6033A346CA5DA7CA179082408C963EF530B5,D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\partition_table\partition-table.bin
+ota_data_initial.bin,8192,7D2C7AC4888BFD75CD5F56E8D61F69595121183AFC81556C876732FD3782C62F,D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\ota_data_initial.bin

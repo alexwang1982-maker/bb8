@@ -1,0 +1,21 @@
+{
+  "isolation": "windows_appcontainer",
+  "profile": "BB8R19DiagCmd20261130",
+  "appcontainer_sid": "<redacted-appcontainer-sid>",
+  "read_roots": [],
+  "read_files": [],
+  "write_denied_roots": [
+    "C:\\Users\\王坚\\AppData\\Local\\Packages\\bb8r19diagcmd20261130"
+  ],
+  "all_write_paths_denied": true,
+  "write_policy": "explicit_deny_write_delete_write_dac_write_owner",
+  "subprocess_policy": "job_active_process_limit_1",
+  "capabilities": [
+    "internetClient"
+  ],
+  "launch_nonce": "",
+  "launcher_pid": 10828,
+  "pid": 20264,
+  "isolation_launched": true,
+  "exit_code": 0
+}

@@ -1,0 +1,310 @@
+[0/2] Re-checking globbed directories...
+[1/5] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build && G:\espressif\python_env\idf6.1_py3.12_env\Scripts\python.exe G:/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app D:/Temp/opencode/r7-isolated/xiaozhi-esp32-2.6.0/build/partition_table/partition-table.bin D:/Temp/opencode/r7-isolated/xiaozhi-esp32-2.6.0/build/xiaozhi.bin"
+xiaozhi.bin binary size 0x2089f0 bytes. Smallest app partition is 0x3f0000 bytes. 0x1e7610 bytes (48%) free.
+
+[2/5] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\bootloader && G:\espressif\python_env\idf6.1_py3.12_env\Scripts\python.exe G:/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 D:/Temp/opencode/r7-isolated/xiaozhi-esp32-2.6.0/build/bootloader/bootloader.bin"
+
+Bootloader binary size 0x3bf0 bytes. 0x4410 bytes (53%) free.
+
+
+[3/5] No install step for 'bootloader'
+[4/5] Completed 'bootloader'
+Adding "flash"'s dependency "all" to list of commands with default set of options.
+Executing action: all (aliases: build)
+Running ninja in directory D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build
+Executing "ninja all"...
+Executing action: flash
+Running ninja in directory D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build
+Executing "ninja flash"...
+[0/2] Re-checking globbed directories...
+
+[1/6] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build && G:\espressif\python_env\idf6.1_py3.12_env\Scripts\python.exe G:/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 partition --type app D:/Temp/opencode/r7-isolated/xiaozhi-esp32-2.6.0/build/partition_table/partition-table.bin D:/Temp/opencode/r7-isolated/xiaozhi-esp32-2.6.0/build/xiaozhi.bin"
+
+xiaozhi.bin binary size 0x2089f0 bytes. Smallest app partition is 0x3f0000 bytes. 0x1e7610 bytes (48%) free.
+
+
+[2/6] Performing build step for 'bootloader'
+
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D D:\Temp\opencode\r7-isolated\xiaozhi-esp32-2.6.0\build\bootloader && G:\espressif\python_env\idf6.1_py3.12_env\Scripts\python.exe G:/esp-idf/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 D:/Temp/opencode/r7-isolated/xiaozhi-esp32-2.6.0/build/bootloader/bootloader.bin"
+
+
+Bootloader binary size 0x3bf0 bytes. 0x4410 bytes (53%) free.
+
+
+
+[3/6] No install step for 'bootloader'
+
+[4/6] Completed 'bootloader'
+
+[4/6] Running utility command for flash
+
+esptool --chip esp32s3 -p COM4 -b 460800 --before=default-reset --after=hard-reset write-flash --flash-mode dio --flash-freq 80m --flash-size 16MB 0x0 bootloader/bootloader.bin 0x8000 partition_table/partition-table.bin 0xd000 ota_data_initial.bin 0x800000 generated_assets.bin 0x20000 xiaozhi.bin --skip-flashed
+
+esptool v5.6.0
+
+Serial port COM4:
+
+Connecting....
+
+Connected to ESP32-S3 on COM4:
+
+Chip type:          ESP32-S3 (QFN56) (revision v0.2)
+
+Features:           Wi-Fi, BT 5 (LE), Dual Core + LP Core, 240MHz, Embedded PSRAM 8MB (AP_3v3)
+
+Crystal frequency:  40MHz
+
+MAC:                <redacted-mac>
+
+
+
+Uploading stub flasher...
+
+Running stub flasher...
+
+Stub flasher running.
+
+Changing baud rate to 460800...
+
+Changed.
+
+
+
+Configuring flash size...
+
+
+
+Writing 'bootloader/bootloader.bin' at 0x00000000...
+
+SHA digest in image updated.
+
+Comparing flash contents against new data...
+
+Flash will be erased from 0x00000000 to 0x00003fff...
+
+Compressed 15344 bytes to 10705...
+
+Writing at 0x00003bf0 ============================== 100.0% 10.45kB/10.45kB [0s] 
+
+Wrote 15344 bytes (10705 compressed) at 0x00000000 in 0.6 seconds (212.7 kbit/s).
+
+Verifying written data...
+
+Hash of data verified.
+
+
+
+Writing 'partition_table/partition-table.bin' at 0x00008000...
+
+Comparing flash contents against new data...
+
+'partition_table/partition-table.bin' at 0x00008000 already in flash, skipping write.
+
+
+
+Writing 'ota_data_initial.bin' at 0x0000d000...
+
+Comparing flash contents against new data...
+
+Flash will be erased from 0x0000d000 to 0x0000efff...
+
+Compressed 8192 bytes to 31...
+
+Writing at 0x0000f000 ============================== 100.0% 31B/31B [0s] 
+
+Wrote 8192 bytes (31 compressed) at 0x0000d000 in 0.2 seconds (347.9 kbit/s).
+
+Verifying written data...
+
+Hash of data verified.
+
+
+
+Writing 'generated_assets.bin' at 0x00800000...
+
+Comparing flash contents against new data...
+
+'generated_assets.bin' at 0x00800000 already in flash, skipping write.
+
+
+
+Writing 'xiaozhi.bin' at 0x00020000...
+
+Comparing flash contents against new data...
+
+Flash will be erased from 0x00020000 to 0x00228fff...
+
+Compressed 2132464 bytes to 1301247...
+
+Writing at 0x0002bcc0                                  1.3% 16.00kB/1.24MB [0s] 
+
+Writing at 0x00039094 >                                2.5% 32.00kB/1.24MB [0s] 
+
+Writing at 0x000451ee =                                3.8% 48.00kB/1.24MB [1s] 
+
+Writing at 0x0004ce4c =>                               5.0% 64.00kB/1.24MB [1s] 
+
+Writing at 0x00051156 =>                               6.3% 80.00kB/1.24MB [2s] 
+
+Writing at 0x00055430 ==                               7.6% 96.00kB/1.24MB [2s] 
+
+Writing at 0x000627ca ==>                              8.8% 112.00kB/1.24MB [3s] 
+
+Writing at 0x00074acc ===                             10.1% 128.00kB/1.24MB [3s] 
+
+Writing at 0x0007d9a7 ===                             11.3% 144.00kB/1.24MB [4s] 
+
+Writing at 0x000828ec ===>                            12.6% 160.00kB/1.24MB [4s] 
+
+Writing at 0x00087a15 ====                            13.9% 176.00kB/1.24MB [5s] 
+
+Writing at 0x0008c7b9 ====>                           15.1% 192.00kB/1.24MB [5s] 
+
+Writing at 0x00091b6c ====>                           16.4% 208.00kB/1.24MB [5s] 
+
+Writing at 0x0009833b =====                           17.6% 224.00kB/1.24MB [6s] 
+
+Writing at 0x000a0c3c =====>                          18.9% 240.00kB/1.24MB [6s] 
+
+Writing at 0x000aa500 ======                          20.1% 256.00kB/1.24MB [7s] 
+
+Writing at 0x000b0211 ======                          21.4% 272.00kB/1.24MB [7s] 
+
+Writing at 0x000b6308 ======>                         22.7% 288.00kB/1.24MB [7s] 
+
+Writing at 0x000bbaff =======                         23.9% 304.00kB/1.24MB [8s] 
+
+Writing at 0x000c1482 =======>                        25.2% 320.00kB/1.24MB [8s] 
+
+Writing at 0x000c6a32 =======>                        26.4% 336.00kB/1.24MB [9s] 
+
+Writing at 0x000cc2f0 ========                        27.7% 352.00kB/1.24MB [9s] 
+
+Writing at 0x000d1d89 ========>                       29.0% 368.00kB/1.24MB [10s] 
+
+Writing at 0x000d780d =========                       30.2% 384.00kB/1.24MB [10s] 
+
+Writing at 0x000dcff9 =========                       31.5% 400.00kB/1.24MB [11s] 
+
+Writing at 0x000e2881 =========>                      32.7% 416.00kB/1.24MB [11s] 
+
+Writing at 0x000e84c9 ==========                      34.0% 432.00kB/1.24MB [11s] 
+
+Writing at 0x000ee1fb ==========>                     35.3% 448.00kB/1.24MB [12s] 
+
+Writing at 0x000f40d9 ==========>                     36.5% 464.00kB/1.24MB [12s] 
+
+Writing at 0x000f96d8 ===========                     37.8% 480.00kB/1.24MB [13s] 
+
+Writing at 0x000ff2a6 ===========>                    39.0% 496.00kB/1.24MB [13s] 
+
+Writing at 0x00104abc ============                    40.3% 512.00kB/1.24MB [14s] 
+
+Writing at 0x0010acb7 ============                    41.6% 528.00kB/1.24MB [14s] 
+
+Writing at 0x00111f9e ============>                   42.8% 544.00kB/1.24MB [14s] 
+
+Writing at 0x00117857 =============                   44.1% 560.00kB/1.24MB [15s] 
+
+Writing at 0x00133a78 =============>                  45.3% 576.00kB/1.24MB [15s] 
+
+Writing at 0x0013e2e8 =============>                  46.6% 592.00kB/1.24MB [16s] 
+
+Writing at 0x00143392 ==============                  47.8% 608.00kB/1.24MB [16s] 
+
+Writing at 0x0014841c ==============>                 49.1% 624.00kB/1.24MB [16s] 
+
+Writing at 0x0014d480 ===============                 50.4% 640.00kB/1.24MB [17s] 
+
+Writing at 0x0015218c ===============                 51.6% 656.00kB/1.24MB [17s] 
+
+Writing at 0x00157479 ===============>                52.9% 672.00kB/1.24MB [18s] 
+
+Writing at 0x0015cce0 ================                54.1% 688.00kB/1.24MB [18s] 
+
+Writing at 0x00161d12 ================>               55.4% 704.00kB/1.24MB [19s] 
+
+Writing at 0x00166b6a ================>               56.7% 720.00kB/1.24MB [19s] 
+
+Writing at 0x0016c33d =================               57.9% 736.00kB/1.24MB [19s] 
+
+Writing at 0x001726dd =================>              59.2% 752.00kB/1.24MB [20s] 
+
+Writing at 0x00177ccd ==================              60.4% 768.00kB/1.24MB [20s] 
+
+Writing at 0x0017ce19 ==================>             61.7% 784.00kB/1.24MB [21s] 
+
+Writing at 0x001820e5 ==================>             63.0% 800.00kB/1.24MB [21s] 
+
+Writing at 0x00187316 ===================             64.2% 816.00kB/1.24MB [22s] 
+
+Writing at 0x0018cc6d ===================>            65.5% 832.00kB/1.24MB [22s] 
+
+Writing at 0x00192490 ====================            66.7% 848.00kB/1.24MB [22s] 
+
+Writing at 0x0019764a ====================            68.0% 864.00kB/1.24MB [23s] 
+
+Writing at 0x0019ca13 ====================>           69.3% 880.00kB/1.24MB [23s] 
+
+Writing at 0x001a1e86 =====================           70.5% 896.00kB/1.24MB [24s] 
+
+Writing at 0x001a74dc =====================>          71.8% 912.00kB/1.24MB [24s] 
+
+Writing at 0x001acc43 =====================>          73.0% 928.00kB/1.24MB [25s] 
+
+Writing at 0x001b214c ======================          74.3% 944.00kB/1.24MB [25s] 
+
+Writing at 0x001b768d ======================>         75.5% 960.00kB/1.24MB [25s] 
+
+Writing at 0x001bc9d2 =======================         76.8% 976.00kB/1.24MB [26s] 
+
+Writing at 0x001c1a0a =======================         78.1% 992.00kB/1.24MB [26s] 
+
+Writing at 0x001c7222 =======================>        79.3% 1008.00kB/1.24MB [27s] 
+
+Writing at 0x001cca07 ========================        80.6% 1.00MB/1.24MB [27s] 
+
+Writing at 0x001d1ea7 ========================>       81.8% 1.02MB/1.24MB [28s] 
+
+Writing at 0x001d7228 ========================>       83.1% 1.03MB/1.24MB [28s] 
+
+Writing at 0x001dc6ee =========================       84.4% 1.05MB/1.24MB [28s] 
+
+Writing at 0x001e229f =========================>      85.6% 1.06MB/1.24MB [29s] 
+
+Writing at 0x001e7730 ==========================      86.9% 1.08MB/1.24MB [29s] 
+
+Writing at 0x001ec95f ==========================      88.1% 1.09MB/1.24MB [30s] 
+
+Writing at 0x001f1bec ==========================>     89.4% 1.11MB/1.24MB [30s] 
+
+Writing at 0x001f7313 ===========================     90.7% 1.12MB/1.24MB [31s] 
+
+Writing at 0x001fcd17 ===========================>    91.9% 1.14MB/1.24MB [31s] 
+
+Writing at 0x0020980d ===========================>    93.2% 1.16MB/1.24MB [31s] 
+
+Writing at 0x0020f004 ============================    94.4% 1.17MB/1.24MB [32s] 
+
+Writing at 0x00214176 ============================>   95.7% 1.19MB/1.24MB [32s] 
+
+Writing at 0x00219d83 =============================   97.0% 1.20MB/1.24MB [33s] 
+
+Writing at 0x002201f4 =============================   98.2% 1.22MB/1.24MB [33s] 
+
+Writing at 0x00225e00 =============================>  99.5% 1.23MB/1.24MB [34s] 
+
+Writing at 0x002289f0 ============================== 100.0% 1.24MB/1.24MB [34s] 
+
+Wrote 2132464 bytes (1301247 compressed) at 0x00020000 in 34.4 seconds (495.6 kbit/s).
+
+Verifying written data...
+
+Hash of data verified.
+
+
+
+Hard resetting via RTS pin...
+
+Done

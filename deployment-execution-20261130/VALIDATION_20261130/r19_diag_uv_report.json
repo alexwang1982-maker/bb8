@@ -1,0 +1,4 @@
+{
+  "isolation_launched": false,
+  "error": "IsolationError('CreateProcessW (Win32 error=2)')"
+}

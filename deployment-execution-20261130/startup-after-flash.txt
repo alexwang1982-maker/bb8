@@ -1,0 +1,207 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce2820,len:0x3e0
+load:0x403c8700,len:0xbe0
+load:0x403cb700,len:0x2bd0
+entry 0x403c88dc
+I (36) octal_psram: vendor id    : 0x0d (AP)
+I (36) octal_psram: dev id       : 0x02 (generation 3)
+I (36) octal_psram: density      : 0x03 (64 Mbit)
+I (38) octal_psram: good-die     : 0x01 (Pass)
+I (42) octal_psram: Latency      : 0x01 (Fixed)
+I (46) octal_psram: VCC          : 0x01 (3V)
+I (50) octal_psram: SRF          : 0x01 (Fast Refresh)
+I (55) octal_psram: BurstType    : 0x01 (Hybrid Wrap)
+I (60) octal_psram: BurstLen     : 0x01 (32 Byte)
+I (65) octal_psram: Readlatency  : 0x02 (10 cycles@Fixed)
+I (70) octal_psram: DriveStrength: 0x00 (1/1)
+I (74) MSPI Timing: Enter psram timing tuning
+I (79) esp_psram: Found 8MB PSRAM device
+I (81) esp_psram: Speed: 80MHz
+I (84) cpu_start: Multicore app
+I (99) cpu_start: GPIO 44 and 43 are used as console UART I/O pins
+I (99) cpu_start: Pro cpu start user code
+I (99) cpu_start: cpu freq: 240000000 Hz
+I (101) app_init: Application information:
+I (104) app_init: Project name:     xiaozhi
+I (108) app_init: App version:      2.6.0
+I (112) app_init: Compile time:     Nov 30 2026 11:25:36
+I (117) app_init: ELF file SHA256:  a754105cc...
+I (121) app_init: ESP-IDF:          c1d1695f-dirty
+I (126) efuse_init: Min chip rev:     v0.0
+I (130) efuse_init: Max chip rev:     v0.99 
+I (134) efuse_init: Chip rev:         v0.2
+I (138) heap_init: Initializing. RAM available for dynamic allocation:
+I (144) heap_init: At 3FCA8B50 len 00040BC0 (258 KiB): RAM
+I (149) heap_init: At 3FCE9710 len 00005724 (21 KiB): RAM
+I (154) heap_init: At 3FCF0000 len 00008000 (32 KiB): DRAM
+I (159) heap_init: At 600FE000 len 00001FD8 (7 KiB): RTCRAM
+I (165) esp_psram: Adding pool of 8192K of PSRAM memory to heap allocator
+I (172) spi_flash: detected chip: generic
+I (175) spi_flash: flash io: dio
+I (179) sleep_gpio: Configure to isolate all GPIO pins in sleep state
+I (184) sleep_gpio: Enable automatic switching of GPIO sleep configuration
+I (191) main_task: Started on CPU0
+I (211) esp_psram: Reserving pool of 100K of internal memory for DMA/internal allocations
+I (211) main_task: Calling app_main()
+I (221) Board: UUID=<redacted-uuid> SKU=bb8
+I (221) button: IoT Button Version: 4.2.3
+I (221) uart: ESP_INTR_FLAG_IRAM flag not set while CONFIG_UART_ISR_IN_IRAM is enabled, flag updated
+I (231) Bb8Board: camera uart ready: tx=17 rx=18 @115200
+W (241) Bb8Board: i2c probe(14,8) no ack at 0x33
+W (241) Bb8Board: i2c probe(14,8) no ack at 0x33
+W (251) Bb8Board: camera i2c not ready (no ack)
+I (251) MCP: Add tool: self.selftest.motor
+I (251) MCP: Add tool: self.motor.drive
+I (261) MCP: Add tool: self.motor.stop
+I (261) MCP: Add tool: self.head.turn
+I (261) MCP: Add tool: self.head.center
+I (271) MCP: Add tool: self.eye.set
+I (271) MCP: Add tool: self.status
+I (271) MCP: Add tool: self.camera.send
+I (281) MCP: Add tool: self.camera.latest
+I (281) MCP: Add tool: self.behavior.set
+I (291) MCP: Add tool: self.camera.i2c
+I (291) MCP: Add tool: self.camera.i2c_mode
+I (291) MCP: Add tool: self.camera.i2c_scan
+I (301) MCP: Add tool: self.motor.brake_now
+I (301) MCP: Add tool: self.nav.stop
+I (301) MCP: Add tool: self.motor.resume
+I (311) Bb8Board: switch raw: L=1 R=1 C=1 HEAD=1 IMPACT=1
+I (311) Bb8Board: SW00 L=0 R=0 C=0 HEAD=0 IMPACT=0
+I (321) Bb8Board: follow mode: off (default; enable only via self.behavior.set)
+I (321) Bb8Board: watchdog: on (drive cmd max 5000ms, continuous max 10000ms, head margin 500ms)
+I (331) Bb8Board: safety R8: persistent P(estop/hw fault) + recoverable R(collision/visual/brake_now); P unlock = physical BOOT long-press only; R resume = explicit resume or BOOT
+I (351) Bb8Board: impact input: voice reaction on press-down (server TTS), no collision brake; long-press undefined
+I (361) StateMachine: State: unknown -> starting
+W (361) Display: Role:system
+W (371) Display:      bb8/2.6.0
+I (371) NoAudioCodec: Simplex channels created
+I (371) AudioCodec: Audio codec started
+I (381) Application: After board/audio init
+I (381) SystemInfo: free sram: 219431 minimal sram: 117904
+I (391) Assets: The storage free size is 22528 KB
+I (391) Assets: The assets map size is 576 KB (partition 8192 KB)
+I (431) Assets: The checksum calculation time is 34 ms
+I (431) MODEL_LOADER: Successfully load srmodels
+I (431) Assets: Skipping UI assets: LVGL display is unavailable
+W (431) Display: Role:system
+W (441) Display:      
+W (441) Display: SetEmotion: robot_2
+W (441) Display: SetEmotion: neutral
+I (441) MCP: Add tool: self.get_device_status
+I (451) MCP: Add tool: self.audio_speaker.set_volume
+I (451) MCP: Add tool: self.get_system_info [user]
+I (461) MCP: Add tool: self.reboot [user]
+I (461) MCP: Add tool: self.upgrade_firmware [user]
+I (471) MCP: Add tool: self.assets.set_download_url [user]
+I (471) MCP: 22 tools registered: 18 visible to the model, 4 user-only
+I (481) WifiManager: Initializing...
+I (481) pp: pp rom version: e7ae62f
+I (481) net80211: net80211 rom version: e7ae62f
+I (501) wifi:wifi driver task: 3fcdbde0, prio:23, stack:6656, core=0
+I (501) wifi:wifi firmware version: 5bb751d
+I (501) wifi:wifi certification version: v7.0
+I (501) wifi:config NVS flash: disabled
+I (511) wifi:config nano formatting: disabled
+I (511) wifi:Init data frame dynamic rx buffer num: 6
+I (511) wifi:Init dynamic rx mgmt buffer num: 5
+I (521) wifi:Init management short buffer num: 32
+I (521) wifi:Init dynamic tx buffer num: 32
+I (531) wifi:Init static tx FG buffer num: 2
+I (531) wifi:Init static rx buffer size: 1600
+I (541) wifi:Init static rx buffer num: 3
+I (541) wifi:Init dynamic rx buffer num: 6
+I (541) wifi_init: rx ba win: 3
+I (551) wifi_init: accept mbox: 6
+I (551) wifi_init: tcpip mbox: 16
+I (551) wifi_init: udp mbox: 6
+I (551) wifi_init: tcp mbox: 6
+I (561) wifi_init: tcp tx win: 5760
+I (561) wifi_init: tcp rx win: 5760
+I (561) wifi_init: tcp mss: 1440
+I (571) WifiManager: Initialized
+I (571) WifiBoard: Starting WiFi connection attempt
+I (571) WifiManager: Starting station
+I (581) WifiStation: Station DHCP hostname: Xiaozhi-FCEC
+I (581) phy_init: phy_version 712,87e8c20e,Apr 13 2026,18:51:10
+I (621) wifi:mode : sta (<redacted-mac>)
+I (621) wifi:enable tsf
+I (631) WifiStation: Scanning saved channel 13
+I (631) WifiBoard: WiFi scanning
+W (631) Display: ShowNotification: 扫描 Wi-Fi...
+I (991) WifiStation: Found AP: <redacted-wifi-ssid>, BSSID: <redacted-mac>, RSSI: -24, Channel: 13, Authmode: 3
+I (991) WifiStation: Found AP: <redacted-wifi-ssid>, BSSID: <redacted-mac>, RSSI: -63, Channel: 13, Authmode: 3
+I (1001) WifiBoard: WiFi connecting to <redacted-wifi-ssid>
+W (1001) Display: ShowNotification: 连接 <redacted-wifi-ssid>...
+W (1011) wifi:Password length matches WPA2 standards, authmode threshold changes from OPEN to WPA2
+I (1171) wifi:new:<13,0>, old:<1,0>, ap:<255,255>, sta:<13,0>, prof:1, snd_ch_cfg:0x0
+I (1171) wifi:state: init -> auth (0xb0)
+I (1171) wifi:state: auth -> assoc (0x0)
+I (1181) wifi:state: assoc -> run (0x10)
+I (1221) wifi:connected with <redacted-wifi-ssid>, aid = 2, channel 13, BW20, bssid = <redacted-mac>
+I (1221) wifi:security: WPA2-PSK, phy: bgn, rssi: -23, cipher(pairwise:CCMP, group:CCMP), pmf:0
+I (1221) wifi:pm start, type: 1
+
+I (1231) wifi:dp: 1, bi: 204800, li: 5, scale listen interval from 1024000 us to 1024000 us
+I (1231) wifi:set rx beacon pti, rx_bcn_pti: 0, bcn_timeout: 25000, mt_pti: 0, mt_time: 10000
+I (1321) wifi:dp: 4, bi: 204800, li: 4, scale listen interval from 1024000 us to 819200 us
+I (1321) wifi:AP's beacon interval = 204800 us, DTIM period = 4
+I (2951) esp_netif_handlers: sta ip: 192.168.1.5, mask: 255.255.255.0, gw: 192.168.1.1
+I (2951) WifiStation: Got IP: 192.168.1.5
+I (2951) WifiBoard: Connected to WiFi: <redacted-wifi-ssid>
+W (2951) Display: ShowNotification: 已连接 <redacted-wifi-ssid>
+I (2961) Application: Network connected
+I (2961) StateMachine: State: starting -> activating
+W (2961) gpio: conflict found for GPIO[2]
+W (2961) Display: SetStatus: 检查新版本...
+I (2971) Ota: Current version: 2.6.0
+I (2981) EspTcp: Resolved 192.168.1.7 -> 192.168.1.7
+I (3001) wifi:[ADDBA]RX DELBA, reason:37, delete tid:0, initiator:0(recipient)
+I (4241) HttpClient: Established new connection to 192.168.1.7:8003 protocol=http cost=1260
+I (4451) HttpClient: HTTP connection closed
+I (4461) Ota: No mqtt section found !
+I (4461) Ota: Current is the latest version
+I (4461) Ota: Running partition: ota_0
+W (4461) Display: SetStatus: 登录服务器...
+I (4461) Application: Activation done
+I (4471) SystemInfo: free sram: 175563 minimal sram: 65604
+I (4471) StateMachine: State: activating -> idle
+W (4481) Display: ShowNotification: 版本 2.6.0
+W (4481) Display: Role:system
+W (4481) Display:      
+I (4481) WifiStation: Setting WiFi power save level: LOW_POWER (MAX_MODEM)
+I (4491) wifi:Set ps type: 2, coexist: 0
+
+W (4501) Display: SetStatus: 待命
+W (4501) Display: SetEmotion: neutral
+I (4501) AudioService: Enabling wake word detection
+I (4511) AfeAudioEngine: Model 0: wn9_nihaoxiaozhi_tts
+I (4511) WakeWordCache: Allocated 64000 bytes in PSRAM
+I (4521) AFE_CONFIG: Set WakeNet Model: wn9_nihaoxiaozhi_tts
+I (4521) AfeAudioEngine: Before AFE create: free=184143 min=65604 largest=98304
+MC Quantized wakenet9: wakenet9l_tts1h8_你好小智_3_0.631_0.635, tigger:v4, mode:0, p:0, (May 25 2026 15:51:00)
+I (4581) AFE: AFE Version: (1MIC_V251128)
+I (4581) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (4591) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> |WakeNet(wn9_nihaoxiaozhi_tts,)| -> [output]
+I (4591) AFE: AFE Version: (1MIC_V251128)
+I (4601) AFE: Input PCM Config: total 1 channels(1 microphone, 0 playback), sample rate:16000
+I (4611) AFE: AFE Pipeline: [input] -> |VAD(WebRTC)| -> [output]
+I (4611) AfeAudioEngine: Initialized FD AFE, detector: WakeNet, NS: off, feed: 512, fetch: 512
+I (4621) AfeAudioEngine: After AFE create: free=162947 min=53516 largest=98304
+I (4631) AudioService: Wake word detection enabled (event bit set)
+I (4631) Application: Idle state: voice processing off, wake word detection enabled
+I (4641) AudioCodec: Set output enable to true
+I (4651) Application: Startup wake word hint: 说「你好小智」就能唤醒我。
+I (4651) AudioService: Resampling audio from 16000 to 24000
+W (4651) Display: Role:assistant
+W (4661) Display:      说「你好小智」就能唤醒我。
+I (4651) AudioCodec: Set input enable to true
+I (14441) SystemInfo: free sram: 161411 minimal sram: 53516
+I (21651) AudioCodec: Set output enable to false
+I (24441) SystemInfo: free sram: 161411 minimal sram: 53516
+I (34441) SystemInfo: free sram: 161411 minimal sram: 53516
+I (44441) SystemInfo: free sram: 161411 minimal sram: 53516
