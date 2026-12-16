@@ -3,6 +3,8 @@
 > 日期：2026-12-16　性质：**只读审查 + 方案修订**（本轮未修改任何程序代码、配置、固件、生产 Bridge；未启动 P1/P2；未连接摄像头；未执行真机测试；未 commit/push/merge/PR；未删除/覆盖原始报告与历史证据）。
 > 基线：`G:\BB8\vision_p2` 本地分支 `master` HEAD `7b6326c5148dcfb14f8d3c8310533060f8509907`（对应远端 `p2-latest-frame` 分支内容），工作树 clean；`REVIEW5_IMPLEMENTATION_PLAN_2026-12-16.md` 48,356B（SHA-256 `0283f68fc7c58941dd9792cebcb2efd5b66e33967ed935a2ab4f5bb771053b0c`）。
 > 本轮结论均标注来源；未在本轮实际运行验证的项目一律标记 **待测试 / 未确认**，不写成已验证。
+>
+> **Review5.2 修订（2026-12-16）**：本报告 §3.2/§3.3/§4/§5/§7 的事件生命周期部分已被 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 修订；冲突处以 Review5.2 为准（启动顺序改为锁后创建/置位事件、同名事件接管、Reset 清理权与顺序、进程存活校验解决 Bridge 持句柄崩溃竞态、四状态矩阵异常行、测试矩阵更新）。修订摘要见文末 §11。
 
 ---
 
@@ -356,3 +358,17 @@ header = {
 **结论**：本报告只完成架构缺口审查与方案修订，**未执行任何代码修改或测试**；上述未确认/待测试/决策项未关闭前，不宣布实施门禁通过；等待 ChatGPT 独立审查与用户批准。
 
 （本轮仅新增本报告、修订 `REVIEW5_IMPLEMENTATION_PLAN_2026-12-16.md` 与 `MANIFEST.sha256`；未改任何代码/配置/固件/生产 Bridge，未启动/连接/部署/提交。）
+
+---
+
+## 11. Review5.2 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md`。对 §3.2/§3.3 的修订/取代：
+
+1. **启动顺序（取代 §3.2 的"main 最前 SetEvent"）**：P1 必须先 `Observer.setup()` 成功取得原有单实例锁（`observer.lock` + `Local\BB8VisionObserverP1` 互斥体，`observer.py:101-105`、`instance.py:69-94`），**之后**才 `CreateEventW` 并 `SetEvent`，再写 status(starting) → 连接摄像头（`observer.py:290-302`）。锁失败的第二实例在触碰事件前退出；事件在摄像头连接前置位，连接窗口内视觉入口看到 ACTIVE 不 `/capture`。启动前（未拿锁）残余窗口如实保留并列为待测试 W14。
+2. **同名事件**：`CreateEventW` 返回 `ERROR_ALREADY_EXISTS` 时，持锁 P1 **接管**现有对象并 `SetEvent`（`event_adopted=true`），不视为失败；`CreateEventW` 失败（NULL）→ 释放锁、启动失败、不连摄像头（fail closed）。禁止未取得互斥体的进程创建/修改/Reset 事件；Bridge 只以 `SYNCHRONIZE` 打开且不调用 Set/Reset。Windows 事件本身无"所有者"语义，该规则是应用层约束（需 W5/W6 实测）。
+3. **清理权/顺序**：仅 `event_owned=True` 的 P1 可 `ResetEvent`；`Observer.close()` 顺序改为 disconnect → 停发布线程 → `ResetEvent`+`CloseHandle` → status stopped → `InstanceLock.release()`。Reset 必须在释放互斥体之前，防止旧 P1 清掉新 P1 刚 Set 的信号（W7 压测）。
+4. **崩溃/重启竞态（修正 §3.2/§3.3 事件单独判活）**：Bridge 可能持有 `OpenEventW` 句柄使事件对象在 P1 崩溃后存活且保持 signaled，不能声称"事件随 P1 退出瞬间消失"。新增 `pid`+`proc_start_filetime`（`GetProcessTimes` 创建时间 FILETIME）写入 `status.json` 与共享帧头；`query_p1_active()` = 事件 signaled **且** 进程存活 **且** 创建时间匹配；帧校验增加 `publisher_dead`/`publisher_reused`（旧帧立即拒绝，不依赖 800ms 过期）；`UNKNOWN` fail-safe 按 ACTIVE；不缓存事件句柄；Bridge 仅 `SYNCHRONIZE`。
+5. **四状态矩阵更新**：增加异常行——P1 崩溃但句柄保活（事件 signaled 但进程存活校验失败 → INACTIVE：P2 开→失败不 `/capture`；P2 关→旧 `/capture` 且无流；旧帧拒绝）、P1 启动中（已拿锁/事件已置位/未连摄像头 → ACTIVE 有界等待失败不 `/capture`）、P1 启动前窗口（残余待测）。
+6. **测试矩阵更新**：新增 W3（句柄保活崩溃）、W5/W6（第二实例/权限）、W7（关闭顺序竞态）、W8（OpenProcess/GetProcessTimes）、W10（句柄泄漏）、W11（Boot ID）、W12（os.replace）、W13（强杀/休眠/墙钟）、W14（启动前窗口）；O2–O9 崩溃/同名/清理顺序/权限离线 mock；R13–R15 真机。所有 Windows 运行时行为仍为 **[必须实测]**，本轮未执行测试。
+7. **语义分类**：Review5.2 §7 明确区分 Windows 文档语义（本机未复测）、设计推导、必须实测；实施前不得把文档语义或离线 mock 写成已验证。

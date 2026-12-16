@@ -4,6 +4,8 @@
 > 所有行号来自本机当前文件；硬件数字来自 2026-12-16 历史实测文档，不是本轮实测。
 >
 > **Review5.1 修订（2026-12-16）**：本文档部分内容已被 `REVIEW5_1_ARCHITECTURE_GAPS_2026-12-16.md` 修订；冲突处以 Review5.1 为准。修订涉及：跨重启 Boot ID、统一视觉入口与 P1 活跃事件、开关拆分、四状态矩阵、协议待测试标注、人脸同帧约束、测试矩阵分类；修订摘要见文末 §10。
+>
+> **Review5.2 修订（2026-12-16）**：事件生命周期部分已被 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.2 为准（锁后创建/置位事件、同名事件接管、Reset 清理权与顺序、进程存活校验解决 Bridge 持句柄崩溃竞态、四状态矩阵异常行、测试矩阵）；修订摘要见文末 §11。
 
 ---
 
@@ -478,3 +480,16 @@ bridge.py:3077 vision_watch / :4582 remember_face / :4597 recognize_face 的 cap
 7. **测试矩阵（修订 §7）**：按静态审查 / 离线测试 / Windows 真实 API 测试 / 真机测试四类重列（详见 Review5.1 §7）；跨重启 Boot ID 拒绝的真实重启验证、命名事件语义、`os.replace` 并发共享冲突均列为 Windows 真实 API/系统级待测；离线测试不替代真机结论；电源稳定性门禁通过前禁止真机测试。
 8. **新增/修订决策项（修订 §8、§9）**：`share.enabled=false` 时 P1 活跃事件是否允许存在（推荐允许，作为源仲裁基座）、`BB8_P2_LATEST_FRAME` 新语义、P1 活跃且 share=false 时视觉入口失败、同开机内 P1 重启旧实例帧是否接受、优雅退出是否删除 `latest_frame.bin`、是否允许改生产 `bridge.py`/解冻 P1/改 `start_bridge.ps1` 与 guard——均待用户批准。
 9. **本轮状态**：Review5.1 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
+
+---
+
+## 11. Review5.2 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md`。对 §10/Review5.1 的事件生命周期修订：
+
+1. **启动顺序**：P1 先成功取得原有单实例锁（`observer.lock` + `Local\BB8VisionObserverP1` 互斥体，`observer.py:101-105`、`instance.py:69-94`），**再** `CreateEventW` + `SetEvent`，写 status(starting/pid/proc_start_filetime) 后，才连接摄像头（`observer.py:290-302`）。锁失败的第二实例在触碰事件前退出；事件在摄像头连接前置位。
+2. **同名事件**：`CreateEventW` 返回 `ERROR_ALREADY_EXISTS` 时由持锁 P1 接管现有对象并 `SetEvent`（`event_adopted=true`）；`CreateEventW` 失败 → 释放锁、启动失败、不连摄像头。禁止未持锁进程 Create/Open/Set/Reset；Bridge 仅以 `SYNCHRONIZE` 打开且不调用 Set/Reset。
+3. **清理权/顺序**：仅 `event_owned=True` 的 P1 可 `ResetEvent`；`Observer.close()` 顺序 = disconnect → 停发布线程 → `ResetEvent`+`CloseHandle` → status stopped → `InstanceLock.release()`；Reset 必须在释放互斥体之前。
+4. **崩溃/重启竞态**：Bridge 可能持 `OpenEventW` 句柄使事件对象在 P1 崩溃后仍存活且 signaled，不能声称事件随进程退出消失。`status.json` 与共享帧头新增 `pid` + `proc_start_filetime`；活跃判定 = 事件 signaled + 进程存活 + 创建时间匹配；帧校验增加 `publisher_dead`/`publisher_reused`，旧帧立即拒绝；`UNKNOWN` fail-safe 按 ACTIVE；不缓存事件句柄。
+5. **四状态矩阵/生命周期图/异常路径/测试矩阵**：增加 P1 崩溃但句柄保活、P1 启动中、P1 启动前窗口等异常行；新增 W3/W5/W6/W7/W8/W10/W11/W12/W13/W14、O2–O9、R13–R15；明确区分 Windows 文档语义 / 设计推导 / 必须实测（Review5.2 §7）。
+6. **本轮状态**：Review5.2 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
