@@ -2,6 +2,8 @@
 
 > 日期：2026-12-16　性质：**只读核查 + 实施方案报告**（本轮未改任何代码/配置/固件/生产 Bridge，未启动 P1/P2，未连接摄像头，未部署/刷机/重启服务，未 commit/push/merge/PR）。
 > 所有行号来自本机当前文件；硬件数字来自 2026-12-16 历史实测文档，不是本轮实测。
+>
+> **Review5.1 修订（2026-12-16）**：本文档部分内容已被 `REVIEW5_1_ARCHITECTURE_GAPS_2026-12-16.md` 修订；冲突处以 Review5.1 为准。修订涉及：跨重启 Boot ID、统一视觉入口与 P1 活跃事件、开关拆分、四状态矩阵、协议待测试标注、人脸同帧约束、测试矩阵分类；修订摘要见文末 §10。
 
 ---
 
@@ -456,3 +458,23 @@ P2 p2_frame_source.py:207-238 FrameStore / :341-462 FrameSource / :426-431 max_a
 bridge.py:2750-2781 _cam_ip_by_mac / :2895 调用 / :2926 vision_look / :2934-2956 P2 分支 / :2959 capture_image
 bridge.py:3077 vision_watch / :4582 remember_face / :4597 recognize_face 的 capture_image 调用
 ```
+
+---
+
+## 10. Review5.1 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_1_ARCHITECTURE_GAPS_2026-12-16.md`。对本文档的修订/取代：
+
+1. **帧有效性（修订 §4.5、§4.3）**：`GetTickCount64` 不能单独识别系统重启（反例：旧周期 uptime=1000ms 写帧、重启后新 uptime=1500ms 会被误判 500ms 新鲜）。共享帧头新增 `boot_id`（`NtQuerySystemInformation(SystemBootEnvironmentInformation=90)` 的 `BootIdentifier` GUID），P1/P2 同源读取并精确比对；不匹配/缺失/查询失败 → 无条件拒绝（fail closed），不退化到仅 tick。Boot ID API/跨重启行为列为**待测试**。
+2. **统一视觉入口（修订 §4.4、§4.8、§4.9）**：新增只读、无所有权语义的 Windows 手动复位命名事件 `Local\BB8VisionCollectorActive` 作为 P1 活跃信号（`OpenEventW+WaitForSingleObject(0)+CloseHandle`，不探测互斥体、不取得锁）。**P1 活跃时**：`vision_look`、`vision_watch`、`remember_face`、`recognize_face` 全部必须读 P1 共享帧，`BB8_P2_LATEST_FRAME` 不再决定帧源；无有效帧有界等待 300ms 后失败，**不 `/capture`**。**P1 不活跃时**：`BB8_P2_LATEST_FRAME=0` 保留原 `/capture` 兼容行为；`=1` 为失败行为、不 `/capture`、不建流。
+3. **开关拆分（修订 §4.1、§5.1）**：P1 配置新增两个独立默认关闭开关——`share.enabled`（共享帧发布，默认 `false`）与 `camera.dynamic_ip`（P1 动态 IP 发现，默认 `false`，开启时用共享 `cam_discovery.cam_ip_by_mac()`，失败走重连、不落回写死 IP）；两者互不隐含。`BB8_P2_LATEST_FRAME` 重定义为"P1 不活跃时的回退策略开关"（默认 `"0"`）。
+4. **四状态矩阵（新增）**：
+   - P1 关 / P2 关：无观察器；视觉入口原 `/capture`；无 `:81/stream`；无共享帧。
+   - P1 开 / P2 关：P1 独占唯一 `:81/stream`；P1 活跃 → 全部视觉入口读共享帧（不受 P2 开关影响）；`share.enabled=false` 或无有效帧 → 有界等待后失败；不 `/capture`。
+   - P1 关 / P2 开：P1 未运行 → 有界等待后失败；**不 `/capture`、不建流、不建第二采集器**（无任何摄像头连接）。
+   - P1 开 / P2 开：同 P1 开/P2 关，全部读共享帧；帧无效/过期/Boot ID 不符 → 失败；不 `/capture`。
+5. **协议复核（修订 §4.3）**：`os.replace` 与 Windows 读者共享冲突（Python `open` 不带 `FILE_SHARE_DELETE` 可能 `PermissionError`）、发布线程异常隔离、P1 退出清理、命名事件语义、`os.replace` 原子性均标注**待测试**，不得写成已验证；P1 崩溃由活跃事件消失立即拒绝（不依赖等 800ms）。
+6. **人脸一致性（修订 §4.8）**：`remember_face` 只取帧一次，同一 JPEG 既保存又送 VL 校验（禁止调用会再次取帧的 `vision_look()`）；`recognize_face` 只取帧一次，同一 JPEG 作为当前图送模型；两入口都走统一 `_acquire_vision_frame()`。
+7. **测试矩阵（修订 §7）**：按静态审查 / 离线测试 / Windows 真实 API 测试 / 真机测试四类重列（详见 Review5.1 §7）；跨重启 Boot ID 拒绝的真实重启验证、命名事件语义、`os.replace` 并发共享冲突均列为 Windows 真实 API/系统级待测；离线测试不替代真机结论；电源稳定性门禁通过前禁止真机测试。
+8. **新增/修订决策项（修订 §8、§9）**：`share.enabled=false` 时 P1 活跃事件是否允许存在（推荐允许，作为源仲裁基座）、`BB8_P2_LATEST_FRAME` 新语义、P1 活跃且 share=false 时视觉入口失败、同开机内 P1 重启旧实例帧是否接受、优雅退出是否删除 `latest_frame.bin`、是否允许改生产 `bridge.py`/解冻 P1/改 `start_bridge.ps1` 与 guard——均待用户批准。
+9. **本轮状态**：Review5.1 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
