@@ -5,6 +5,8 @@
 > 本文档修订 Review5.1 §3.2 的 `Local\BB8VisionCollectorActive` 方案。所有结论按三类标注：**[文档语义]**（Windows 公开文档描述、本机未复测）、**[设计推导]**（由代码/API 语义推导的设计决定）、**[必须实测]**（未运行验证，不得写成已验证）。
 >
 > **Review5.3 修订（2026-12-16）**：本报告 §2/§3/§4/§5/§6 已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、WaitForSingleObject 进程存活判定、启动顺序改为先写 status 新身份再 SetEvent、摄像头闸门互斥体解决启动前窗口、四状态矩阵/异常路径/测试矩阵更新）。修订摘要见文末 §11。
+>
+> **Review5.4 修订（2026-12-16）**：本报告 §2/§3/§4/§5/§6 进一步被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 修订；冲突处以 Review5.4 为准（OpenProcess 87 不再作为"不存在"依据、W8 前 NULL 全按 UNKNOWN；Local\ Session 隔离与核对/Global 备选；互斥体线程所有权；WAIT_ABANDONED fail closed；共享帧单快照；失败清理先释放单实例锁再释放闸门）。修订摘要见文末 §12。
 
 ---
 
@@ -341,3 +343,17 @@ P1 崩溃后重启：
 4. **启动顺序（取代 §2.1 的 SetEvent→status）**：`摄像头闸门 → InstanceLock → 写 status.json（state=starting, pid, proc_start_filetime, boot_id）→ CreateEventW(initial signaled)/接管+SetEvent → 连接摄像头 → 释放闸门`；旧 status 残留不会在新 P1 SetEvent 后被读成旧身份。失败清理顺序见 Review5.3 §5.3（status 写失败/事件创建失败/SetEvent 失败均不连摄像头、不误 Reset）。
 5. **启动前窗口（取代仅 W14 测量）**：新增独立命名互斥体 `Local\BB8CameraGate` 作为摄像头闸门：P1 进程最早阶段拿闸门直到首次连接摄像头完成；Bridge 所有 `/capture` 路径先拿闸门（200ms 超时）再复核活跃，活跃则跳过、非活跃才持闸抓图。两侧串行化，启动前窗口内也不会与 `/capture` 重叠；代价/风险/备选见 Review5.3 §6。
 6. **矩阵/图/异常/测试**：四状态矩阵增加启动中/权限拒绝/闸门 abandoned/旧 status 残留等行；异常路径 E1–E22；测试矩阵 W1–W15、O1–O13、R16–R18；语义分类补充错误码/进程句柄/闸门文档语义与必须实测项（均未执行）。
+
+---
+
+## 12. Review5.4 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md`。对 §2/§3/§6 的进一步修订/取代：
+
+1. **OpenProcess 87**：删除"87=进程不存在"依据；W8 实测前所有 OpenProcess NULL（含 87）→ UNKNOWN：活跃 ACTIVE fail-safe、帧 `publisher_unverified` 拒绝；W8 实测有效/已退出/不存在/无效 PID/受保护/受限 token 后才允许白名单。
+2. **Local\ Session 隔离**：单实例互斥体、活跃事件、摄像头闸门均为 Session 级；P1 与生产 Bridge 必须同 Session；P1 status/帧头记录 `session_id`，Bridge 核对；不一致 fail closed；跨 Session 需 `Global\`+SDDL ACL（另批）。
+3. **互斥体线程所有权**：P1 主线程、Bridge 请求线程各自同线程 acquire/release；禁止线程池/异步转交；闸门句柄权限 `MUTEX_MODIFY_STATE|SYNCHRONIZE`。
+4. **WAIT_ABANDONED**：不再视为可继续；P1 启动失败不连流；Bridge 本次失败 + `gate_degraded` 持续拒绝；同线程释放；线程终止≠进程退出。
+5. **共享帧单快照**：一次 open+完整 read 同一 bytes 解析；禁止二次打开；status.json 同。
+6. **失败清理顺序**：状态/事件 → InstanceLock.release → gate release（同线程）；正常成功/关闭顺序不变。
+7. 矩阵/异常 E23–E34/测试 W8、W16–W22/语义分类更新；全部 Windows 行为仍 **[必须实测]**，本轮未执行。

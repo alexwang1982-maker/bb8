@@ -3,6 +3,8 @@
 > 日期：2026-12-16　性质：**只读审查 + 文档修订**（未修改任何程序代码、配置、固件、生产 Bridge；未启动 P1/P2；未连接摄像头；未做真机测试；未 commit/push/merge/PR；未删除/覆盖原始报告与历史证据）。
 > 基线：`G:\BB8\vision_p2` 本地 `master` HEAD `dedbce633896e4f4e856540ebde40e95e5068c36`（对应 `p2-latest-frame`），工作树 clean；`REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 34,707B（SHA-256 `283ff27c…`）。
 > 本文档修订 Review5.2 §2/§3/§4/§5/§6。语义一律三类标注：**[文档语义]**（Windows 公开文档描述，本机未复测）、**[设计推导]**、**[必须实测]**（未运行验证，不得写成已验证）。
+>
+> **Review5.4 修订（2026-12-16）**：本报告 §3/§4/§5/§6/§7 已被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 修订；冲突处以 Review5.4 为准（删除 OpenProcess 87=不存在的依据、W8 前 NULL 全按 UNKNOWN；Local\ Session 隔离与 session_id 核对/Global 备选；互斥体线程所有权；WAIT_ABANDONED fail closed；共享帧单快照读取；失败清理先释放单实例锁再释放闸门）。修订摘要见文末 §14。
 
 ---
 
@@ -393,3 +395,17 @@ Bridge /capture 路径：
 - 未确认/待实测：所有 Windows API 错误码与运行时行为（W1–W15）、闸门并发压力、启动窗口、权限拒绝场景、真实重启 Boot ID、真机电源门禁。
 - 待用户/审查方决策：闸门互斥体方案及超时参数、`/capture` 全部调用点统一改造、事件 WAIT_TIMEOUT 分支、E15 发送前复核、是否允许修改生产 `bridge.py`/解冻 P1。
 - **结论**：本报告完成 Review5.3 四项缺口与启动窗口确定性方案的文档修订；本轮未改任何代码/配置/固件/生产 Bridge，未启动/连接/部署/提交，未执行任何测试。**不自行宣布实施门禁通过**，等待 ChatGPT 独立审查与用户批准。
+
+---
+
+## 14. Review5.4 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md`。对 §3/§4/§5/§6/§7 的修订/取代：
+
+1. **OpenProcess 错误码 87（取代 §3.1）**：删除"微软文档确认不存在进程返回 87"的表述；文档 87 场景包含 PID 0 等，不保证所有已退出/不存在 PID 返回 87。**W8 实测前，OpenProcess 返回 NULL 的所有错误码（含 87/5/其他）一律 UNKNOWN**：活跃判定 UNKNOWN→ACTIVE fail-safe（不 `/capture`）；帧校验 UNKNOWN→拒绝 `publisher_unverified`（fail closed）。W8 在目标 Windows 实测有效/已退出/不存在/无效 PID/受保护/受限 token 后才允许按实测白名单区分 DEAD。
+2. **Local\ 会话隔离（新增 §3.2/§3.3）**：`Local\BB8VisionObserverP1`、`Local\BB8VisionCollectorActive`、`Local\BB8CameraGate` 都在当前 Session 命名空间；**P1 与生产 Bridge 必须同 Session**。P1 在 `status.json`/共享帧头记录 `session_id`（`ProcessIdToSessionId`）；Bridge 启动与每次读取核对自身 `session_id`，不一致/无法确认 → fail closed（不 `/capture`、帧 `session_mismatch`、活跃 UNKNOWN→ACTIVE）；无法保证同 Session 必须改用 `Global\` 并设计 SDDL ACL（需权限与实测，另批）。
+3. **互斥体线程所有权（新增 §4）**：Windows Mutex 为线程所有权；P1 主线程完成闸门 acquire/connect/release；Bridge 每个请求线程在同线程完成 acquire/`/capture`/release；禁止线程池/异步转交释放；Bridge 打开闸门权限必须 `MUTEX_MODIFY_STATE|SYNCHRONIZE`（仅 `SYNCHRONIZE` 无法 ReleaseMutex）；`ReleaseMutex` 返回值必须检查。
+4. **WAIT_ABANDONED（取代 §6 的"视为获得并继续"）**：abandoned 仅表示持有**线程**终止，不保证进程退出、资源可能不一致。P1 启动遇 `WAIT_ABANDONED` → 启动失败退出、不连摄像头；Bridge `/capture` 遇 `WAIT_ABANDONED` → 本次失败不抓图 + `gate_degraded=True` 后续 `/capture` 全部失败直到 Bridge 重启/人工恢复；两侧同线程 `ReleaseMutex`+`CloseHandle` 后返回失败；记录错误。
+5. **共享帧单快照（新增 §6）**：一次 `open(path,"rb")` 读取完整内容（上限）后关闭，从同一份 bytes 解析 header/JPEG/长度/sha256；禁止先读 header 再重开读 JPEG；`status.json` 同样单次读取。
+6. **失败清理顺序反向（取代 §5.3 部分路径）**：P1 启动失败清理 = 状态/事件清理 → 释放 InstanceLock（单实例锁）→ 释放摄像头闸门；避免第二 P1 先拿闸门却因旧锁失败。正常成功/关闭顺序不变。
+7. 矩阵/异常路径（E23–E34）/测试矩阵（W8、W16–W22）/语义分类同步更新；所有 Windows 运行时行为仍 **[必须实测]**，本轮未执行。

@@ -7,6 +7,8 @@
 > **Review5.2 修订（2026-12-16）**：本报告 §3.2/§3.3/§4/§5/§7 的事件生命周期部分已被 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 修订；冲突处以 Review5.2 为准（启动顺序改为锁后创建/置位事件、同名事件接管、Reset 清理权与顺序、进程存活校验解决 Bridge 持句柄崩溃竞态、四状态矩阵异常行、测试矩阵更新）。修订摘要见文末 §11。
 >
 > **Review5.3 修订（2026-12-16）**：§3.2/§3.3 的 `query_p1_active()`/帧存活判定/启动顺序已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、SYNCHRONIZE+WaitForSingleObject 存活判定、先写 status 新身份再 SetEvent、摄像头闸门互斥体解决启动前窗口）。修订摘要见文末 §12。
+>
+> **Review5.4 修订（2026-12-16）**：已被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 进一步修订；冲突处以 Review5.4 为准（OpenProcess 87 依据删除/W8 前 NULL→UNKNOWN、Local\ Session 隔离与核对/Global 备选、互斥体线程所有权、WAIT_ABANDONED fail closed、共享帧单快照、失败清理顺序）。修订摘要见文末 §13。
 
 ---
 
@@ -387,3 +389,17 @@ header = {
 4. **启动顺序**：闸门 → InstanceLock → 写 status 新身份(starting/pid/proc_start_filetime) → CreateEventW(initial signaled)/SetEvent → 连接摄像头 → 释放闸门；失败清理表见 Review5.3 §5.3；旧 status 残留不再造成新事件+旧身份窗口。
 5. **启动前窗口确定性方案**：新增摄像头闸门互斥体 `Local\BB8CameraGate`；P1 启动最早拿闸门直到首次连接摄像头完成；Bridge 所有 `/capture` 先拿闸门（200ms 超时）再复核活跃，活跃跳过、非活跃才持闸抓图；两侧串行化，消除启动前 `/capture` 与流重叠；代价/备选见 Review5.3 §6。
 6. **矩阵/异常/测试**：四状态矩阵增加启动中/权限拒绝/闸门 abandoned/旧 status 残留；异常路径 E1–E22；W1–W15、O1–O13、R16–R18；所有 Windows 运行时行为仍 **[必须实测]**，本轮未执行。
+
+---
+
+## 13. Review5.4 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md`。对 §3.2/§3.3 的进一步修订：
+
+1. **OpenProcess 87**：删除"87=进程不存在"依据；W8 前所有 NULL→UNKNOWN：活跃 ACTIVE fail-safe、帧 `publisher_unverified` 拒绝；W8 目标 Windows 实测有效/已退出/不存在/PID 0/4/受保护/受限 token 后才允许白名单。
+2. **Local\ Session 隔离**：单实例互斥体、活跃事件、摄像头闸门受 Session 隔离；P1 与 Bridge 必须同 Session；P1 status/帧头记录 `session_id`，Bridge 核对；不一致 fail closed；跨 Session 需 `Global\`+SDDL ACL（另批）。
+3. **互斥体线程所有权**：P1 主线程、Bridge 请求线程同线程 acquire/connect/capture/release；禁止异步/线程池转交；权限 `MUTEX_MODIFY_STATE|SYNCHRONIZE`。
+4. **WAIT_ABANDONED**：不视为可继续；P1 启动失败不连流；Bridge 本次失败 + `gate_degraded` 持续拒绝；同线程释放；线程终止≠进程退出。
+5. **共享帧单快照**：一次 open+完整 read 同一 bytes 解析 header/JPEG/sha256；禁止二次打开；status.json 同。
+6. **失败清理顺序**：状态/事件 → InstanceLock.release → gate release（同线程）；正常成功/关闭顺序不变。
+7. **矩阵/异常/测试**：E23–E34、W8/W16–W22、R 系列补充；全部 Windows 行为仍 **[必须实测]**，本轮未执行。

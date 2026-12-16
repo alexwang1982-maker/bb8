@@ -8,6 +8,8 @@
 > **Review5.2 修订（2026-12-16）**：事件生命周期部分已被 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.2 为准（锁后创建/置位事件、同名事件接管、Reset 清理权与顺序、进程存活校验解决 Bridge 持句柄崩溃竞态、四状态矩阵异常行、测试矩阵）；修订摘要见文末 §11。
 >
 > **Review5.3 修订（2026-12-16）**：进程存活判定/启动顺序/启动前窗口已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、SYNCHRONIZE+WaitForSingleObject 存活判定、先写 status 新身份再 SetEvent、摄像头闸门互斥体 `Local\BB8CameraGate` 解决启动前窗口）；修订摘要见文末 §12。
+>
+> **Review5.4 修订（2026-12-16）**：已被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 进一步修订；冲突处以 Review5.4 为准（OpenProcess 87 依据删除/W8 前 NULL→UNKNOWN、Local\ Session 隔离与核对/Global 备选、互斥体线程所有权、WAIT_ABANDONED fail closed、共享帧单快照、失败清理顺序）；修订摘要见文末 §13。
 
 ---
 
@@ -509,3 +511,18 @@ bridge.py:3077 vision_watch / :4582 remember_face / :4597 recognize_face 的 cap
 5. **启动前窗口确定性方案**：新增命名互斥体 `Local\BB8CameraGate`；P1 启动最早拿闸门直到首次连接摄像头完成；Bridge 所有 `/capture` 路径先拿闸门（200ms 超时）再复核活跃，活跃跳过、非活跃才持闸抓图；两侧串行化，启动前窗口内也不会与 `/capture` 重叠。代价/风险/备选见 Review5.3 §6（需批准新增互斥体与修改所有 `/capture` 调用点）。
 6. **矩阵/异常/测试**：四状态矩阵增加启动中/权限拒绝/闸门 abandoned/旧 status 残留；异常路径 E1–E22；测试矩阵 W1–W15、O1–O13、R16–R18；文档语义/设计推导/必须实测分类更新（均未执行测试）。
 7. **本轮状态**：Review5.3 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
+
+---
+
+## 13. Review5.4 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md`。对 §11/§12 的进一步修订：
+
+1. **OpenProcess 87**：删除"87=进程不存在"依据；W8 实测前所有 OpenProcess NULL（含 87/5/其他）→ UNKNOWN：活跃 ACTIVE fail-safe（不 `/capture`）；帧 `publisher_unverified` 拒绝；W8 目标 Windows 实测有效/已退出/不存在/PID 0/4/受保护/受限 token 后才允许白名单。
+2. **Local\ Session 隔离**：单实例互斥体、活跃事件、摄像头闸门都受 Session 命名空间限制；P1 与生产 Bridge 必须同 Session；P1 `status.json`/共享帧头记录 `session_id`（`ProcessIdToSessionId`），Bridge 启动与每次读取核对；不一致 fail closed；无法保证则需 `Global\`+SDDL ACL（需权限与实测，另批）。
+3. **互斥体线程所有权**：P1 主线程、Bridge 请求线程各自同线程 acquire/connect/capture/release；禁止线程池/异步转交；权限 `MUTEX_MODIFY_STATE|SYNCHRONIZE`；`ReleaseMutex` 失败必须记录/失败处理。
+4. **WAIT_ABANDONED**：不视为可继续；P1 启动失败不连流；Bridge 本次失败 + `gate_degraded=True` 后续 `/capture` 全部失败直到重启/人工恢复；两侧同线程释放；线程终止≠进程退出。
+5. **共享帧单快照**：一次 `open`+完整 `read` 同一 bytes 解析 header/JPEG/长度/sha256；禁止二次打开；`status.json` 同样。
+6. **失败清理顺序**：状态/事件清理 → `InstanceLock.release` → 摄像头闸门 `ReleaseMutex`（同线程）；正常成功/关闭顺序不变。
+7. **矩阵/异常/测试**：E23–E34、W8/W16–W22；全部 Windows 行为仍 **[必须实测]**，本轮未执行。
+8. **本轮状态**：Review5.4 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
