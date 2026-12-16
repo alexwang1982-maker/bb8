@@ -5,6 +5,8 @@
 > 本轮结论均标注来源；未在本轮实际运行验证的项目一律标记 **待测试 / 未确认**，不写成已验证。
 >
 > **Review5.2 修订（2026-12-16）**：本报告 §3.2/§3.3/§4/§5/§7 的事件生命周期部分已被 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 修订；冲突处以 Review5.2 为准（启动顺序改为锁后创建/置位事件、同名事件接管、Reset 清理权与顺序、进程存活校验解决 Bridge 持句柄崩溃竞态、四状态矩阵异常行、测试矩阵更新）。修订摘要见文末 §11。
+>
+> **Review5.3 修订（2026-12-16）**：§3.2/§3.3 的 `query_p1_active()`/帧存活判定/启动顺序已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、SYNCHRONIZE+WaitForSingleObject 存活判定、先写 status 新身份再 SetEvent、摄像头闸门互斥体解决启动前窗口）。修订摘要见文末 §12。
 
 ---
 
@@ -372,3 +374,16 @@ header = {
 5. **四状态矩阵更新**：增加异常行——P1 崩溃但句柄保活（事件 signaled 但进程存活校验失败 → INACTIVE：P2 开→失败不 `/capture`；P2 关→旧 `/capture` 且无流；旧帧拒绝）、P1 启动中（已拿锁/事件已置位/未连摄像头 → ACTIVE 有界等待失败不 `/capture`）、P1 启动前窗口（残余待测）。
 6. **测试矩阵更新**：新增 W3（句柄保活崩溃）、W5/W6（第二实例/权限）、W7（关闭顺序竞态）、W8（OpenProcess/GetProcessTimes）、W10（句柄泄漏）、W11（Boot ID）、W12（os.replace）、W13（强杀/休眠/墙钟）、W14（启动前窗口）；O2–O9 崩溃/同名/清理顺序/权限离线 mock；R13–R15 真机。所有 Windows 运行时行为仍为 **[必须实测]**，本轮未执行测试。
 7. **语义分类**：Review5.2 §7 明确区分 Windows 文档语义（本机未复测）、设计推导、必须实测；实施前不得把文档语义或离线 mock 写成已验证。
+
+---
+
+## 12. Review5.3 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md`。对 §3.2/§3.3 的修订/取代：
+
+1. **OpenEventW 失败**：不再一律 INACTIVE；`GetLastError()` 仅 `ERROR_FILE_NOT_FOUND(2)` → INACTIVE；`ERROR_ACCESS_DENIED(5)`/其他 → UNKNOWN 按 ACTIVE fail-safe，不 `/capture`，记录错误码。
+2. **OpenProcess 失败**：不再一律 publisher_dead；仅明确进程不存在（文档语义 87，需实测）→ INACTIVE/publisher_dead；权限拒绝(5)/其他 → UNKNOWN（活跃 ACTIVE；帧 `publisher_unverified` 拒绝），不 `/capture`。
+3. **进程存活**：`GetProcessTimes` 仅身份匹配；`OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE)` + `WaitForSingleObject(handle,0)`：TIMEOUT 存活、OBJECT_0 终止、FAILED UNKNOWN；读帧期间保持进程句柄并在读后复核，拒绝 `publisher_exited_during_read`。
+4. **启动顺序**：闸门 → InstanceLock → 写 status 新身份(starting/pid/proc_start_filetime) → CreateEventW(initial signaled)/SetEvent → 连接摄像头 → 释放闸门；失败清理表见 Review5.3 §5.3；旧 status 残留不再造成新事件+旧身份窗口。
+5. **启动前窗口确定性方案**：新增摄像头闸门互斥体 `Local\BB8CameraGate`；P1 启动最早拿闸门直到首次连接摄像头完成；Bridge 所有 `/capture` 先拿闸门（200ms 超时）再复核活跃，活跃跳过、非活跃才持闸抓图；两侧串行化，消除启动前 `/capture` 与流重叠；代价/备选见 Review5.3 §6。
+6. **矩阵/异常/测试**：四状态矩阵增加启动中/权限拒绝/闸门 abandoned/旧 status 残留；异常路径 E1–E22；W1–W15、O1–O13、R16–R18；所有 Windows 运行时行为仍 **[必须实测]**，本轮未执行。

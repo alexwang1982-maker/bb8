@@ -3,6 +3,8 @@
 > 日期：2026-12-16　性质：**只读审查 + 文档修订**（未改任何程序代码、配置、固件、生产 Bridge；未启动 P1/P2；未连接摄像头；未做真机测试；未 commit/push/merge/PR；未删除/覆盖原始报告与历史证据）。
 > 基线：`G:\BB8\vision_p2` 本地 `master` HEAD `c4e729ba8e851f72c8e3dad4e51b0aacf6e783b3`（对应 `p2-latest-frame`）；`REVIEW5_1_ARCHITECTURE_GAPS_2026-12-16.md` 41,024B（SHA-256 `8469267b…`）；`REVIEW5_IMPLEMENTATION_PLAN_2026-12-16.md` 52,712B（SHA-256 `4968a919…`）。
 > 本文档修订 Review5.1 §3.2 的 `Local\BB8VisionCollectorActive` 方案。所有结论按三类标注：**[文档语义]**（Windows 公开文档描述、本机未复测）、**[设计推导]**（由代码/API 语义推导的设计决定）、**[必须实测]**（未运行验证，不得写成已验证）。
+>
+> **Review5.3 修订（2026-12-16）**：本报告 §2/§3/§4/§5/§6 已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、WaitForSingleObject 进程存活判定、启动顺序改为先写 status 新身份再 SetEvent、摄像头闸门互斥体解决启动前窗口、四状态矩阵/异常路径/测试矩阵更新）。修订摘要见文末 §11。
 
 ---
 
@@ -326,3 +328,16 @@ P1 崩溃后重启：
 - 本报告完成 Review5.2 四项事件生命周期问题（启动顺序、同名事件、清理权、崩溃/重启竞态）的方案修订，并同步更新四状态矩阵、事件生命周期图、异常路径、测试矩阵与语义分类。
 - **本轮仅修订文档，未改任何代码/配置/固件/生产 Bridge，未启动/连接/部署/提交，未执行任何测试。**
 - 所有 Windows 运行时行为仍为 **[必须实测]**；是否进入实施阶段由 ChatGPT 独立审查与用户批准决定，本报告不自行宣布实施门禁通过。
+
+---
+
+## 11. Review5.3 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md`。对 §2/§3/§4/§5/§6 的修订/取代：
+
+1. **OpenEventW 失败分支（取代 §3.2 `if h == NULL: return INACTIVE`）**：`SetLastError(0)` 后 `OpenEventW` 返回 NULL，立即 `GetLastError()`：仅 `ERROR_FILE_NOT_FOUND(2)` → INACTIVE；`ERROR_ACCESS_DENIED(5)` 及其他错误 → **UNKNOWN → 按 ACTIVE fail-safe**，不 `/capture`，记录错误码。`WAIT_TIMEOUT` 事件分支结合 status/进程存活判定。
+2. **OpenProcess 失败分支（取代 §3.2/§3.3 的 NULL→INACTIVE/publisher_dead）**：仅明确进程不存在错误码（文档语义 `ERROR_INVALID_PARAMETER(87)`，需 W8 实测）→ INACTIVE/publisher_dead；`ERROR_ACCESS_DENIED(5)` 及其他错误 → **UNKNOWN**：活跃判定按 ACTIVE fail-safe，帧校验拒绝 `publisher_unverified`（fail closed），均不 `/capture`。
+3. **进程存活判定（取代 §3.2 用 GetProcessTimes 证明存活）**：`OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE)` → `GetProcessTimes` 仅身份匹配 → `WaitForSingleObject(process_handle,0)`：`WAIT_TIMEOUT` 存活、`WAIT_OBJECT_0` 已终止、`WAIT_FAILED` UNKNOWN。读帧期间**保持进程句柄不关**，读前/读后两次 Wait 复核；读后 signaled → 拒绝 `publisher_exited_during_read`；句柄保持同时防 PID 复用。
+4. **启动顺序（取代 §2.1 的 SetEvent→status）**：`摄像头闸门 → InstanceLock → 写 status.json（state=starting, pid, proc_start_filetime, boot_id）→ CreateEventW(initial signaled)/接管+SetEvent → 连接摄像头 → 释放闸门`；旧 status 残留不会在新 P1 SetEvent 后被读成旧身份。失败清理顺序见 Review5.3 §5.3（status 写失败/事件创建失败/SetEvent 失败均不连摄像头、不误 Reset）。
+5. **启动前窗口（取代仅 W14 测量）**：新增独立命名互斥体 `Local\BB8CameraGate` 作为摄像头闸门：P1 进程最早阶段拿闸门直到首次连接摄像头完成；Bridge 所有 `/capture` 路径先拿闸门（200ms 超时）再复核活跃，活跃则跳过、非活跃才持闸抓图。两侧串行化，启动前窗口内也不会与 `/capture` 重叠；代价/风险/备选见 Review5.3 §6。
+6. **矩阵/图/异常/测试**：四状态矩阵增加启动中/权限拒绝/闸门 abandoned/旧 status 残留等行；异常路径 E1–E22；测试矩阵 W1–W15、O1–O13、R16–R18；语义分类补充错误码/进程句柄/闸门文档语义与必须实测项（均未执行）。

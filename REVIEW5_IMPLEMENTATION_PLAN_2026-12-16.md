@@ -6,6 +6,8 @@
 > **Review5.1 修订（2026-12-16）**：本文档部分内容已被 `REVIEW5_1_ARCHITECTURE_GAPS_2026-12-16.md` 修订；冲突处以 Review5.1 为准。修订涉及：跨重启 Boot ID、统一视觉入口与 P1 活跃事件、开关拆分、四状态矩阵、协议待测试标注、人脸同帧约束、测试矩阵分类；修订摘要见文末 §10。
 >
 > **Review5.2 修订（2026-12-16）**：事件生命周期部分已被 `REVIEW5_2_EVENT_LIFECYCLE_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.2 为准（锁后创建/置位事件、同名事件接管、Reset 清理权与顺序、进程存活校验解决 Bridge 持句柄崩溃竞态、四状态矩阵异常行、测试矩阵）；修订摘要见文末 §11。
+>
+> **Review5.3 修订（2026-12-16）**：进程存活判定/启动顺序/启动前窗口已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 进一步修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、SYNCHRONIZE+WaitForSingleObject 存活判定、先写 status 新身份再 SetEvent、摄像头闸门互斥体 `Local\BB8CameraGate` 解决启动前窗口）；修订摘要见文末 §12。
 
 ---
 
@@ -493,3 +495,17 @@ bridge.py:3077 vision_watch / :4582 remember_face / :4597 recognize_face 的 cap
 4. **崩溃/重启竞态**：Bridge 可能持 `OpenEventW` 句柄使事件对象在 P1 崩溃后仍存活且 signaled，不能声称事件随进程退出消失。`status.json` 与共享帧头新增 `pid` + `proc_start_filetime`；活跃判定 = 事件 signaled + 进程存活 + 创建时间匹配；帧校验增加 `publisher_dead`/`publisher_reused`，旧帧立即拒绝；`UNKNOWN` fail-safe 按 ACTIVE；不缓存事件句柄。
 5. **四状态矩阵/生命周期图/异常路径/测试矩阵**：增加 P1 崩溃但句柄保活、P1 启动中、P1 启动前窗口等异常行；新增 W3/W5/W6/W7/W8/W10/W11/W12/W13/W14、O2–O9、R13–R15；明确区分 Windows 文档语义 / 设计推导 / 必须实测（Review5.2 §7）。
 6. **本轮状态**：Review5.2 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
+
+---
+
+## 12. Review5.3 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md`。对 §10/§11 的修订/取代：
+
+1. **OpenEventW 失败**：仅 `GetLastError()==ERROR_FILE_NOT_FOUND(2)` → INACTIVE；`ERROR_ACCESS_DENIED(5)`/其他 → UNKNOWN 按 ACTIVE fail-safe，不 `/capture`，记录错误码。
+2. **OpenProcess 失败**：仅明确进程不存在错误码（文档语义 87，需 W8 实测）→ INACTIVE/publisher_dead；5/其他 → UNKNOWN（活跃 ACTIVE fail-safe；帧 `publisher_unverified` 拒绝），不 `/capture`。
+3. **进程存活**：`GetProcessTimes` 仅身份匹配；`OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION|SYNCHRONIZE)` + `WaitForSingleObject(handle,0)`：TIMEOUT 存活、OBJECT_0 已终止、FAILED UNKNOWN；读帧期间保持句柄、读后复核，拒绝 `publisher_exited_during_read`。
+4. **启动顺序**：摄像头闸门 → InstanceLock → 写 status.json 新身份(state=starting,pid,proc_start_filetime,boot_id) → CreateEventW(initial signaled)/接管+SetEvent → 连接摄像头 → 释放闸门；失败清理顺序见 Review5.3 §5.3；旧 status 残留不再形成"新事件+旧身份"窗口。
+5. **启动前窗口确定性方案**：新增命名互斥体 `Local\BB8CameraGate`；P1 启动最早拿闸门直到首次连接摄像头完成；Bridge 所有 `/capture` 路径先拿闸门（200ms 超时）再复核活跃，活跃跳过、非活跃才持闸抓图；两侧串行化，启动前窗口内也不会与 `/capture` 重叠。代价/风险/备选见 Review5.3 §6（需批准新增互斥体与修改所有 `/capture` 调用点）。
+6. **矩阵/异常/测试**：四状态矩阵增加启动中/权限拒绝/闸门 abandoned/旧 status 残留；异常路径 E1–E22；测试矩阵 W1–W15、O1–O13、R16–R18；文档语义/设计推导/必须实测分类更新（均未执行测试）。
+7. **本轮状态**：Review5.3 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
