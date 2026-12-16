@@ -16,6 +16,8 @@
 | 12 | 无真实 API 调用测试 | 低 | 仅 mock `urlopen` 验证 payload/非流式/usage；不触碰密钥、不产生外部费用 |
 | 13 | 密钥硬编码沿用现有源码 | 低 | P2 从调用方接收 key，不新增/不改任何密钥；`SF_VISION_KEY` 仍是 bridge 原有环境变量/默认值 |
 | 14 | P1 目录是否被改 | 低 | 未改；已用 P1 `MANIFEST.sha256` 逐项复核（见交付记录） |
+| 15 | 互斥体跨线程释放（Review3 已修） | 低 | `_run` 线程自己 `CreateMutexW(False)+WaitForSingleObject(0)` 取得并在同一线程 `ReleaseMutex`+`CloseHandle`；跨线程释放抛 `MutexOwnerError`，`ReleaseMutex` 失败抛 `MutexError`；真实 Windows 多线程+跨进程+句柄泄漏测试全过 |
+| 16 | 握手成功即清零重试计数（Review3 已修） | 低 | 只有完整有效帧清零；`connect/no_frame/corrupt/valid_frames` 分类计数；HTTP 200+multipart 但无完整帧的模拟服务器在 max_attempts 内 failed（实测 3 次尝试、1515ms） |
 
 ## 明确未执行
 

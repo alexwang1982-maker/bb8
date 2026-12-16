@@ -30,10 +30,15 @@
 ### 1.2 单连接与线程安全
 
 - `G:\BB8\vision_p2\p2_frame_source.py` 是**独立模块**（不修改 P1 目录）。
-- 获取 Windows 命名互斥体 `Local\BB8VisionObserverP1`（与 P1 同一契约）：
-  - 拿到 → 启动**一个**后台读帧线程，全程持有唯一一条 `:81/stream` 连接；
-  - 拿不到（P1 在跑或另一个 P2 在跑）→ 状态 `mutex_busy`，**不建立任何视频连接**，
-    `get()` 返回 `None`，`vision_look` 立即回退 `/capture` 原链路。
+- 获取 Windows 命名互斥体 `Local\BB8VisionObserverP1`（与 P1 同一契约），
+  **取得、持有、释放全部在同一个 `_run` 后台线程完成**（Review3 修复）：
+  - `_run` 线程用 `CreateMutexW(None, False, name)` + `WaitForSingleObject(0)` 取得所有权；
+    `WAIT_OBJECT_0` 为正常取得，`WAIT_ABANDONED` 表示前一持有者异常退出、当前线程接管并记录；
+    `WAIT_TIMEOUT` → `mutex_busy`；`WAIT_FAILED`/未知状态 → `mutex_error`，均**不建立视频连接**。
+  - 取得锁后全程持有一条 `:81/stream` 连接；线程 `finally` 里由**同一线程** `ReleaseMutex` +
+    `CloseHandle`；跨线程调用释放会抛 `MutexOwnerError`，`ReleaseMutex` 返回 `False` 抛 `MutexError`，不静默吞。
+  - 拿不到（P1 在跑或另一个 P2 在跑）→ 状态 `mutex_busy`，`get()` 返回 `None`，
+    `vision_look` 立即回退 `/capture` 原链路。
 - `FrameStore` 用 `threading.Lock` 保护最新帧；读帧线程写，提问线程读，无裸共享。
 - 帧时间戳：写入时同时记录 `time.monotonic()`（算年龄）与 `time.time()`（日志）；
   `get(max_age_ms)` 超过阈值返回 `None`，**绝不使用过期画面**。默认 800ms，可用
@@ -42,7 +47,10 @@
 ### 1.3 断线与超时
 
 - `stall_timeout`（墙钟，从上一个完整帧起算）截断"对端只滴字节不成帧"；
-- 连接/读帧异常后关闭 socket，指数退避有上限，`max_attempts` 次后状态置 `failed` 并停止，
+- **只有收到完整有效帧才清零失败计数**（Review3 修复）。HTTP 200 + multipart 握手成功
+  只置 `handshake_ok`，不清零；错误分为 `connect` / `no_frame` / `corrupt` 三类并分别计数，
+  `stats().failures` 可查；有效帧计入 `valid_frames`。
+- 异常后关闭 socket，指数退避有上限，`max_attempts` 次后状态置 `failed` 并停止，
   后续所有请求回退原链路；不会无限重连、不会无上限缓存（只保留 1 帧）。
 
 ### 1.4 只读保证
