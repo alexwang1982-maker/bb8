@@ -1,0 +1,440 @@
+diff --git a/observer/events.py b/observer/events.py
+--- a/observer/events.py
++++ b/observer/events.py
+@@ -54,6 +54,7 @@
+             os.makedirs(self.evidence_dir, exist_ok=True)
+ 
+         self.total = 0
++        self._next_event_seq = self._scan_next_event_seq()
+         self.suppressed_interval = 0
+         self.suppressed_dedupe = 0
+         self.suppressed_rate = 0
+@@ -105,7 +106,7 @@
+             self._pending_suppressed += 1
+             return None
+ 
+-        event_id = "ev%04d" % (self.total + 1)
++        event_id = "ev%04d" % self._next_event_seq
+         wall = time.time()
+         evidence_rel = None
+         if self.cfg.evidence:
+@@ -133,6 +134,7 @@
+         }
+         self._append(event)
+         self.total += 1
++        self._next_event_seq += 1
+         self._minute.append(now)
+         self._last_written_mono = now
+         self._last_written_ts = event["ts"]
+@@ -168,6 +170,36 @@
+         with open(self.events_path, "a", encoding="utf-8") as f:
+             f.write(line + "\n")
+             f.flush()
++
++    def _scan_next_event_seq(self) -> int:
++        """从已有 events.jsonl 恢复下一个事件序号（不改写/清空历史文件）。
++
++        兼容旧记录与坏行：只解析合法 JSON 里的字符串 event_id（ev<数字>），
++        其余行跳过；新 ID 取已有最大序号 + 1，避免进程重启后从 ev0001 重复。
++        """
++        max_seq = 0
++        if not os.path.isfile(self.events_path):
++            return 1
++        try:
++            with open(self.events_path, "r", encoding="utf-8", errors="replace") as f:
++                for line in f:
++                    line = line.strip()
++                    if not line:
++                        continue
++                    try:
++                        row = json.loads(line)
++                    except (ValueError, TypeError):
++                        continue
++                    if not isinstance(row, dict):
++                        continue
++                    eid = row.get("event_id")
++                    if (isinstance(eid, str) and eid.startswith("ev")
++                            and eid[2:].isascii() and eid[2:].isdigit()):
++                        max_seq = max(max_seq, int(eid[2:]))
++        except OSError as exc:
++            self.log.warning("读取已有事件文件失败（%s），event_id 从 ev0001 开始", exc)
++            return 1
++        return max_seq + 1
+ 
+     def _write_evidence(self, event_id: str, wall: float, frame: Frame) -> Optional[str]:
+         name = "%s_%s.jpg" % (event_id, time.strftime("%Y%m%d_%H%M%S", time.localtime(wall)))
+diff --git a/stop_observer.ps1 b/stop_observer.ps1
+--- a/stop_observer.ps1
++++ b/stop_observer.ps1
+@@ -1,7 +1,7 @@
+ ﻿# 停止 P1 只读视觉观察器（手动执行）
+ #
+ # 停止顺序：
+-#   1. 写停止标记文件 → 观察器在 0.2s 内自行退出（优雅，会 flush 状态文件）
++#   1. 先核验并持有进程句柄 → 写停止标记文件 → 观察器在 0.2s 内自行退出（优雅，会 flush 状态文件）
+ #   2. 等不到退出 → 用**已核验的进程句柄**终止（D6-review2）
+ #      - OpenProcess 后句柄一直持有：Windows 不会在等待期间回收该 PID，
+ #        所以"PID 被别的进程复用"在这段窗口内不可能发生。
+@@ -22,6 +22,11 @@
+ $stopFile = $cfg.runtime.stop_file -replace '/', '\'
+ $statusFile = $cfg.runtime.status_file -replace '/', '\'
+ 
++function Write-BB8StopMarker {
++    New-Item -ItemType File -Force -Path $stopFile | Out-Null
++    Write-Host "已写停止标记：$stopFile"
++}
++
+ $pid_ = $null
+ if (Test-Path $statusFile) {
+     try {
+@@ -30,29 +35,43 @@
+     } catch { }
+ }
+ 
+-New-Item -ItemType File -Force -Path $stopFile | Out-Null
+-Write-Host "已写停止标记：$stopFile"
+-
+ if (-not $pid_) {
++    Write-BB8StopMarker
+     Write-Host "status.json 里没有 pid；如果确认进程还在，请手动结束 python 进程。"
+     exit 0
+ }
+ 
+ $helper = Join-Path $PSScriptRoot 'stop_observer_native.ps1'
+ if (-not (Test-Path $helper)) {
++    Write-BB8StopMarker
+     Write-Host "REFUSED: 找不到同目录的进程句柄助手 $helper，拒绝强杀。"
+     exit 1
+ }
+ . $helper
+ 
+ # ---- D6-review2：核验与终止共用同一个句柄 ----
++# 先核验并持有句柄，再写停止标记：避免观察器收到标记后立即退出，
++# 导致核验窗口读不到进程路径（首轮实机测试的竞态）。
+ $verified = Get-BB8VerifiedObserverHandle -ProcessId $pid_ -ExpectedPythonPath $pythonPath
+ if (-not $verified -or -not $verified.Ok) {
+     $why = if ($verified -and $verified.Reason) { $verified.Reason } else { '未知原因' }
++    Write-BB8StopMarker
++    # 观察器可能在核验前已正常退出：仅当进程已不存在且 status.json 明确记录
++    # 同一 pid 为 stopped 时才算成功；仍存在或状态不符一律 REFUSED，绝不强杀。
++    $stillThere = Get-CimInstance Win32_Process -Filter "ProcessId=$pid_" -ErrorAction SilentlyContinue
++    $st2 = $null
++    if (Test-Path $statusFile) {
++        try { $st2 = Get-Content $statusFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
++    }
++    if (-not $stillThere -and $st2 -and ($st2.pid -eq $pid_) -and ($st2.state -eq 'stopped')) {
++        Write-Host "观察器已优雅退出（pid=$pid_；status.json state=stopped，未强杀任何进程）"
++        exit 0
++    }
+     Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why）。已写停止标记，但拒绝强杀。"
+     exit 1
+ }
+ 
++Write-BB8StopMarker
+ $handle = $verified.Handle
+ try {
+     # 等待时用 WaitForSingleObject(句柄)，不再按 pid 反复 Get-Process。
+diff --git a/MANIFEST.sha256 b/MANIFEST.sha256
+--- a/MANIFEST.sha256
++++ b/MANIFEST.sha256
+@@ -5,7 +5,7 @@
+ e6339199d92e828d1e135c4a6526fab0df1272c173b3379333b0cc457da05a98      1542  observer/config.json
+ e7ca502dfb7875744e3d07a321b9690d04b23bfeb41b35cd51356b8ec1aacc52     16197  observer/config.py
+ 6d70f35d6d9d3187912b44d606c14d509097f11c7c02641562407daae18ad007      6948  observer/detector.py
+-86dda6c143806956b91f83120d18a604a050f18fcca7132062afd1a80f42b4df      9456  observer/events.py
++222e82625a4b687c96904298d299cdc43f6402779c9e794bb0d188186987bffd     10914  observer/events.py
+ c41280f64d73fb38efc382fdd3651a7e5fd082b081f8502a317b28fda955d35c      3184  observer/frames.py
+ b640478c596b63a209ea91a865d52d435eb280d5992f6e05416fe25e143946bc      2796  observer/imaging.py
+ 22dfd18e760edf4a8d56b26af63ff0588dd883efb5cc677592c8e56f2eb5efe9      7796  observer/instance.py
+@@ -15,7 +15,8 @@
+ 3e4b17b12520d013eda7da0380f896ea62b9e0d3e229c6da5069af6a0653815b      7495  observer/run_observer.py
+ 93c7be2c85915ca3acbe82aa7c661f908306d70fa9d9e317fed2d74ceedcf8b8      2312  observer/supervisor.py
+ 31eac7fe2eae3def9060204b376c112604bdc90bd0267ac475d137a5e45e129d      2498  start_observer.ps1
+-36e440d23a2ece719ead538004a895ea251cf519e6a3f33936b316d0c09920f2      3924  stop_observer.ps1
++92896918650e1468a77282711f5c9a154ce72583d49894bc6c5491635505fac9      4960  stop_observer.ps1
+ 28142099924d82808d3fd6952fead12f29b8fa4d2514bb9358e790ac36ada37b      6099  stop_observer_native.ps1
+ f08073e78c8bd29381447496434009fb5aead7757b3ad86fe74b03ea407a9096        85  tests/__init__.py
++7183d9a4d4b91d1564667187de09a7a8208819dd3fd22e0235623d2c54afa219     12254  tests/test_hwtest_fixes.py
+ 865f67d2b0a0c51d597a074491802622468849f8d64e9e9c4f2f376913b080b4     37095  tests/test_observer_offline.py
+diff --git a/tests/test_hwtest_fixes.py b/tests/test_hwtest_fixes.py
+--- a/tests/test_hwtest_fixes.py
++++ b/tests/test_hwtest_fixes.py
+@@ -0,0 +1,278 @@
++# -*- coding: utf-8 -*-
++"""首轮实机测试后两项缺陷的离线回归测试（不连摄像头、不启动 P1/P2）。
++
++1. event_id 跨进程唯一：同一 events.jsonl 重启后从已有最大序号继续，兼容坏行，不改历史。
++2. stop_observer.ps1 竞态：观察器在停止标记后立即正常退出时脚本返回 0；
++   身份不符 / 仍存活的无关进程仍 REFUSED 且不被终止。
++"""
++from __future__ import annotations
++
++import json
++import os
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++import unittest
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++PKG_ROOT = os.path.dirname(HERE)
++if PKG_ROOT not in sys.path:
++    sys.path.insert(0, PKG_ROOT)
++PKG_DIR = os.path.join(PKG_ROOT, "observer")
++
++from observer.config import EventsCfg  # noqa: E402
++from observer.detector import Detection  # noqa: E402
++from observer.events import EventRecorder  # noqa: E402
++from observer.frames import Frame  # noqa: E402
++
++TMP_ROOT = r"G:\BB8\tmp\test_vision"
++STOP_SCRIPT = os.path.join(PKG_ROOT, "stop_observer.ps1")
++EXPECTED_PYTHON = r"C:\Users\王坚\AppData\Local\Programs\Python\Python312\python.exe"
++
++
++def _quiet_logger():
++    import logging
++    log = logging.getLogger("bb8vision.test_hwtest_fixes")
++    log.handlers.clear()
++    log.addHandler(logging.NullHandler())
++    log.propagate = False
++    log.setLevel(logging.CRITICAL)
++    return log
++
++
++class TestEventIdAcrossRestart(unittest.TestCase):
++    def setUp(self):
++        os.makedirs(TMP_ROOT, exist_ok=True)
++        self.dir = tempfile.mkdtemp(prefix="evid_", dir=TMP_ROOT)
++
++    def tearDown(self):
++        shutil.rmtree(self.dir, ignore_errors=True)
++
++    def _cfg(self, **kw):
++        d = dict(dir=self.dir.replace("\\", "/"), max_total=10, min_interval_s=0.0,
++                 dedupe_window_s=0.0, dedupe_iou=1.0, max_per_minute=100,
++                 evidence=True, evidence_subdir="evidence",
++                 evidence_max_files=20, evidence_max_mb=1)
++        d.update(kw)
++        return EventsCfg.from_dict(d)
++
++    def _det(self):
++        return Detection(ratio=0.5, changed_cells=10, total_cells=100,
++                         bbox=[0.1, 0.1, 0.4, 0.4], over_threshold=True,
++                         confirmed=True, warmup=False, consecutive=2)
++
++    def _frame(self, seq=1):
++        return Frame(seq=seq, jpeg=b"\xff\xd8\xff" + b"z" * 100 + b"\xff\xd9",
++                     ts_mono=0.0, ts_wall=0.0, source="test")
++
++    def _events_path(self):
++        return os.path.join(self.dir, "events.jsonl")
++
++    def test_existing_duplicate_ids_continue_with_unique_next(self):
++        """复现首轮事件文件（ev0001 多组重复）：新进程必须从最大序号+1 继续，旧内容原样保留。"""
++        old_rows = [
++            {"event_id": "ev0001", "ts": "2026-12-17T11:27:00.727", "seq": 7},
++            {"event_id": "ev0002", "ts": "2026-12-17T11:27:15.528", "seq": 84},
++            {"event_id": "ev0003", "ts": "2026-12-17T11:27:36.220", "seq": 181},
++            {"event_id": "ev0004", "ts": "2026-12-17T11:27:55.250", "seq": 275},
++            {"event_id": "ev0001", "ts": "2026-12-17T11:29:06.514", "seq": 7},
++            {"event_id": "ev0002", "ts": "2026-12-17T11:29:31.703", "seq": 137},
++            {"event_id": "ev0003", "ts": "2026-12-17T11:30:09.044", "seq": 359},
++            {"event_id": "ev0004", "ts": "2026-12-17T11:30:25.223", "seq": 457},
++            {"event_id": "ev0005", "ts": "2026-12-17T11:30:49.696", "seq": 601},
++            {"event_id": "ev0006", "ts": "2026-12-17T11:30:59.699", "seq": 662},
++        ]
++        old_bytes = ("\n".join(json.dumps(r, ensure_ascii=False) for r in old_rows) + "\n").encode("utf-8")
++        with open(self._events_path(), "wb") as f:
++            f.write(old_bytes)
++
++        rec = EventRecorder(self._cfg(), _quiet_logger())
++        new1 = rec.maybe_record(self._frame(1), self._det(), {})
++        new2 = rec.maybe_record(self._frame(2), self._det(), {})
++        self.assertIsNotNone(new1)
++        self.assertIsNotNone(new2)
++        self.assertEqual([new1["event_id"], new2["event_id"]], ["ev0007", "ev0008"])
++
++        with open(self._events_path(), "rb") as f:
++            current = f.read()
++        self.assertTrue(current.startswith(old_bytes), "不得覆盖、清空或改写已有事件内容")
++        rows = [json.loads(x) for x in current.decode("utf-8").splitlines() if x.strip()]
++        self.assertEqual(len(rows), len(old_rows) + 2)
++        new_ids = [r["event_id"] for r in rows[len(old_rows):]]
++        self.assertEqual(new_ids, ["ev0007", "ev0008"])
++        existing_ids = {r["event_id"] for r in old_rows}
++        self.assertTrue(set(new_ids).isdisjoint(existing_ids))
++        for row in rows[len(old_rows):]:
++            self.assertTrue(row.get("evidence"), "新事件应写证据字段")
++            self.assertTrue(os.path.isfile(os.path.join(self.dir, row["evidence"])),
++                            "证据文件应与事件 ID 对应并写入")
++            self.assertTrue(os.path.basename(row["evidence"]).startswith(row["event_id"] + "_"))
++
++    def test_second_restart_does_not_restart_numbering(self):
++        rec1 = EventRecorder(self._cfg(evidence=False), _quiet_logger())
++        e1 = rec1.maybe_record(self._frame(1), self._det(), {})
++        e2 = rec1.maybe_record(self._frame(2), self._det(), {})
++        rec2 = EventRecorder(self._cfg(evidence=False), _quiet_logger())
++        e3 = rec2.maybe_record(self._frame(3), self._det(), {})
++        rec3 = EventRecorder(self._cfg(evidence=False), _quiet_logger())
++        e4 = rec3.maybe_record(self._frame(4), self._det(), {})
++        ids = [e["event_id"] for e in (e1, e2, e3, e4)]
++        self.assertEqual(ids, ["ev0001", "ev0002", "ev0003", "ev0004"])
++        with open(self._events_path(), "r", encoding="utf-8") as f:
++            rows = [json.loads(x) for x in f if x.strip()]
++        self.assertEqual([r["event_id"] for r in rows], ids)
++        self.assertEqual(len(ids), len(set(ids)))
++
++    def test_legacy_bad_lines_and_nonstandard_ids_are_skipped(self):
++        raw = (
++            b"\n"
++            b"{not json}\n"
++            b"[1,2,3]\n"
++            b'{"event_id": 123}\n'
++            b'{"event_id": "custom-id"}\n'
++            b'{"event_id": "ev0009"}\n'
++            b'{"event_id": "ev0012"}\n'
++            b'{"event_id": "ev\xc2\xb2"}\n'
++            b'\xff\xfe invalid bytes\n'
++        )
++        with open(self._events_path(), "wb") as f:
++            f.write(raw)
++        rec = EventRecorder(self._cfg(evidence=False), _quiet_logger())
++        ev = rec.maybe_record(self._frame(1), self._det(), {})
++        self.assertEqual(ev["event_id"], "ev0013", "必须按已有合法数字序号最大值继续")
++        with open(self._events_path(), "rb") as f:
++            current = f.read()
++        self.assertTrue(current.startswith(raw), "坏行/旧记录也必须原样保留")
++
++
++FAKE_OBSERVER_SCRIPT = r'''
++import json
++import os
++import sys
++import time
++
++stop_file, status_file = sys.argv[1], sys.argv[2]
++deadline = time.time() + 30
++while time.time() < deadline and not os.path.exists(stop_file):
++    time.sleep(0.005)
++try:
++    with open(status_file, "r", encoding="utf-8") as f:
++        st = json.load(f)
++except Exception:
++    st = {}
++st["state"] = "stopped"
++st["uptime_s"] = 0.1
++tmp = status_file + ".tmp"
++with open(tmp, "w", encoding="utf-8") as f:
++    json.dump(st, f)
++os.replace(tmp, status_file)
++sys.exit(0)
++'''
++
++
++@unittest.skipUnless(os.name == "nt", "stop_observer.ps1 是 Windows PowerShell 脚本")
++class TestStopObserverRace(unittest.TestCase):
++    def setUp(self):
++        if not os.path.isfile(EXPECTED_PYTHON):
++            self.skipTest("本机没有测试期望的 Python312 路径")
++        if not os.path.isfile(STOP_SCRIPT):
++            self.skipTest("没有 stop_observer.ps1")
++        os.makedirs(TMP_ROOT, exist_ok=True)
++        self.dir = tempfile.mkdtemp(prefix="stopfix_", dir=TMP_ROOT)
++        self.stop_file = os.path.join(self.dir, "observer.stop")
++        self.status_file = os.path.join(self.dir, "status.json")
++        self.cfg_file = os.path.join(self.dir, "config.json")
++        with open(os.path.join(PKG_DIR, "config.json"), encoding="utf-8") as f:
++            cfg = json.load(f)
++        cfg.setdefault("runtime", {})
++        cfg["runtime"]["stop_file"] = self.stop_file.replace("\\", "/")
++        cfg["runtime"]["status_file"] = self.status_file.replace("\\", "/")
++        with open(self.cfg_file, "w", encoding="utf-8") as f:
++            json.dump(cfg, f, ensure_ascii=False, indent=1)
++        self.procs = []
++        self.fake_script = os.path.join(self.dir, "fake_observer.py")
++        with open(self.fake_script, "w", encoding="utf-8") as f:
++            f.write(FAKE_OBSERVER_SCRIPT)
++
++    def tearDown(self):
++        for p in self.procs:
++            if p.poll() is None:
++                try:
++                    p.kill()
++                    p.wait(timeout=5)
++                except Exception:
++                    pass
++        shutil.rmtree(self.dir, ignore_errors=True)
++
++    def _write_status(self, pid, state="running"):
++        with open(self.status_file, "w", encoding="utf-8") as f:
++            json.dump({"state": state, "version": "0.1.1-p1", "pid": pid,
++                       "mode": "stream", "started_at": "2026-12-17T11:29:04",
++                       "uptime_s": 0.0}, f)
++
++    def _spawn_fake_observer(self):
++        # 命令行带 observer.run_observer，进程路径/名称与真实观察器一致；只是假进程，不联网。
++        p = subprocess.Popen([EXPECTED_PYTHON, self.fake_script,
++                              self.stop_file, self.status_file, "observer.run_observer"])
++        self.procs.append(p)
++        self._write_status(p.pid, "running")
++        time.sleep(0.05)
++        return p
++
++    def _spawn_foreign_python(self):
++        p = subprocess.Popen([EXPECTED_PYTHON, "-c", "import time; time.sleep(30)"])
++        self.procs.append(p)
++        time.sleep(0.05)
++        return p
++
++    def _run_stop(self):
++        env = dict(os.environ)
++        env["BB8VISION_CONFIG"] = self.cfg_file
++        return subprocess.run(
++            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
++             "-File", STOP_SCRIPT],
++            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=40)
++
++    def test_observer_exiting_immediately_after_stop_marker_returns_success(self):
++        p = self._spawn_fake_observer()
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 0, "收到停止标记后正常退出必须返回 0；输出：\n%s" % out)
++        self.assertNotIn("REFUSED", out)
++        self.assertTrue(os.path.isfile(self.stop_file), "应已写停止标记")
++        self.assertEqual(p.wait(timeout=5), 0)
++        with open(self.status_file, encoding="utf-8") as f:
++            self.assertEqual(json.load(f).get("state"), "stopped")
++
++    def test_foreign_live_process_is_refused_and_not_killed(self):
++        p = self._spawn_foreign_python()
++        self._write_status(p.pid, "running")
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 1, "身份不符必须 REFUSED 返回 1；输出：\n%s" % out)
++        self.assertIn("REFUSED", out)
++        self.assertIsNone(p.poll(), "无关进程绝不能被终止")
++
++    def test_stopped_status_with_live_foreign_pid_still_refused(self):
++        p = self._spawn_foreign_python()
++        self._write_status(p.pid, "stopped")
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 1, "进程仍存活时不能只凭 stale status=stopped 判成功；输出：\n%s" % out)
++        self.assertIn("REFUSED", out)
++        self.assertIsNone(p.poll(), "无关进程绝不能被终止")
++
++    def test_already_stopped_with_no_process_returns_success(self):
++        p = subprocess.Popen([EXPECTED_PYTHON, "-c", "pass"])
++        p.wait(timeout=10)
++        self._write_status(p.pid, "stopped")
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 0, "已正常停止且进程不存在应返回 0；输出：\n%s" % out)
++        self.assertNotIn("REFUSED", out)
++
++
++if __name__ == "__main__":
++    unittest.main(verbosity=2)
