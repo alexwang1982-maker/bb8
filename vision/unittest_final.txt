@@ -1,0 +1,29 @@
+﻿python.exe : test_default_off_and_fallback_preserved (test_p2_offline.TestBridgeIntegration.test_default_off_and_fallba
+ck_preserved) ... ok
+所在位置 行:4 字符: 1
++ & $py -B -m unittest discover -s G:\BB8\vision_p2\tests -v 2>&1 | Out ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_default_of...eserved) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_scan_incomplete_returns_none (test_p2_offline.TestFrameParsing.test_scan_incomplete_returns_none) ... ok
+test_scan_thumbnail_like_ffd9_not_truncated (test_p2_offline.TestFrameParsing.test_scan_thumbnail_like_ffd9_not_truncat
+ed) ... ok
+test_latest_and_stale_rejection (test_p2_offline.TestFrameStore.test_latest_and_stale_rejection) ... ok
+test_concurrent_getters_are_thread_safe (test_p2_offline.TestLiveFrameSource.test_concurrent_getters_are_thread_safe) .
+.. ok
+test_latest_frame_with_monotonic_age (test_p2_offline.TestLiveFrameSource.test_latest_frame_with_monotonic_age) ... ok
+test_mutex_conflict_never_opens_second_connection (test_p2_offline.TestLiveFrameSource.test_mutex_conflict_never_opens_
+second_connection) ... ok
+test_stall_is_bounded_and_falls_back (test_p2_offline.TestLiveFrameSource.test_stall_is_bounded_and_falls_back) ... ok
+test_no_control_tool_imports (test_p2_offline.TestVisionCall.test_no_control_tool_imports) ... ok
+test_payload_matches_existing_vision_look_and_is_non_stream (test_p2_offline.TestVisionCall.test_payload_matches_existi
+ng_vision_look_and_is_non_stream) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 2.647s
+
+OK
+MEASURE frame_get_ms=31.0 frame_age_ms=31.0 seq=1
+MEASURE stall_exit_ms=1046 attempts=2
+MEASURE mock_vl_ms=0.0

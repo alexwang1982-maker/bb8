@@ -1,0 +1,774 @@
+diff --git a/p2_frame_source.py b/p2_frame_source.py
+--- a/p2_frame_source.py
++++ b/p2_frame_source.py
+@@ -1,5 +1,14 @@
+ # -*- coding: utf-8 -*-
+ """BB-8 P2 最新视频帧源（纯标准库，可运行于 bridge 的 Python 3.11 venv2）。
++
++Review3 修复：
++1) Windows 命名互斥体改为【同一线程取得、持有、释放】：
++   _run 线程自己 CreateMutexW(None, False, ...) + WaitForSingleObject(0)，
++   并在同一 _run 线程 finally 中 ReleaseMutex + CloseHandle。
++   正确处理 WAIT_OBJECT_0 / WAIT_ABANDONED / WAIT_TIMEOUT / WAIT_FAILED；
++   跨线程释放直接抛 MutexOwnerError，ReleaseMutex 失败不静默吞掉。
++2) 失败计数【只由连续完整有效帧清零】。HTTP 200 + multipart 握手成功不再清零；
++   明确区分 connect / no_frame / corrupt / valid_frame 四类事件。
+ 
+ 设计要点：
+ - 单后台线程持有唯一一条 :81/stream 连接，持续解 MJPEG，写入线程安全的 FrameStore。
+@@ -15,60 +24,110 @@
+ import time
+ 
+ MUTEX_NAME = "Local\\BB8VisionObserverP1"
+-_ERROR_ALREADY_EXISTS = 183
+ SOI = b"\xff\xd8"
+ EOI = b"\xff\xd9"
+ MAX_HEADER_BYTES = 16384
+ 
++WAIT_OBJECT_0 = 0x00000000
++WAIT_ABANDONED = 0x00000080
++WAIT_TIMEOUT = 0x00000102
++WAIT_FAILED = 0xFFFFFFFF
++
+ 
+ class MutexBusy(RuntimeError):
+     pass
+ 
+ 
++class MutexError(RuntimeError):
++    pass
++
++
++class MutexOwnerError(RuntimeError):
++    pass
++
++
+ class StreamError(RuntimeError):
+     pass
+ 
+ 
+ class _Mutex:
++    """Windows 命名互斥体：取得/释放必须在同一个线程。
++
++    CreateMutexW 用 bInitialOwner=False，然后 WaitForSingleObject(0) 显式取得所有权，
++    这样 acquire 发生在调用线程，release 也只接受该线程调用。
++    """
++
+     def __init__(self, name):
+         self.name = name
+         self._handle = None
+-
+-    def acquire(self):
+-        if os.name != "nt":
+-            return
++        self._owner_thread = None
++
++    def _k32(self):
+         import ctypes
+         from ctypes import wintypes
+         k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+         k32.CreateMutexW.restype = wintypes.HANDLE
+         k32.CreateMutexW.argtypes = (wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR)
++        k32.WaitForSingleObject.restype = wintypes.DWORD
++        k32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
++        k32.ReleaseMutex.restype = wintypes.BOOL
++        k32.ReleaseMutex.argtypes = (wintypes.HANDLE,)
++        k32.CloseHandle.restype = wintypes.BOOL
+         k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+-        h = k32.CreateMutexW(None, True, self.name)
+-        err = ctypes.get_last_error()
+-        if not h:
+-            raise RuntimeError("CreateMutexW 失败 err=%d，拒绝在无互斥保护下拉流" % err)
+-        if err == _ERROR_ALREADY_EXISTS:
+-            k32.CloseHandle(h)
+-            raise MutexBusy("命名互斥体已被占用（P1 观察器或另一个 P2 正在拉流）")
+-        self._handle = h
+-
+-    def release(self):
++        return ctypes, k32
++
++    def acquire_in_current_thread(self, timeout_ms=0):
++        """在当前线程取得互斥体；返回 'acquired' 或 'abandoned'。
++
++        WAIT_ABANDONED 表示前一持有者异常退出，当前线程同样获得所有权，
++        与 P1「强杀后可恢复」的契约一致，但必须记录，不能当普通成功忽略。
++        """
++        if os.name != "nt":
++            return "acquired"
++        if self._handle is not None:
++            raise MutexError("同一 _Mutex 已持有句柄，不允许重复获取")
++        ctypes, k32 = self._k32()
++        handle = k32.CreateMutexW(None, False, self.name)
++        if not handle:
++            raise MutexError("CreateMutexW 失败 err=%d" % ctypes.get_last_error())
++        self._handle = handle
++        r = k32.WaitForSingleObject(handle, int(timeout_ms))
++        if r == WAIT_OBJECT_0:
++            self._owner_thread = threading.get_ident()
++            return "acquired"
++        if r == WAIT_ABANDONED:
++            self._owner_thread = threading.get_ident()
++            return "abandoned"
++        # 任何失败路径都必须关闭句柄，绝不留下悬空 handle
++        self._handle = None
++        self._owner_thread = None
++        k32.CloseHandle(handle)
++        if r == WAIT_TIMEOUT:
++            raise MutexBusy("命名互斥体已被占用（%s），不建立第二条视频连接" % self.name)
++        if r == WAIT_FAILED:
++            raise MutexError("WaitForSingleObject 失败 err=%d" % ctypes.get_last_error())
++        raise MutexError("WaitForSingleObject 返回未知状态 %s" % r)
++
++    def release_owned(self):
++        """必须由取得所有权的同一线程调用；ReleaseMutex 失败必须抛出。"""
+         if self._handle is None:
+             return
++        tid = threading.get_ident()
++        if tid != self._owner_thread:
++            raise MutexOwnerError("拒绝跨线程释放：获取线程=%s，当前线程=%s"
++                                  % (self._owner_thread, tid))
++        ctypes, k32 = self._k32()
++        handle = self._handle
++        self._handle = None
++        self._owner_thread = None
++        ok = k32.ReleaseMutex(handle)
++        err = ctypes.get_last_error()
+         try:
+-            import ctypes
+-            from ctypes import wintypes
+-            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+-            k32.ReleaseMutex.argtypes = (wintypes.HANDLE,)
+-            k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+-            try:
+-                k32.ReleaseMutex(self._handle)
+-            except Exception:
+-                pass
+-            k32.CloseHandle(self._handle)
++            k32.CloseHandle(handle)       # 无论 Release 成败都关句柄，防泄漏
+         except Exception:
+             pass
+-        self._handle = None
++        if not ok:
++            raise MutexError("ReleaseMutex 失败 err=%d" % err)
+ 
+ 
+ def scan_jpeg_end(buf, start=0):
+@@ -96,7 +155,7 @@
+         seglen = (buf[i + 2] << 8) | buf[i + 3]
+         if seglen < 2:
+             return -1
+-        if m == 0xDA:                       # SOS：熵编码数据
++        if m == 0xDA:
+             j = i + 2 + seglen
+             while True:
+                 if j + 1 >= n:
+@@ -280,7 +339,7 @@
+ 
+ 
+ class FrameSource:
+-    """后台单连接帧源。start() 失败（互斥体被占）时不建连接。"""
++    """后台单连接帧源。互斥体由 _run 线程取得、持有、释放。"""
+ 
+     def __init__(self, cfg=None):
+         self.cfg = cfg or SourceConfig()
+@@ -293,25 +352,15 @@
+         self.attempts = 0
+         self.frames_total = 0
+         self.last_error = ""
++        self.last_failure_kind = ""
++        self.mutex_state = ""
++        self.failures = {"connect": 0, "no_frame": 0, "corrupt": 0, "valid_frames": 0}
+ 
+     def ensure_started(self):
++        """只负责启动读帧线程；互斥体获取发生在 _run 线程内部。"""
+         with self._lock:
+             if self._thread is not None:
+                 return True
+-            try:
+-                self._mutex.acquire()
+-            except MutexBusy as exc:
+-                self.status = "mutex_busy"
+-                self.last_error = str(exc)
+-                return False
+-            except Exception as exc:
+-                self.status = "mutex_error"
+-                self.last_error = str(exc)
+-                try:
+-                    self._mutex.release()
+-                except Exception:
+-                    pass
+-                return False
+             self.status = "starting"
+             self._stop.clear()
+             self._thread = threading.Thread(target=self._run, name="bb8-p2-frame-reader",
+@@ -319,34 +368,77 @@
+             self._thread.start()
+             return True
+ 
++    @staticmethod
++    def _classify(exc, phase):
++        text = str(exc)
++        if phase == "open":
++            return "connect"
++        if "帧长异常" in text or "结构非法" in text:
++            return "corrupt"
++        return "no_frame"      # stall / recv 超时 / 无完整帧 / 对端关闭
++
+     def _run(self):
+         client = None
+-        while not self._stop.is_set():
++        acquired = False
++        try:
+             try:
+-                if client is None:
+-                    client = _Client(self.cfg)
+-                    client.open()
++                self.mutex_state = self._mutex.acquire_in_current_thread(0)
++                acquired = True
++            except MutexBusy as exc:
++                self.status = "mutex_busy"
++                self.last_error = str(exc)
++                self.last_failure_kind = "mutex_busy"
++                return
++            except Exception as exc:
++                self.status = "mutex_error"
++                self.last_error = str(exc)
++                self.last_failure_kind = "mutex_error"
++                return
++
++            if self.mutex_state == "abandoned":
++                self.last_error = "WAIT_ABANDONED：前一持有者异常退出，已接管互斥体"
++
++            while not self._stop.is_set():
++                phase = "open" if client is None else "read"
++                try:
++                    if client is None:
++                        client = _Client(self.cfg)
++                        client.open()
++                        phase = "read"      # 握手之后发生的错误属于"无帧"，不是连接失败
++                        # HTTP 200 + multipart 握手成功【不】清零失败计数
++                        self.status = "handshake_ok"
++                    jpeg = client.read_frame()
++                    # 只有收到完整有效帧才恢复：清零失败计数
++                    self.store.put(jpeg)
++                    self.frames_total += 1
++                    self.failures["valid_frames"] += 1
+                     self.attempts = 0
++                    self.last_failure_kind = ""
+                     self.status = "streaming"
+-                jpeg = client.read_frame()
+-                self.store.put(jpeg)
+-                self.frames_total += 1
+-            except Exception as exc:
+-                self.last_error = str(exc)
+-                if client is not None:
+-                    client.close()
+-                    client = None
+-                if self.attempts >= self.cfg.max_attempts:
+-                    self.status = "failed"
+-                    break
+-                self.attempts += 1
+-                delay = min(self.cfg.backoff_s * (2 ** (self.attempts - 1)), 5.0)
+-                self._stop.wait(delay)
+-        if client is not None:
+-            client.close()
+-        self._mutex.release()
+-        if self.status not in ("failed",):
+-            self.status = "stopped"
++                except Exception as exc:
++                    kind = self._classify(exc, phase)
++                    self.failures[kind] = self.failures.get(kind, 0) + 1
++                    self.last_failure_kind = kind
++                    self.last_error = str(exc)
++                    if client is not None:
++                        client.close()
++                        client = None
++                    if self.attempts >= self.cfg.max_attempts:
++                        self.status = "failed"
++                        break
++                    self.attempts += 1
++                    delay = min(self.cfg.backoff_s * (2 ** (self.attempts - 1)), 5.0)
++                    self._stop.wait(delay)
++        finally:
++            if client is not None:
++                client.close()
++            if acquired:
++                try:
++                    self._mutex.release_owned()      # 同一线程释放
++                except Exception as exc:
++                    self.status = "mutex_release_failed"
++                    self.last_error = "ReleaseMutex 失败: %s" % exc
++                    self.last_failure_kind = "mutex_release_failed"
+ 
+     def get(self, max_age_ms=None):
+         """返回 (jpeg, age_ms, seq)；无帧/过期/未启动均返回 None，调用方必须回退。"""
+@@ -358,13 +450,16 @@
+         with self._lock:
+             return {"status": self.status, "attempts": self.attempts,
+                     "frames_total": self.frames_total, "last_error": self.last_error,
++                    "last_failure_kind": self.last_failure_kind,
++                    "mutex_state": self.mutex_state,
++                    "failures": dict(self.failures),
+                     "store": self.store.stats()}
+ 
+     def stop(self):
+         self._stop.set()
+         t, self._thread = self._thread, None
+         if t is not None:
+-            t.join(timeout=3.0)
++            t.join(timeout=5.0)
+ 
+ 
+ _global = None
+diff --git a/tests/test_p2_offline.py b/tests/test_p2_offline.py
+--- a/tests/test_p2_offline.py
++++ b/tests/test_p2_offline.py
+@@ -1,12 +1,14 @@
+ # -*- coding: utf-8 -*-
+-r"""BB-8 P2 离线测试：模拟 MJPEG 流，不连真实摄像头、不启动 P1、不部署。
++r"""BB-8 P2 离线测试：模拟 MJPEG 流 + 真实 Windows 互斥体多线程/多进程，不连真机、不启动 P1。
+ 
+ 运行：
+   C:\Users\王坚\AppData\Local\Programs\Python\Python312\python.exe -B -m unittest discover -s G:\BB8\vision_p2\tests -v
++  G:\openmuse\xiaozhi-server\.venv2\Scripts\python311-venv.exe -B -m unittest discover -s G:\BB8\vision_p2\tests -v
+ """
+ import json
+ import os
+ import socket
++import subprocess
+ import sys
+ import threading
+ import time
+@@ -19,13 +21,16 @@
+ 
+ import p2_frame_source as srcmod  # noqa: E402
+ import p2_vision  # noqa: E402
++from p2_frame_source import MutexBusy, MutexError, MutexOwnerError, _Mutex  # noqa: E402
+ 
+ BRIDGE = r"G:\openmuse\xiaozhi-server\bridge\bridge.py"
++CHILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutex_probe_child.py")
+ 
+ 
+ def make_jpeg(seed=0):
+     """结构合法的小 JPEG（不解码，只测分帧/时间戳）。"""
+-    seg = lambda m, p: bytes([0xFF, m]) + (len(p) + 2).to_bytes(2, "big") + p
++    def seg(m, p):
++        return bytes([0xFF, m]) + (len(p) + 2).to_bytes(2, "big") + p
+     parts = [
+         b"\xff\xd8",
+         seg(0xE0, b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"),
+@@ -38,21 +43,61 @@
+ 
+ 
+ class FakeStreamServer:
+-    """本地 127.0.0.1 假 MJPEG 服务器；可选'只给头不发帧'模拟断流。"""
+-
+-    def __init__(self, jpegs=None, interval=0.05, no_frames=False):
++    """本地 127.0.0.1 假 MJPEG 服务器。
++
++    script 可按连接序号指定行为：
++      "header_only" —— 只回 HTTP 200 + multipart 头，永远不发完整 JPEG；
++      "frames"      —— 正常循环发送 jpegs。
++    """
++
++    def __init__(self, jpegs=None, interval=0.05, no_frames=False, script=None):
+         self.jpegs = jpegs or []
+         self.interval = interval
+         self.no_frames = no_frames
++        self.script = script
++        self.conn_idx = 0
+         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+         self.sock.bind(("127.0.0.1", 0))
+-        self.sock.listen(4)
++        self.sock.listen(8)
+         self.port = self.sock.getsockname()[1]
+         self.stop_evt = threading.Event()
+         self.connections = 0
+         self.thread = threading.Thread(target=self._run, daemon=True)
+         self.thread.start()
++
++    def _mode(self):
++        if self.script:
++            return self.script[min(self.conn_idx, len(self.script) - 1)]
++        return "header_only" if self.no_frames else "frames"
++
++    def _serve_conn(self, conn, mode):
++        try:
++            conn.settimeout(0.5)
++            buf = b""
++            while b"\r\n\r\n" not in buf:
++                chunk = conn.recv(4096)
++                if not chunk:
++                    break
++                buf += chunk
++            conn.sendall(b"HTTP/1.1 200 OK\r\n"
++                         b"Content-Type: multipart/x-mixed-replace; boundary=x\r\n\r\n")
++            if mode == "header_only":
++                while not self.stop_evt.is_set():
++                    time.sleep(0.2)
++                return
++            for j in self.jpegs:
++                if self.stop_evt.is_set():
++                    break
++                conn.sendall(b"--x\r\nContent-Type: image/jpeg\r\n\r\n" + j + b"\r\n")
++                time.sleep(self.interval)
++        except Exception:
++            pass
++        finally:
++            try:
++                conn.close()
++            except Exception:
++                pass
+ 
+     def _run(self):
+         self.sock.settimeout(0.2)
+@@ -63,33 +108,12 @@
+                 continue
+             except OSError:
+                 break
++            mode = self._mode()
++            self.conn_idx += 1
+             self.connections += 1
+-            try:
+-                conn.settimeout(0.5)
+-                buf = b""
+-                while b"\r\n\r\n" not in buf:
+-                    chunk = conn.recv(4096)
+-                    if not chunk:
+-                        break
+-                    buf += chunk
+-                conn.sendall(b"HTTP/1.1 200 OK\r\n"
+-                             b"Content-Type: multipart/x-mixed-replace; boundary=x\r\n\r\n")
+-                if self.no_frames:
+-                    while not self.stop_evt.is_set():
+-                        time.sleep(0.2)
+-                    continue
+-                for j in self.jpegs:
+-                    if self.stop_evt.is_set():
+-                        break
+-                    conn.sendall(b"--x\r\nContent-Type: image/jpeg\r\n\r\n" + j + b"\r\n")
+-                    time.sleep(self.interval)
+-            except Exception:
+-                pass
+-            finally:
+-                try:
+-                    conn.close()
+-                except Exception:
+-                    pass
++            # 每个连接独立线程：重连必须能被 accept，否则测不到真实重连行为
++            threading.Thread(target=self._serve_conn, args=(conn, mode),
++                             daemon=True).start()
+ 
+     def close(self):
+         self.stop_evt.set()
+@@ -108,6 +132,17 @@
+              backoff_s=0.05, mutex_name=name)
+     d.update(kw)
+     return srcmod.SourceConfig(**d)
++
++
++def handle_count():
++    import ctypes
++    from ctypes import wintypes
++    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
++    k32.GetProcessHandleCount.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
++    k32.GetProcessHandleCount.restype = wintypes.BOOL
++    n = wintypes.DWORD(0)
++    k32.GetProcessHandleCount(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(n))
++    return int(n.value)
+ 
+ 
+ class TestFrameParsing(unittest.TestCase):
+@@ -135,6 +170,126 @@
+         self.assertIsNone(st.get(20), "超过 max_age_ms 的帧必须拒绝")
+         self.assertIsNotNone(st.get(1000))
+         self.assertEqual(st.stats()["seq"], 1)
++
++
++class TestWindowsMutexOwnership(unittest.TestCase):
++    """真实 Windows 命名互斥体：同一线程取得/释放，跨线程拒绝，跨进程验证。"""
++
++    def test_same_thread_ownership_and_cross_thread_release_refused(self):
++        name = "Local\\BB8P2Owner_" + uuid.uuid4().hex
++        m = _Mutex(name)
++        box = {}
++
++        def holder():
++            box["state"] = m.acquire_in_current_thread(0)
++            time.sleep(0.45)
++            box["released"] = m.release_owned()
++
++        t = threading.Thread(target=holder, daemon=True)
++        t.start()
++        t0 = time.monotonic()
++        while "state" not in box and time.monotonic() - t0 < 3:
++            time.sleep(0.01)
++        self.assertEqual(box.get("state"), "acquired")
++
++        # 另一线程不能误释放（Windows 要求释放线程=取得线程）
++        with self.assertRaises(MutexOwnerError):
++            m.release_owned()
++
++        result = {}
++
++        def other():
++            m2 = _Mutex(name)
++            try:
++                st = m2.acquire_in_current_thread(0)
++                m2.release_owned()
++                result["v"] = "acquired:" + st
++            except MutexBusy:
++                result["v"] = "busy"
++
++        t2 = threading.Thread(target=other, daemon=True)
++        t2.start()
++        t2.join(timeout=3)
++        self.assertEqual(result.get("v"), "busy", "持锁期间另一线程不得取得")
++
++        t.join(timeout=3)
++        self.assertIn("released", box, "取得线程必须能成功释放")
++        t3 = threading.Thread(target=other, daemon=True)
++        t3.start()
++        t3.join(timeout=3)
++        self.assertTrue(result.get("v", "").startswith("acquired"),
++                        "释放后另一线程必须能正常取得")
++
++    def test_release_mutex_failure_is_not_ignored(self):
++        name = "Local\\BB8P2RelFail_" + uuid.uuid4().hex
++        m = _Mutex(name)
++
++        class FakeCtypes:
++            @staticmethod
++            def get_last_error():
++                return 5
++
++        class FakeK32:
++            @staticmethod
++            def CreateMutexW(a, b, c):
++                return 12345
++
++            @staticmethod
++            def WaitForSingleObject(a, b):
++                return srcmod.WAIT_OBJECT_0
++
++            @staticmethod
++            def ReleaseMutex(a):
++                return False
++
++            @staticmethod
++            def CloseHandle(a):
++                return True
++
++        m._k32 = lambda: (FakeCtypes, FakeK32)
++        self.assertEqual(m.acquire_in_current_thread(0), "acquired")
++        with self.assertRaises(MutexError) as ctx:
++            m.release_owned()
++        self.assertIn("ReleaseMutex 失败", str(ctx.exception))
++        self.assertIsNone(m._handle, "失败后也必须关闭句柄")
++
++    def test_no_handle_leak_over_30_acquire_release_cycles(self):
++        if os.name != "nt":
++            self.skipTest("仅 Windows 有效")
++        name = "Local\\BB8P2Leak_" + uuid.uuid4().hex
++        before = handle_count()
++        for _ in range(30):
++            m = _Mutex(name)
++            m.acquire_in_current_thread(0)
++            m.release_owned()
++        after = handle_count()
++        print("MEASURE mutex_handle_delta=%d (before=%d after=%d)" %
++              (after - before, before, after))
++        self.assertLessEqual(after - before, 2, "30 次真实互斥体循环不得泄漏句柄")
++
++    def test_cross_process_busy_then_ok(self):
++        if os.name != "nt":
++            self.skipTest("仅 Windows 有效")
++        name = "Local\\BB8P2Proc_" + uuid.uuid4().hex
++        m = _Mutex(name)
++        m.acquire_in_current_thread(0)
++        child_env = dict(os.environ)
++        child_env["PYTHONIOENCODING"] = "utf-8"
++        try:
++            r1 = subprocess.run([sys.executable, "-B", CHILD, name],
++                                capture_output=True, text=True, timeout=10,
++                                encoding="utf-8", errors="replace", env=child_env)
++            self.assertTrue((r1.stdout or "").strip().startswith("BUSY"),
++                            "持锁期间另一进程必须拿不到：%r" % r1.stdout)
++        finally:
++            m.release_owned()
++        r2 = subprocess.run([sys.executable, "-B", CHILD, name],
++                            capture_output=True, text=True, timeout=10,
++                            encoding="utf-8", errors="replace", env=child_env)
++        self.assertTrue((r2.stdout or "").strip().startswith("OK"),
++                        "释放后另一进程必须能取得：%r" % r2.stdout)
++        print("MEASURE cross_process busy=%r ok=%r" %
++              (r1.stdout.strip()[:40], r2.stdout.strip()[:40]))
+ 
+ 
+ class TestLiveFrameSource(unittest.TestCase):
+@@ -154,27 +309,62 @@
+             self.assertIn(got[0], jpegs)
+             self.assertGreaterEqual(got[1], 0.0)
+             self.assertLess(got[1], 1000.0)
++            st = fs.stats()
++            self.assertEqual(st["attempts"], 0, "有效帧后失败计数必须为 0")
++            self.assertEqual(st["failures"]["valid_frames"], fs.frames_total)
+             print("MEASURE frame_get_ms=%.1f frame_age_ms=%.1f seq=%d" %
+                   ((time.monotonic() - t0) * 1000.0, got[1], got[2]))
+         finally:
+             fs.stop()
+             srv.close()
+ 
+-    def test_stall_is_bounded_and_falls_back(self):
++    def test_handshake_only_server_hits_retry_bound(self):
++        """每次 HTTP 200 + multipart 握手成功但永无完整帧：必须在上限内 failed。"""
+         srv = FakeStreamServer(no_frames=True)
+-        fs = srcmod.FrameSource(fresh_config(srv, stall_timeout=0.4, read_timeout=0.3,
+-                                             max_attempts=2, backoff_s=0.03))
+-        try:
+-            fs.get(1000)          # 触发 start（无帧时返回 None，属预期）
++        cfg = fresh_config(srv, stall_timeout=0.35, read_timeout=0.3,
++                           max_attempts=3, backoff_s=0.03)
++        fs = srcmod.FrameSource(cfg)
++        try:
++            fs.get(1000)
+             t0 = time.monotonic()
+-            while time.monotonic() - t0 < 5.0 and fs.stats()["status"] != "failed":
++            while time.monotonic() - t0 < 8.0 and fs.stats()["status"] != "failed":
+                 time.sleep(0.05)
+             st = fs.stats()
+-            self.assertEqual(st["status"], "failed", "断流必须在有界重试后停止")
+-            self.assertLessEqual(st["attempts"], 2)
++            self.assertEqual(st["status"], "failed", "握手成功不能当作恢复，必须进入 failed")
++            self.assertLessEqual(st["attempts"], cfg.max_attempts)
++            self.assertGreaterEqual(st["failures"]["no_frame"], cfg.max_attempts)
++            self.assertEqual(st["failures"]["valid_frames"], 0)
+             self.assertIsNone(fs.get(1000))
+-            print("MEASURE stall_exit_ms=%.0f attempts=%d" %
+-                  ((time.monotonic() - t0) * 1000.0, st["attempts"]))
++            print("MEASURE handshake_only_exit_ms=%.0f attempts=%d no_frame=%d connections=%d" %
++                  ((time.monotonic() - t0) * 1000.0, st["attempts"],
++                   st["failures"]["no_frame"], srv.connections))
++        finally:
++            fs.stop()
++            srv.close()
++
++    def test_valid_frame_resets_failure_counter(self):
++        srv = FakeStreamServer([make_jpeg()], interval=0.03,
++                               script=["header_only", "frames"])
++        cfg = fresh_config(srv, stall_timeout=0.35, read_timeout=0.3,
++                           max_attempts=4, backoff_s=0.03)
++        fs = srcmod.FrameSource(cfg)
++        try:
++            fs.get(1000)
++            t0 = time.monotonic()
++            while time.monotonic() - t0 < 8.0:
++                st = fs.stats()
++                if st["failures"]["valid_frames"] >= 1 and st["attempts"] == 0:
++                    break
++                time.sleep(0.05)
++            st = fs.stats()
++            self.assertGreaterEqual(st["failures"]["no_frame"], 1,
++                                    "前一次连接必须因无帧失败")
++            self.assertEqual(st["attempts"], 0, "有效帧必须清零失败计数")
++            self.assertGreaterEqual(st["failures"]["valid_frames"], 1)
++            self.assertEqual(st["status"], "streaming")
++            print("MEASURE recover_ms=%.0f no_frame=%d attempts=%d frames=%d" %
++                  ((time.monotonic() - t0) * 1000.0, st["failures"]["no_frame"],
++                   st["attempts"], st["failures"]["valid_frames"]))
+         finally:
+             fs.stop()
+             srv.close()
+@@ -182,27 +372,30 @@
+     def test_mutex_conflict_never_opens_second_connection(self):
+         srv = FakeStreamServer([make_jpeg()], interval=0.05)
+         cfg = fresh_config(srv)
+-        holder = srcmod._Mutex(cfg.mutex_name)
+-        holder.acquire()
++        holder = _Mutex(cfg.mutex_name)
++        holder.acquire_in_current_thread(0)
+         fs = srcmod.FrameSource(cfg)
+         try:
+-            self.assertFalse(fs.ensure_started())
++            fs.get(1000)
++            t0 = time.monotonic()
++            while time.monotonic() - t0 < 3 and fs.stats()["status"] == "starting":
++                time.sleep(0.02)
+             self.assertEqual(fs.stats()["status"], "mutex_busy")
+             self.assertEqual(srv.connections, 0, "互斥体被占时不允许建立第二条视频连接")
+             self.assertIsNone(fs.get(1000))
+         finally:
+             fs.stop()
+-            holder.release()
++            holder.release_owned()
+             srv.close()
+         fs2 = srcmod.FrameSource(cfg)
+-        self.assertTrue(fs2.ensure_started(), "互斥体释放后必须能重新启动")
++        self.assertTrue(fs2.ensure_started())
+         fs2.stop()
+ 
+     def test_concurrent_getters_are_thread_safe(self):
+         jpegs = [make_jpeg(i) for i in range(8)]
+         srv = FakeStreamServer(jpegs, interval=0.03)
+         fs = srcmod.FrameSource(fresh_config(srv))
+-        results, errors, stop = [], [], threading.Event()
++        results, errors = [], []
+ 
+         def worker():
+             try:
+@@ -210,7 +403,7 @@
+                     f = fs.get(1000)
+                     if f is not None:
+                         results.append(f)
+-                    time.sleep(0.01)   # 给后台读帧线程时间写入首帧
++                    time.sleep(0.01)
+             except Exception as exc:
+                 errors.append(exc)
+ 
+@@ -258,7 +451,6 @@
+         def fake_opener(req, timeout):
+             captured["timeout"] = timeout
+             captured["headers"] = req.headers
+-            captured["body"] = json.loads(req.data.decode())
+             return Resp(json.dumps({"choices": [{"message": {"content": "看到了一个人"}}],
+                                     "usage": {"prompt_tokens": 116, "completion_tokens": 8}}).encode())
+ 
+@@ -290,7 +482,6 @@
+         self.assertIn("if P2_LATEST_FRAME:", code)
+         self.assertIn("img = capture_image()", code, "原抓图回退路径必须保留")
+         self.assertIn("def vision_look(question, recent_user_texts=None):", code)
+-        # P2 分支必须在 capture_image 之前；失败/过期都只是打印后继续原链路
+         p2pos = code.find("if P2_LATEST_FRAME:")
+         cappos = code.find("img = capture_image()")
+         self.assertGreater(cappos, p2pos)
+diff --git a/tests/mutex_probe_child.py b/tests/mutex_probe_child.py
+new file mode 100644
+--- /dev/null
++++ b/tests/mutex_probe_child.py
+@@ -0,0 +1,25 @@
++# -*- coding: utf-8 -*-
++"""真实 Windows 跨进程互斥体探针（子进程用）。
++
++用法：python mutex_probe_child.py <mutex_name>
++输出：OK <state> 或 BUSY <reason>；不连接摄像头、不启动观察器。
++"""
++import os
++import sys
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++if ROOT not in sys.path:
++    sys.path.insert(0, ROOT)
++
++from p2_frame_source import MutexBusy, _Mutex  # noqa: E402
++
++if __name__ == "__main__":
++    m = _Mutex(sys.argv[1])
++    try:
++        state = m.acquire_in_current_thread(200)
++        m.release_owned()
++        print("OK %s" % state)
++    except MutexBusy as exc:
++        print("BUSY %s" % exc)
++    except Exception as exc:  # noqa: BLE001
++        print("ERROR %s: %s" % (type(exc).__name__, exc))

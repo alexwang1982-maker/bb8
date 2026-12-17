@@ -1,0 +1,70 @@
+{
+  "_comment": "BB-8 P1 只读视觉观察器配置。enabled=false 时任何启动方式都不会连摄像头（P1 默认关闭，禁止自动运行）。",
+
+  "enabled": false,
+
+  "camera": {
+    "host": "192.168.1.8",
+    "port": 81,
+    "path": "/stream",
+    "connect_timeout_s": 5.0,
+    "read_timeout_s": 8.0,
+    "stall_timeout_s": 10.0,
+    "max_frame_bytes": 262144,
+    "min_frame_bytes": 0
+  },
+
+  "buffer": {
+    "max_frames": 8,
+    "max_bytes": 4194304
+  },
+
+  "detector": {
+    "enabled": true,
+    "grid_w": 32,
+    "grid_h": 24,
+    "pixel_diff_threshold": 25,
+    "frame_change_ratio": 0.02,
+    "min_consecutive": 2,
+    "quiet_frames": 2,
+    "reference_decay": 0.05,
+    "warmup_frames": 5,
+    "max_above_frames": 30,
+    "rebase_decay": 0.25
+  },
+
+  "events": {
+    "dir": "G:/BB8/data/vision",
+    "max_total": 100,
+    "min_interval_s": 3.0,
+    "dedupe_window_s": 10.0,
+    "dedupe_iou": 0.5,
+    "max_per_minute": 12,
+    "evidence": true,
+    "evidence_subdir": "evidence",
+    "evidence_max_files": 120,
+    "evidence_max_mb": 60
+  },
+
+  "reconnect": {
+    "max_attempts": 20,
+    "backoff_initial_s": 1.0,
+    "backoff_max_s": 30.0,
+    "backoff_jitter": 0.2,
+    "max_consecutive_stalls": 5
+  },
+
+  "runtime": {
+    "max_seconds": 0,
+    "status_interval_s": 30.0,
+    "status_file": "G:/BB8/data/vision/status.json",
+    "stop_file": "G:/BB8/data/vision/observer.stop"
+  },
+
+  "log": {
+    "file": "G:/BB8/data/vision/observer.log",
+    "max_bytes": 5242880,
+    "backup_count": 3,
+    "level": "INFO"
+  }
+}

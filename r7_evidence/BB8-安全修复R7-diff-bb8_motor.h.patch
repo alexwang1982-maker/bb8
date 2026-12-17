@@ -1,0 +1,137 @@
+diff --git "a/D:\\Temp\\opencode\\bb8-safety-r1-20261124\\orig\\bb8_motor.h" "b/D:\\Temp\\opencode\\xiaozhi-src\\xiaozhi-esp32-2.6.0\\main\\boards\\bb8\\bb8_motor.h"
+index 6193c17..216ef25 100644
+--- "a/D:\\Temp\\opencode\\bb8-safety-r1-20261124\\orig\\bb8_motor.h"
++++ "b/D:\\Temp\\opencode\\xiaozhi-src\\xiaozhi-esp32-2.6.0\\main\\boards\\bb8\\bb8_motor.h"
+@@ -3,8 +3,11 @@
+ 
+ #include <driver/gpio.h>
+ #include <driver/ledc.h>
+ #include <esp_log.h>
++#include <esp_err.h>
++#include <atomic>
++#include <functional>
+ 
+ // TB6612 单通道驱动：IN1/IN2 定方向，PWM 调速
+ class Bb8Motor {
+ public:
+@@ -17,9 +20,10 @@ public:
+         io.mode = GPIO_MODE_OUTPUT;
+         io.pull_up_en = GPIO_PULLUP_DISABLE;
+         io.pull_down_en = GPIO_PULLDOWN_DISABLE;
+         io.intr_type = GPIO_INTR_DISABLE;
+-        gpio_config(&io);
++        // R3（要求7）：构造期配置失败属于启动期致命错误，直接终止并报出
++        ESP_ERROR_CHECK(gpio_config(&io));
+ 
+         gpio_set_level(in1_, 0);
+         gpio_set_level(in2_, 0);
+ 
+@@ -28,9 +32,9 @@ public:
+         timer_cfg.duty_resolution = LEDC_TIMER_10_BIT;
+         timer_cfg.timer_num = timer_;
+         timer_cfg.freq_hz = 20000;   // 20kHz，避开人耳
+         timer_cfg.clk_cfg = LEDC_AUTO_CLK;
+-        ledc_timer_config(&timer_cfg);
++        ESP_ERROR_CHECK(ledc_timer_config(&timer_cfg));
+ 
+         ledc_channel_config_t ch_cfg = {};
+         ch_cfg.gpio_num = pwm_;
+         ch_cfg.speed_mode = LEDC_LOW_SPEED_MODE;
+@@ -38,13 +42,22 @@ public:
+         ch_cfg.intr_type = LEDC_INTR_DISABLE;
+         ch_cfg.timer_sel = timer_;
+         ch_cfg.duty = 0;
+         ch_cfg.hpoint = 0;
+-        ledc_channel_config(&ch_cfg);
++        ESP_ERROR_CHECK(ledc_channel_config(&ch_cfg));
+     }
+ 
++    // R3/R4（要求7/5）：底层硬件错误回调。回调在 SetSpeed/Brake 的调用者上下文执行
++    // （通常处于安全层 safety_mutex_ 临界区内），因此回调体内【禁止】再取任何锁，
++    // 只允许做无锁的原子标记（R4：pending 标记，由 MotorStart/SafetyClearAll 检查）。
++    void SetHwErrorCallback(std::function<void()> cb) { on_hw_error_ = std::move(cb); }
++
+     // speed: -100..100，正=正转，负=反转，0=滑行停
+-    void SetSpeed(int speed) {
++    // R4（要求5）：返回 true = 占空比已成功写入生效；false = 底层 LEDC 写入失败：
++    // 已回调 on_hw_error_（仅置 pending 原子标记，无锁）、镜像未更新。方向脚可能
++    // 已改变而占空比停留在旧值——调用方必须在持有的 safety_mutex_ 锁内立即
++    // 双电机刹车 + 故障锁存，不得等待 20ms/100ms 轮询升级。
++    bool SetSpeed(int speed) {
+         if (speed > 100) speed = 100;
+         if (speed < -100) speed = -100;
+ 
+         if (speed > 0) {
+@@ -58,38 +71,61 @@ public:
+             gpio_set_level(in2_, 0);
+         }
+ 
+         int duty = (speed < 0 ? -speed : speed) * 1023 / 100;
+-        ledc_set_duty(LEDC_LOW_SPEED_MODE, channel_, duty);
+-        ledc_update_duty(LEDC_LOW_SPEED_MODE, channel_);
+-        speed_ = speed;
++        // R3（要求7）：底层写入必须核实成功。失败时进入安全故障处理（回调），
++        // 且不得更新软件 speed 镜像（此时实际占空比未知/未变，镜像保持旧值，
++        // 由安全层锁存故障并刹停一切运动）。
++        esp_err_t e1 = ledc_set_duty(LEDC_LOW_SPEED_MODE, channel_, duty);
++        esp_err_t e2 = ledc_update_duty(LEDC_LOW_SPEED_MODE, channel_);
++        if (e1 != ESP_OK || e2 != ESP_OK) {
++            ESP_LOGE("Bb8Motor", "SetSpeed hw error ch=%d duty=%d: set=%s update=%s",
++                     (int)channel_, duty, esp_err_to_name(e1), esp_err_to_name(e2));
++            if (on_hw_error_) on_hw_error_();
++            return false;
++        }
++        speed_.store(speed, std::memory_order_relaxed);
++        return true;
+     }
+ 
+-    // 刹车：两脚同时拉高（TB6612 的 short brake）
+-    void Brake() {
++    // 刹车：两脚同时拉高（TB6612 的 short brake）。返回值语义同 SetSpeed（R4 要求5）。
++    bool Brake() {
+         gpio_set_level(in1_, 1);
+         gpio_set_level(in2_, 1);
+-        ledc_set_duty(LEDC_LOW_SPEED_MODE, channel_, 0);
+-        ledc_update_duty(LEDC_LOW_SPEED_MODE, channel_);
+-        speed_ = 0;
++        // R3（要求7）：与 SetSpeed 相同的错误处理策略
++        esp_err_t e1 = ledc_set_duty(LEDC_LOW_SPEED_MODE, channel_, 0);
++        esp_err_t e2 = ledc_update_duty(LEDC_LOW_SPEED_MODE, channel_);
++        if (e1 != ESP_OK || e2 != ESP_OK) {
++            ESP_LOGE("Bb8Motor", "Brake hw error ch=%d: set=%s update=%s",
++                     (int)channel_, esp_err_to_name(e1), esp_err_to_name(e2));
++            if (on_hw_error_) on_hw_error_();
++            return false;
++        }
++        speed_.store(0, std::memory_order_relaxed);
++        return true;
+     }
+ 
+-    inline int speed() const { return speed_; }
++    // 2026-11-24 R2（缺陷7）：speed_ 被 MCP 工具（主任务）、跟随任务、看门狗任务
++    // 并发读写，改为 atomic 消除数据竞争。
++    inline int speed() const { return speed_.load(std::memory_order_relaxed); }
+ 
+     // 调试用：把三个脚的实际电平读回来（输出脚也能读，读到的是焊盘真实电平）
+     void LogPins(const char* tag) const {
+         ESP_LOGW("Bb8Motor", "%s: IN1(gpio%d)=%d IN2(gpio%d)=%d PWM(gpio%d)=%d speed=%d",
+                  tag, (int)in1_, gpio_get_level(in1_),
+                  (int)in2_, gpio_get_level(in2_),
+-                 (int)pwm_, gpio_get_level(pwm_), speed_);
++                 (int)pwm_, gpio_get_level(pwm_), speed_.load(std::memory_order_relaxed));
+     }
+ 
+ private:
+     gpio_num_t in1_;
+     gpio_num_t in2_;
+     gpio_num_t pwm_;
+     ledc_timer_t timer_;
+     ledc_channel_t channel_;
+-    int speed_ = 0;
++    // 2026-11-24 R2（缺陷7）：跨任务读写的速度镜像，atomic 化
++    std::atomic<int> speed_{0};
++    // R3（要求7）：底层硬件错误回调（回调体内禁止取锁）
++    std::function<void()> on_hw_error_;
+ };
+ 
+ #endif // __BB8_MOTOR_H__

@@ -1,0 +1,90 @@
+BB-8 Safety R7 static invariants  2026-11-25 (checker v8, parse-based; FinishStatus + pending preservation)
+PASS  P.SafeSetSpeed 解析成功                                  
+PASS  P.MotorStart 解析成功                                    
+PASS  P.MotorFinish 解析成功                                   
+PASS  P.MotorBrakeNow 解析成功                                 
+PASS  P.InLockLatchHwFaults 解析成功                           
+PASS  P.TriggerEstop 解析成功                                  
+PASS  P.TriggerImpact 解析成功                                 
+PASS  P.TriggerDriveFault 解析成功                             
+PASS  P.TriggerHeadFault 解析成功                              
+PASS  P.SafetyClearAll 解析成功                                
+PASS  P.WatchdogTask 解析成功                                  
+PASS  P.MoveHeadBlocking 解析成功                              
+PASS  P.MoveDriveBlocking 解析成功                             
+PASS  P.CenterHead 解析成功                                    
+PASS  P.BehaviorTask 解析成功                                  
+PASS  P.StopHeadIfIdle 解析成功                                
+PASS  P.StatusJson 解析成功                                    
+PASS  C1.1 CenterHead 返回 CenterResult（不再返回 bool）           
+PASS  C1.2 代次校验是第一个判定（先于锁存与已在中位）                           
+PASS  C1.3 kAlreadyCentered 在代次校验之后返回（成功路径先验代次）            
+PASS  C1.4 中位触发成功路径：MotorFinish 后先验代次+锁存再返回成功              
+PASS  C1.5 六个结果全部出现，无 bool 泄漏                              
+PASS  C1.6 MotorStart 拒绝按 StartStatus 如实归因（非 gen 现值猜测）     
+PASS  C1.7 head.center 按 CenterResult 分型上报（6 个 case）       
+PASS  C1.8 旧命令不得报成功（kStaleCommand → refused 文本）            
+PASS  W1.1 McpRequestContext 含 safety_gen 字段               
+PASS  W1.2 DoToolCall 在 Schedule 之前捕获代次                    capture=747 schedule=750
+PASS  W1.3 包装器/selftest/CenterHead 内无重新捕获                  
+PASS  W1.4 GenSnapshot 恰 3 处（定义/跟随tick/来源注册）               
+PASS  W1.5 代次初值 1（0=哨兵）                                    
+PASS  W2.2 MotorStart 单临界区顺序：锁→代次→锁存→pending→输出            lock=154 gen=291 latch=552 pending=1071 write=1474
+PASS  W2.5 输出写失败立即锁内锁存                                     
+PASS  W3.1 selftest 代次来自 context（无 GenSnapshot）            
+PASS  W3.2 四步透传同一 gen                                      
+PASS  W3.6 步骤间代次校验 3 处                                     
+PASS  W3.7 selftest 全程 head_mutex_                         
+PASS  W4.1 解锁拒绝 pending hw error                           
+PASS  W4.2 pending 拒绝先于任何 exchange                         
+PASS  W4.4 SafetyClearAll 无 hw_err 写操作                     
+PASS  W5.1 SetSpeed/Brake 返回 bool                          
+PASS  W5.2 失败路径回调+return false                             
+PASS  W5.3 镜像仅成功路径更新                                       
+PASS  W5.4 四原语即时 InLockLatchHwFaults                       
+PASS  W5.5 InLockLatchHwFaults 双刹+双故障+gen+++清账+清pending    
+PASS  W5.7 回调无锁（仅原子 store）                                 
+PASS  W6.1 BootSelfTestTask 已删除                            
+PASS  W6.2 PromoteHwFaults 已删除                             
+PASS  W6.3 SetSpeed 调用仅在锁内白名单原语                            calls=['m', 'm', 'm'] bad=[]
+PASS  W6.4 Brake 调用仅在锁内白名单原语/触发器                           bad=[]
+PASS  W6.5 bb8_board.cc 无 LEDC/电机 GPIO 写                   
+PASS  W6.6 bb8_motor.h 为唯一驱动写入点                            
+PASS  W7.1 ContextToolCallback 为 std::function             
+PASS  W7.2 McpServer 提供 SetSafetyGenSource                 
+PASS  W7.3 板级构造注册来源                                        
+PASS  W7.4 self.motor.drive 为 context 回调并读取代次              
+PASS  W7.4 self.head.turn 为 context 回调并读取代次                
+PASS  W7.4 self.head.center 为 context 回调并读取代次              
+PASS  W7.4 self.selftest.motor 为 context 回调并读取代次           
+PASS  R.1 跟随 tick 使用当前代次                                   
+PASS  R.2 跟随默认关闭                                           
+PASS  R.3 触发器关跟随+双刹（R7 成功清 pending/失败置故障）+清账               
+PASS  R.4 解锁逐语句 exchange（无短路）                              
+PASS  R.5 解锁递增代次                                           
+PASS  R.6 Watchdog 故障锁内直接置位                                
+PASS  R.7 StatusJson 暴露 safety_gen                         
+PASS  R.8 无 self.safety.reset 工具                           
+PASS  R.9 三采样多数表决统一判定                                      
+PASS  R.10 speed_ 为 atomic                                 
+PASS  R.11 锁序 head_mutex_ → safety_mutex_ 无逆序              
+PASS  R.12 驱动轮命令钳制                                         
+PASS  F1.1 MotorFinish 返回 FinishStatus 三态（kOk/kSafetyLatched/kHwWriteFail） 
+PASS  F1.2 锁存检查/刹车/归因在同一临界区内（锁在判定之前）                       
+PASS  F1.3 MotorBrakeNow 返回 bool 且失败路径 return false        
+PASS  F2.1 MoveHeadBlocking 仅 kOk 报 kMoved（锁存/写失败→kStoppedSafety） 
+PASS  F2.2 MoveDriveBlocking 仅 kOk 报 kDone（锁存/写失败→kStoppedSafety） 
+PASS  F2.3 无无条件收尾后报成功（旧模式消除）                               
+PASS  F3.1 CenterHead 两处收尾均按 != kOk 检查                     
+PASS  F3.2 收尾非 kOk→kSafetyStopped（先于 kCentered）            
+PASS  F4.1 motor.stop 刹车失败如实返回失败                           
+PASS  F5.1 A+/A- 使用 else-if 单分支（限位停止不重复记 entry limit）      
+PASS  F5.2 旧双记录模式已消除                                       
+PASS  G1.1 InLockLatchHwFaults 分别记录两路刹车结果                  
+PASS  G1.2 仅成功路清除对应 pending（无无条件清）                         
+PASS  G1.3 日志按真实结果分型（不再无条件声称双刹成功）                          
+PASS  G2.1 四个触发器成功才清 pending、失败置故障                         
+PASS  G2.2 看门狗锁定态每 tick 重试双刹并成功清 pending                   
+PASS  G2.3 看门狗不调用 InLockLatchHwFaults（避免每 tick gen++ 与日志刷屏） 
+PASS  G2.4 看门狗日志按翻转去抖                                      
+TOTAL=88 PASS=88 FAIL=0

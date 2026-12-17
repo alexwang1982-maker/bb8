@@ -1,0 +1,1254 @@
+diff --git "a/D:\\Temp\\opencode\\bb8-safety-r1-20261124\\orig\\bb8_board.cc" "b/D:\\Temp\\opencode\\xiaozhi-src\\xiaozhi-esp32-2.6.0\\main\\boards\\bb8\\bb8_board.cc"
+index 29ecc8c..d394f74 100644
+--- "a/D:\\Temp\\opencode\\bb8-safety-r1-20261124\\orig\\bb8_board.cc"
++++ "b/D:\\Temp\\opencode\\xiaozhi-src\\xiaozhi-esp32-2.6.0\\main\\boards\\bb8\\bb8_board.cc"
+@@ -113,32 +113,430 @@ private:
+     // 只做头部跟随，不驱动轮子。安全约束：
+     //   默认 false、断电不记忆、任何急停/显式动作自动关、数据过期自动关。
+     // 跟随模式（2026-11-22）：0=关 1=一直开 2=对话中自动（默认）
+     // 用户要求"对话跟随"：唤醒后 listening/speaking 期间自动跟，无需再喊"看着我"。
+-    std::atomic<int> follow_mode_{2};
++    //
++    // 2026-11-24 安全修复（审计⑦）：默认改为 0（完全关闭）。跟随只能通过
++    // self.behavior.set 显式开启，开机绝不自动启动。
++    std::atomic<int> follow_mode_{0};
+     std::atomic<int64_t> behavior_suppress_until_{0};
+     std::mutex head_mutex_;           // 头部动作互斥：语音指令优先，跟随用 try_lock
+ 
++    // ---------- 安全层（R3：代次令牌 + 全程持锁账目 + 硬件故障升级）----------
++    // R2 的 safety_mutex_ 全序模型保留；R3 新增：
++    //   - safety_gen_（要求2）：单调递增安全代次。任一 Trigger* 与 SafetyClearAll
++    //     在锁内 fetch_add。运动命令在入队出队后（工具处理器开头）捕获代次，
++    //     启动/20ms 轮询/步骤间校验；代次失配 = 旧命令，锁内刹车并返回失败终态。
++    //     BOOT 解锁也递增代次 → 旧任务和旧命令在解锁后同样不得恢复。
++    //   - MotorStart/MotorFinish/MotorBrakeNow（要求5）：输出 + deadline + 连续运行
++    //     账目在锁内一次成型/一次清除；Watchdog 读-判-动全程持锁，消除不一致窗口。
++    //   - Trigger* 一律双电机刹车（要求6）。
++    //   - 硬件错误升级（要求7）：Bb8Motor 回调只置原子标记（回调发生在持锁的
++    //     SetSpeed 内，禁止取锁），pending 由 MotorStart/SafetyClearAll 检查并由
++//     InLockLatchHwFaults 在锁内即时升级为故障锁存。
++    // 停止优先级（高 → 低）：
++    //   1. estop_         锁定急停：按头长按 / self.motor.brake_now
++    //   2. impact_latched_ IMPACT 锁存：到期不自动恢复，仅 BOOT 长按解锁
++    //   3. drive_fault_   驱动轮看门狗故障（超时/连续超限/硬件错误）
++    //   4. head_fault_    头部看门狗故障（超时/硬件错误）
++    //   5. 限位（方向性）/ inhibit 最短禁止窗
++    //   6. 普通运动命令
++    // 唯一解锁入口：SafetyClearAll()，仅 BOOT 物理长按，含前置条件检查（要求3）。
++    // 没有编码器：以上全部是"开关 + 时间"级保护，不是闭环。
++    std::mutex safety_mutex_;
++    std::atomic<bool> estop_{false};
++    std::atomic<bool> impact_latched_{false};
++    std::atomic<bool> drive_fault_{false};
++    std::atomic<bool> head_fault_{false};
++    std::atomic<int64_t> motion_inhibit_until_{0};   // IMPACT 最短禁止窗（状态可见）
++    std::atomic<uint32_t> safety_gen_{1};            // R3/R4（要求2）：安全事件代次；1 起，0=无来源哨兵（校验必拒）
++    // 硬件错误 pending 标记（Bb8Motor 回调在持锁的 SetSpeed/Brake 内置位，
++    // 无锁无递归；InLockLatchHwFaults 锁内升级为故障锁存并清除；R4 要求2/4/5）
++    std::atomic<bool> hw_err_head_{false};
++    std::atomic<bool> hw_err_drive_{false};
++    // 看门狗账目（us 时基）：deadline=当前命令截止时刻；on_since=驱动轮本次连续运行起点
++    std::atomic<int64_t> drive_deadline_us_{0};
++    std::atomic<int64_t> drive_on_since_us_{0};
++    std::atomic<int64_t> head_deadline_us_{0};
++
++    bool SafetyLatchActive() const {
++        return estop_.load() || impact_latched_.load() ||
++               drive_fault_.load() || head_fault_.load();
++    }
++    bool MotionInhibited() const {
++        return esp_timer_get_time() < motion_inhibit_until_.load();
++    }
++    // R3（要求2）：代次快照与校验
++    uint32_t GenSnapshot() const {
++        return safety_gen_.load(std::memory_order_relaxed);
++    }
++    bool GenValid(uint32_t gen) const {
++        return safety_gen_.load(std::memory_order_relaxed) == gen;
++    }
++    // R4/R7（要求2）：锁内硬件故障升级。仅供已持有 safety_mutex_ 的原语调用
++    // （本函数绝不取锁）。双电机刹车 + 双故障锁存 + gen++ + 清账目。
++    // R7 修复：分别记录两路刹车结果——只有对应路刹车成功才清除该路 pending；
++    // 二次刹车失败时保留对应硬件错误信息（不丢失），日志按真实结果分型，
++    // 不得把"锁存成功"表述为"两台电机均已刹车成功"。
++    void InLockLatchHwFaults(const char* why) {
++        drive_fault_.store(true);
++        head_fault_.store(true);
++        safety_gen_.fetch_add(1, std::memory_order_relaxed);
++        bool head_ok = head_motor_.Brake();
++        bool drive_ok = drive_motor_.Brake();
++        head_deadline_us_.store(0);
++        drive_deadline_us_.store(0);
++        drive_on_since_us_.store(0);
++        if (head_ok) hw_err_head_.store(false);   // 仅成功路清除 pending
++        if (drive_ok) hw_err_drive_.store(false);
++        if (head_ok && drive_ok) {
++            ESP_LOGE(TAG, "hw fault latched; both motors short-braked OK: %s (gen->%u)",
++                     why, (unsigned)safety_gen_.load());
++        } else {
++            ESP_LOGE(TAG, "hw fault latched; brake FAILED head=%s drive=%s "
++                          "(pending kept for failed side): %s (gen->%u)",
++                     head_ok ? "ok" : "FAIL", drive_ok ? "ok" : "FAIL",
++                     why, (unsigned)safety_gen_.load());
++        }
++    }
++
++    // ---- 锁内输出原语（全部电机输出的唯一路径，R3 要求5/8）----
++
++    // 受控速度输出（零速/收尾/StopHeadIfIdle 用）：锁定态下非零速度→拒绝并保持刹车；
++    // 锁定态下归零→short brake（不是 coast），杜绝急停被滑行覆盖。
++    // R4（要求5）：底层写入失败立即锁内故障锁存。
++    bool SafeSetSpeed(Bb8Motor& m, int speed) {
++        std::lock_guard<std::mutex> lk(safety_mutex_);
++        if (SafetyLatchActive()) {
++            if (!m.Brake()) InLockLatchHwFaults("brake failed while latched");
++            if (speed != 0) {
++                ESP_LOGW(TAG, "motor output refused: safety latch (estop=%d impact=%d dfault=%d hfault=%d)",
++                         (int)estop_.load(), (int)impact_latched_.load(),
++                         (int)drive_fault_.load(), (int)head_fault_.load());
++                return false;
++            }
++            return true;
++        }
++        if (!m.SetSpeed(speed)) {
++            InLockLatchHwFaults("ledc write failed (SafeSetSpeed)");
++            return false;
++        }
++        return true;
++    }
++
++    // R5（要求1）：MotorStart 返回拒绝原因枚举。CenterHead 等分型调用方据此
++    // 如实归因——修复 R4 缺陷：写失败（gen 被故障锁存递增）曾被误归因为
++    // "旧命令"。MoveHeadBlocking/MoveDriveBlocking 将非 kStarted 统一折算为
++    // kBlockedSafety/kRefused（其工具文案已含 stale 说明）。
++    enum class StartStatus {
++        kStarted,       // 已通过全部四查并成功写输出
++        kStaleGen,      // 代次失配（旧命令）
++        kSafetyLatch,   // 安全锁存（estop/impact/fault）
++        kHwPending,     // 硬件错误 pending 存在
++        kHwWriteFail,   // 底层 LEDC 写失败（已在锁内双刹+双故障锁存）
++    };
++
++    // R4（要求2/5）：受控启动——在【同一个】safety_mutex_ 临界区内按序校验：
++    //   1) expected_gen 与当前代次一致（入队前捕获的代次；失配=旧命令，永久拒绝）
++    //   2) 全部安全锁存清除
++    //   3) hw_err_head_/hw_err_drive_ pending 不存在
++    // 全部通过后才写电机输出并启动账目；输出失败立即锁内故障锁存。
++    // 不存在"先放锁再启动"或"启动后再校验"的窗口。
++    StartStatus MotorStart(Bb8Motor& m, int speed, int run_ms, uint32_t expected_gen,
++                           std::atomic<int64_t>& deadline_us, int64_t margin_ms,
++                           std::atomic<int64_t>* on_since_us) {
++        std::lock_guard<std::mutex> lk(safety_mutex_);
++        deadline_us.store(0);
++        if (on_since_us) on_since_us->store(0);
++        if (!GenValid(expected_gen)) {
++            ESP_LOGW(TAG, "motor start refused: stale command (expected_gen=%u current=%u)",
++                     (unsigned)expected_gen, (unsigned)safety_gen_.load());
++            return StartStatus::kStaleGen;
++        }
++        if (SafetyLatchActive()) {
++            if (!m.Brake()) InLockLatchHwFaults("brake failed while latched");
++            if (speed != 0) {
++                ESP_LOGW(TAG, "motor start refused: safety latch (estop=%d impact=%d dfault=%d hfault=%d)",
++                         (int)estop_.load(), (int)impact_latched_.load(),
++                         (int)drive_fault_.load(), (int)head_fault_.load());
++                return StartStatus::kSafetyLatch;
++            }
++            return StartStatus::kStarted;
++        }
++        if (hw_err_head_.load() || hw_err_drive_.load()) {
++            // pending 存在：立即锁内升级为故障锁存（不留绕过窗口），拒绝启动
++            InLockLatchHwFaults("pending hw error at motor start");
++            return StartStatus::kHwPending;
++        }
++        int64_t now = esp_timer_get_time();
++        deadline_us.store(now + (int64_t)run_ms * 1000 + margin_ms * 1000);
++        if (on_since_us) on_since_us->store(now);
++        if (!m.SetSpeed(speed)) {
++            // R4（要求5）：写失败（方向脚可能已变而占空比未更新）→ 立即双刹+锁存
++            InLockLatchHwFaults("ledc write failed on motor start");
++            return StartStatus::kHwWriteFail;
++        }
++        return StartStatus::kStarted;
++    }
++
++    // R7（要求1）：MotorFinish 返回三态，区分"正常完成/进入时已锁存/写失败"。
++    // 检查、刹车、归因全部在同一 safety_mutex_ 临界区内完成（Trigger* 同样取该锁，
++    // 无法在检查与刹车之间插入），返回值本身即锁内归因结果。
++    enum class FinishStatus {
++        kOk,             // 无锁存且收尾写成功（coast/brake 均成功）
++        kSafetyLatched,  // 进入时已存在安全锁存（本次刹车可能成功，但事件已发生）
++        kHwWriteFail,    // 收尾写失败（已 InLockLatchHwFaults：双刹+双故障+gen++）
++    };
++
++    // R3/R4/R5/R7：受控正常收尾——无锁存则 coast，已锁存则 short brake；清 deadline/账目。
++    // 只有 kOk 才代表正常完成；调用方必须把 kSafetyLatched/kHwWriteFail 映射为安全停止。
++    FinishStatus MotorFinish(Bb8Motor& m, std::atomic<int64_t>& deadline_us,
++                             std::atomic<int64_t>* on_since_us) {
++        std::lock_guard<std::mutex> lk(safety_mutex_);
++        deadline_us.store(0);
++        if (on_since_us) on_since_us->store(0);
++        if (SafetyLatchActive()) {
++            if (!m.Brake()) { InLockLatchHwFaults("brake failed on finish"); return FinishStatus::kHwWriteFail; }
++            return FinishStatus::kSafetyLatched;   // 刹车成功 ≠ 正常完成：事件已发生
++        }
++        if (!m.SetSpeed(0)) { InLockLatchHwFaults("coast failed on finish"); return FinishStatus::kHwWriteFail; }
++        return FinishStatus::kOk;
++    }
++
++    // 锁内安全刹车 + 清账目（急停/限位/IMPACT/代次失配统一走这里）。
++    // R5 收口：返回 bool；失败已锁存双故障+gen++（同上，供 motor.stop 如实上报）。
++    bool MotorBrakeNow(Bb8Motor& m, std::atomic<int64_t>& deadline_us,
++                       std::atomic<int64_t>* on_since_us) {
++        std::lock_guard<std::mutex> lk(safety_mutex_);
++        deadline_us.store(0);
++        if (on_since_us) on_since_us->store(0);
++        if (!m.Brake()) { InLockLatchHwFaults("brake failed on safety stop"); return false; }
++        return true;
++    }
++
++    // ---- 安全事件触发原语（锁内置位 + 双电机刹车 + 代次递增，R3 要求2/6）----
++
++    void TriggerEstop(const char* why) {
++        {
++            std::lock_guard<std::mutex> lk(safety_mutex_);
++            estop_.store(true);
++            safety_gen_.fetch_add(1, std::memory_order_relaxed);
++            if (head_motor_.Brake()) hw_err_head_.store(false); else head_fault_.store(true);
++            if (drive_motor_.Brake()) hw_err_drive_.store(false); else drive_fault_.store(true);
++            head_deadline_us_.store(0);
++            drive_deadline_us_.store(0);
++            drive_on_since_us_.store(0);
++        }
++        follow_mode_.store(0);
++        ESP_LOGW(TAG, "EMERGENCY STOP latched: %s (physical BOOT long-press to reset)", why);
++    }
++
++    void TriggerImpact() {
++        {
++            std::lock_guard<std::mutex> lk(safety_mutex_);
++            impact_latched_.store(true);   // 锁存，不自动恢复
++            motion_inhibit_until_.store(esp_timer_get_time() +
++                                        (int64_t)BB8_IMPACT_INHIBIT_MS * 1000); // 最短禁止窗
++            safety_gen_.fetch_add(1, std::memory_order_relaxed);
++            if (head_motor_.Brake()) hw_err_head_.store(false); else head_fault_.store(true);
++            if (drive_motor_.Brake()) hw_err_drive_.store(false); else drive_fault_.store(true);
++            head_deadline_us_.store(0);
++            drive_deadline_us_.store(0);
++            drive_on_since_us_.store(0);
++        }
++        follow_mode_.store(0);
++        ESP_LOGW(TAG, "IMPACT latched: motion blocked until physical BOOT long-press reset");
++    }
++
++    void TriggerDriveFault(const char* why) {
++        // R3（要求6）：任一全局故障 → 立即双电机刹车 + 清全部账目
++        {
++            std::lock_guard<std::mutex> lk(safety_mutex_);
++            drive_fault_.store(true);
++            safety_gen_.fetch_add(1, std::memory_order_relaxed);
++            if (head_motor_.Brake()) hw_err_head_.store(false); else head_fault_.store(true);
++            if (drive_motor_.Brake()) hw_err_drive_.store(false); else drive_fault_.store(true);
++            head_deadline_us_.store(0);
++            drive_deadline_us_.store(0);
++            drive_on_since_us_.store(0);
++        }
++        ESP_LOGE(TAG, "drive fault latched: %s (physical BOOT long-press to reset)", why);
++    }
++
++    void TriggerHeadFault(const char* why) {
++        // R3（要求6）：同上
++        {
++            std::lock_guard<std::mutex> lk(safety_mutex_);
++            head_fault_.store(true);
++            safety_gen_.fetch_add(1, std::memory_order_relaxed);
++            if (head_motor_.Brake()) hw_err_head_.store(false); else head_fault_.store(true);
++            if (drive_motor_.Brake()) hw_err_drive_.store(false); else drive_fault_.store(true);
++            head_deadline_us_.store(0);
++            drive_deadline_us_.store(0);
++            drive_on_since_us_.store(0);
++        }
++        ESP_LOGE(TAG, "head fault latched: %s (physical BOOT long-press to reset)", why);
++    }
++
++    // 唯一解锁入口：仅 BOOT 物理按键长按调用（R3 要求1/2/3）。
++    void SafetyClearAll() {
++        // 要求3：解锁前置条件——急停/IMPACT 输入已释放。先锁外稳定判定（含去抖延时）。
++        if (ReadSwitchStable(HEAD_PRESS_GPIO)) {
++            ESP_LOGW(TAG, "unlock refused: head press still active");
++            return;
++        }
++        if (ReadSwitchStable(IMPACT_GPIO)) {
++            ESP_LOGW(TAG, "unlock refused: IMPACT still active");
++            return;
++        }
++        std::lock_guard<std::mutex> lk(safety_mutex_);
++        // 锁内快速复核：输入原始电平（锁内不可延时，用单次读）+ 双电机必须已停止
++        if (ReadSwitch(HEAD_PRESS_GPIO) || ReadSwitch(IMPACT_GPIO)) {
++            ESP_LOGW(TAG, "unlock refused: safety input active (re-check)");
++            return;
++        }
++        // R4（要求4）：硬件错误 pending 存在时拒绝解锁（不消除 pending，
++        // 由下次 MotorStart 触发锁内升级；杜绝"解锁与启动之间绕过"）
++        if (hw_err_head_.load() || hw_err_drive_.load()) {
++            ESP_LOGW(TAG, "unlock refused: pending hardware error not yet resolved");
++            return;
++        }
++        if (head_motor_.speed() != 0 || drive_motor_.speed() != 0) {
++            ESP_LOGW(TAG, "unlock refused: motors still moving (head=%d drive=%d)",
++                     head_motor_.speed(), drive_motor_.speed());
++            return;
++        }
++        // 要求1：四个锁存逐个独立 exchange，禁止短路表达式（短路会跳过后续 exchange）
++        bool had_estop  = estop_.exchange(false);
++        bool had_impact = impact_latched_.exchange(false);
++        bool had_dfault = drive_fault_.exchange(false);
++        bool had_hfault = head_fault_.exchange(false);
++        motion_inhibit_until_.store(0);
++        drive_on_since_us_.store(0);
++        drive_deadline_us_.store(0);
++        head_deadline_us_.store(0);
++        // 要求2：解锁同样递增代次——解锁前已入队/在飞的旧命令与旧任务不得恢复
++        safety_gen_.fetch_add(1, std::memory_order_relaxed);
++        ESP_LOGW(TAG, "safety latch cleared by PHYSICAL BOOT long-press "
++                      "(estop=%d impact=%d dfault=%d hfault=%d, gen->%u)",
++                 (int)had_estop, (int)had_impact, (int)had_dfault, (int)had_hfault,
++                 (unsigned)safety_gen_.load());
++    }
++
++    // ---------- 看门狗（R3 要求5/6：读-判-动全程持锁）----------
++    // 100ms 周期独立任务。整个"读 speed/deadline/on_since → 判定 → 置位故障 →
++    // 双电机刹车 → 清账目"序列在同一 safety_mutex_ 临界区内完成，与写侧互斥，
++    // 不存在不一致快照。故障路径不调用 Trigger*（非递归锁，避免重入死锁），
++    // 而是锁内直接置位 + gen++。
++    static void WatchdogTaskEntry(void* arg) {
++        static_cast<Bb8Board*>(arg)->WatchdogTask();
++    }
++    void WatchdogTask() {
++        while (true) {
++            vTaskDelay(pdMS_TO_TICKS(100));
++            // R4：pending 硬件错误不再经看门狗轮询升级——全部输出原语在锁内即时
++            // 处理写失败（MotorStart/MotorFinish/MotorBrakeNow/SafeSetSpeed/InLockLatchHwFaults）。
++            std::lock_guard<std::mutex> lk(safety_mutex_);
++            int64_t now = esp_timer_get_time();
++            int ds = drive_motor_.speed();
++            if (ds != 0) {
++                bool timeout = now > drive_deadline_us_.load();
++                int64_t on_since = drive_on_since_us_.load();
++                bool over = on_since > 0 &&
++                            (now - on_since) > (int64_t)BB8_DRIVE_MAX_CONTINUOUS_MS * 1000;
++                if (timeout || over) {
++                    drive_fault_.store(true);
++                    safety_gen_.fetch_add(1, std::memory_order_relaxed);
++                    ESP_LOGE(TAG, "drive watchdog fault: %s (gen->%u)",
++                             timeout ? "command timeout" : "max continuous run",
++                             (unsigned)safety_gen_.load());
++                }
++            }
++            if (head_motor_.speed() != 0 && now > head_deadline_us_.load()) {
++                head_fault_.store(true);
++                safety_gen_.fetch_add(1, std::memory_order_relaxed);
++                ESP_LOGE(TAG, "head watchdog fault: command timeout (gen->%u)",
++                         (unsigned)safety_gen_.load());
++            }
++            if (SafetyLatchActive()) {
++                // R3/R4/R7：锁定态兜底——每 100ms 重试双电机刹车（幂等）。成功则
++                // 清除该路 pending（恢复路径）；失败则保留 pending（不丢失错误信息）。
++                // 日志仅在状态翻转时输出，避免 10Hz 刷屏。
++                bool h_ok = head_motor_.Brake();
++                bool d_ok = drive_motor_.Brake();
++                if (h_ok) hw_err_head_.store(false);
++                if (d_ok) hw_err_drive_.store(false);
++                drive_on_since_us_.store(0);
++                drive_deadline_us_.store(0);
++                head_deadline_us_.store(0);
++                static bool last_brake_fail = false;   // 仅日志去抖（本任务内静态）
++                bool fail = !h_ok || !d_ok;
++                if (fail != last_brake_fail) {
++                    if (fail) {
++                        ESP_LOGE(TAG, "watchdog: latched-state brake FAILED head=%s drive=%s "
++                                      "(pending kept for failed side)",
++                                 h_ok ? "ok" : "FAIL", d_ok ? "ok" : "FAIL");
++                    } else {
++                        ESP_LOGI(TAG, "watchdog: latched-state brake recovered (both ok), pending cleared");
++                    }
++                    last_brake_fail = fail;
++                }
++            }
++        }
++    }
++
+     // ---------- 工具函数 ----------
+ 
++    // 2026-11-24 安全修复（审计③）：电机动作的明确结果状态。
++    // kStoppedLimit/kStoppedSafety 是失败终态，调用方必须如实上报，不得当作成功。
++    enum class HeadMoveResult {
++        kMoved,             // 正常跑满设定时长后停止
++        kBlockedEntryLimit, // 入口即限位，未动
++        kBlockedSafety,     // 急停/故障锁定或 IMPACT 禁止窗，未动
++        kStoppedLimit,      // 运动中撞限位提前停（short brake）
++        kStoppedSafety,     // 运动中遇急停/故障/IMPACT 提前停（short brake）
++    };
++    enum class DriveResult {
++        kDone,              // 正常跑满设定时长后停止
++        kRefused,           // 安全锁定/禁止窗，未动
++        kStoppedSafety,     // 运动中遇急停/故障/IMPACT 提前停（short brake）
++    };
++    // R5（要求1）：回中的独立结果分型——安全中止/旧命令/未触发互不混淆，
++    // 上层（self.head.center）必须按分型如实上报，不得一律当"C SW 没触发"。
++    enum class CenterResult {
++        kCentered,          // 中位开关触发，已停稳，代次有效
++        kAlreadyCentered,   // 入口即在中位（代次已验证），未动
++        kBlockedSafety,     // 急停/IMPACT/故障锁存或禁止窗，未动
++        kStaleCommand,      // 代次失配（旧命令），拒绝/中止
++        kSafetyStopped,     // 扫描中安全停止（含收尾时发现故障锁存）
++        kNotTriggered,      // 两次扫描结束仍未触发中位开关
++    };
++
++    // 单次原始电平。2026-11-24 起仅用于开机极性诊断打印；
++    // 一切开关判定（status/限位/监视）统一走下面的 ReadSwitchStable（审计 C1）。
+     static bool ReadSwitch(gpio_num_t pin) {
+ #if BB8_SWITCH_ACTIVE_LOW
+         return gpio_get_level(pin) == 0;
+ #else
+         return gpio_get_level(pin) == 1;
+ #endif
+     }
+ 
+-    // 带 8ms 消抖：两次读数不一致就当作"没触发"
++    // 2026-11-24 安全修复（审计 C1）：三采样多数表决，总窗口约 8ms。
++    // 原 2 采样 4ms 版本在触点弹抖窗口可能给出与单次读相反的结论，
++    // 造成 "head.turn 报 blocked 但 self.status 报 left_limit:0" 的矛盾。
++    // 现在所有路径用同一判定；弹抖期以多数电平为准，静止按下时 3/3 一致。
+     static bool ReadSwitchStable(gpio_num_t pin) {
+         int a = gpio_get_level(pin);
+-        vTaskDelay(pdMS_TO_TICKS(4));
++        vTaskDelay(pdMS_TO_TICKS(BB8_SWITCH_STABLE_SAMPLES_MS));
+         int b = gpio_get_level(pin);
+-        if (a != b) return false;
++        vTaskDelay(pdMS_TO_TICKS(BB8_SWITCH_STABLE_SAMPLES_MS));
++        int c = gpio_get_level(pin);
++        int low = (a == 0) + (b == 0) + (c == 0);
+ #if BB8_SWITCH_ACTIVE_LOW
+-        return a == 0;
++        return low >= 2;
+ #else
+-        return a == 1;
++        return low < 2;
+ #endif
+     }
+ 
+     bool LimitHit(int dir) const {
+@@ -457,11 +855,12 @@ private:
+     }
+ 
+     // 只在"没有语音指令占用头部"时才停头。
+     // 否则跟随循环会在用户说"向左转"的中途把电机停掉（它不持有 head_mutex_）。
++    // 2026-11-24 安全修复：走 SafeSetSpeed，锁定态下保持刹车（不覆盖急停）。
+     void StopHeadIfIdle() {
+         std::unique_lock<std::mutex> lk(head_mutex_, std::try_to_lock);
+-        if (lk.owns_lock()) head_motor_.SetSpeed(0);
++        if (lk.owns_lock()) SafeSetSpeed(head_motor_, 0);
+     }
+ 
+     // 跟随的数据源：优先 IIC（官方读取通道），没有 IIC 才回落串口缓存。
+     enum TargetSource { TGT_NONE = 0, TGT_I2C, TGT_UART };
+@@ -505,8 +904,9 @@ private:
+         int side = 0, confirm = 0;
+         int64_t cooldown_until = 0;
+         int64_t last_read = 0;                 // 2Hz 限速，别把摄像头 I2C 读挂
+         int no_data_ticks = 0;                 // 连续无数据拍数（2Hz，20 拍 = 10s）
++        int limit_strikes = 0;                 // 连续顶到限位次数（审计③）
+ 
+         while (true) {
+             vTaskDelay(pdMS_TO_TICKS(100));
+ 
+@@ -520,8 +920,14 @@ private:
+             }
+             if (!active) { side = 0; confirm = 0; no_data_ticks = 0; continue; }
+ 
+             int64_t now = esp_timer_get_time();
++            // 2026-11-24 安全修复：急停/故障锁定或 IMPACT 禁止窗期间，跟随整拍让路
++            if (SafetyLatchActive() || MotionInhibited()) {
++                StopHeadIfIdle();
++                side = 0; confirm = 0;
++                continue;
++            }
+             if (now < behavior_suppress_until_.load()) continue;
+             if (now - last_read < 500LL * 1000) continue;
+             last_read = now;
+ 
+@@ -563,106 +969,279 @@ private:
+             if (confirm < kConfirm) continue;
+             confirm = 0;
+ 
+             if (now < cooldown_until) continue;
+-            if (LimitHit(dir)) {               // 已经顶到限位：冷却，别反复顶
++            if (LimitHit(dir)) {               // 已经顶到限位：长冷却，别反复顶
+                 StopHeadIfIdle();
+-                cooldown_until = now + 500LL * 1000;
+-                ESP_LOGW(TAG, "follow: head limit dir=%d, cooldown", dir);
++                // 2026-11-24 安全修复（审计③/C2）：500ms 冷却会形成"顶-停-再顶"循环，
++                // 改为 5s 冷却；连续 BB8_FOLLOW_LIMIT_STRIKES 次顶限位则自动关闭跟随。
++                cooldown_until = now + (int64_t)BB8_FOLLOW_LIMIT_COOLDOWN_MS * 1000;
++                ESP_LOGW(TAG, "follow: head limit dir=%d, cooldown %dms", dir,
++                         BB8_FOLLOW_LIMIT_COOLDOWN_MS);
+                 continue;
+             }
+ 
+             std::unique_lock<std::mutex> lk(head_mutex_, std::try_to_lock);
+             if (!lk.owns_lock()) continue;     // 语音指令正在动头，这一拍让开
+-            MoveHeadBlocking(dir, 45, 250);
++            int stopped_at = 0;
++            // R4：跟随是内部连续控制器（非队列命令），每个 tick 以当前代次启动；
++            // 任何安全事件/解锁都会递增代次，正在执行的移动在下一个 20ms 轮询点中止。
++            auto r = MoveHeadBlocking(dir, 45, 250, GenSnapshot(), &stopped_at);
++            if (r == HeadMoveResult::kStoppedLimit) {
++                limit_strikes++;
++                cooldown_until = now + (int64_t)BB8_FOLLOW_LIMIT_COOLDOWN_MS * 1000;
++                ESP_LOGW(TAG, "follow: hit head limit dir=%d at %dms (strike %d/%d)",
++                         dir, stopped_at, limit_strikes, BB8_FOLLOW_LIMIT_STRIKES);
++                if (limit_strikes >= BB8_FOLLOW_LIMIT_STRIKES) {
++                    follow_mode_.store(0);
++                    StopHeadIfIdle();
++                    ESP_LOGW(TAG, "follow auto-off: %d limit stops in a row", limit_strikes);
++                }
++            } else if (r == HeadMoveResult::kMoved) {
++                limit_strikes = 0;
++            } else if (r == HeadMoveResult::kStoppedSafety) {
++                ESP_LOGW(TAG, "follow: safety stop during head move");
++            }
+         }
+     }
+ 
+     std::string StatusJson() {
+-        char buf[320];
++        // R2：新增 impact_latched / head_fault 字段（IMPACT 锁存语义、头部故障可见）。
++        char buf[400];
++        int64_t inhibit_ms = motion_inhibit_until_.load() - esp_timer_get_time();
+         snprintf(buf, sizeof(buf),
+                  "{\"left_limit\":%d,\"right_limit\":%d,\"center_limit\":%d,"
+-                 "\"head_press\":%d,\"impact\":%d,\"head_motor\":%d,\"drive_motor\":%d}",
+-                 ReadSwitch(LIMIT_LEFT_GPIO) ? 1 : 0,
+-                 ReadSwitch(LIMIT_RIGHT_GPIO) ? 1 : 0,
+-                 ReadSwitch(LIMIT_CENTER_GPIO) ? 1 : 0,
+-                 ReadSwitch(HEAD_PRESS_GPIO) ? 1 : 0,
+-                 ReadSwitch(IMPACT_GPIO) ? 1 : 0,
+-                 head_motor_.speed(), drive_motor_.speed());
++                 "\"head_press\":%d,\"impact\":%d,\"head_motor\":%d,\"drive_motor\":%d,"
++                 "\"estop\":%d,\"impact_latched\":%d,\"drive_fault\":%d,\"head_fault\":%d,"
++                 "\"motion_inhibit_ms\":%d,\"follow_mode\":%d,\"safety_gen\":%u}",
++                 ReadSwitchStable(LIMIT_LEFT_GPIO) ? 1 : 0,
++                 ReadSwitchStable(LIMIT_RIGHT_GPIO) ? 1 : 0,
++                 ReadSwitchStable(LIMIT_CENTER_GPIO) ? 1 : 0,
++                 ReadSwitchStable(HEAD_PRESS_GPIO) ? 1 : 0,
++                 ReadSwitchStable(IMPACT_GPIO) ? 1 : 0,
++                 head_motor_.speed(), drive_motor_.speed(),
++                 (int)estop_.load(), (int)impact_latched_.load(),
++                 (int)drive_fault_.load(), (int)head_fault_.load(),
++                 (int)(inhibit_ms > 0 ? inhibit_ms / 1000 : 0),
++                 follow_mode_.load(),
++                 (unsigned)safety_gen_.load());
+         return std::string(buf);
+     }
+ 
+-    // 逐 20ms 检查限位，最多跑 ms 毫秒；返回是否真的动了
+-    bool MoveHeadBlocking(int dir, int speed, int ms) {
++    // R4（要求1/2）：代次由命令入队前捕获（McpRequestContext），经工具处理器
++    // 【原样】传入本函数——本函数内禁止重新捕获。启动经 MotorStart(expected_gen)
++    // 在锁内统一校验。
++    HeadMoveResult MoveHeadBlocking(int dir, int speed, int ms, uint32_t expected_gen,
++                                    int* stopped_at_ms = nullptr) {
++        if (SafetyLatchActive() || MotionInhibited()) {
++            ESP_LOGW(TAG, "head move refused: safety (estop=%d impact=%d dfault=%d hfault=%d inhibit=%d)",
++                     (int)estop_.load(), (int)impact_latched_.load(),
++                     (int)drive_fault_.load(), (int)head_fault_.load(), (int)MotionInhibited());
++            return HeadMoveResult::kBlockedSafety;
++        }
+         if (LimitHit(dir)) {
+             ESP_LOGW(TAG, "head limit already active, refuse move dir=%d", dir);
+-            return false;
++            return HeadMoveResult::kBlockedEntryLimit;
++        }
++        auto s = MotorStart(head_motor_, dir * speed, ms, expected_gen,
++                            head_deadline_us_, BB8_HEAD_WATCHDOG_MARGIN_MS, nullptr);
++        if (s != StartStatus::kStarted) {
++            return HeadMoveResult::kBlockedSafety;
+         }
+-        head_motor_.SetSpeed(dir * speed);
+         int elapsed = 0;
+-        bool hit = false;
+         while (elapsed < ms) {
+             vTaskDelay(pdMS_TO_TICKS(20));
+             elapsed += 20;
++            if (!GenValid(expected_gen)) {        // R3/R4：代次失配 = 旧命令，中止
++                MotorBrakeNow(head_motor_, head_deadline_us_, nullptr);
++                if (stopped_at_ms) *stopped_at_ms = elapsed;
++                ESP_LOGW(TAG, "head move aborted: safety generation changed (stale command) at %dms", elapsed);
++                return HeadMoveResult::kStoppedSafety;
++            }
++            if (SafetyLatchActive() || MotionInhibited()) {
++                MotorBrakeNow(head_motor_, head_deadline_us_, nullptr);
++                if (stopped_at_ms) *stopped_at_ms = elapsed;
++                ESP_LOGW(TAG, "head move safety-stopped at %dms", elapsed);
++                return HeadMoveResult::kStoppedSafety;
++            }
+             if (LimitHit(dir)) {
+-                ESP_LOGI(TAG, "head limit hit at %dms, stop", elapsed);
+-                hit = true;
+-                break;
++                MotorBrakeNow(head_motor_, head_deadline_us_, nullptr);   // 锁内 short brake
++                if (stopped_at_ms) *stopped_at_ms = elapsed;
++                ESP_LOGI(TAG, "head limit hit at %dms, short brake", elapsed);
++                return HeadMoveResult::kStoppedLimit;
+             }
+         }
+-        head_motor_.SetSpeed(0);
+-        return true;
++        // R5/R7 收口：仅 kOk 视为正常完成；kSafetyLatched（进入时已锁存）与
++        // kHwWriteFail（写失败已锁存）一律映射为安全停止，绝不报 kMoved
++        auto fs = MotorFinish(head_motor_, head_deadline_us_, nullptr);
++        if (fs != FinishStatus::kOk) {
++            if (stopped_at_ms) *stopped_at_ms = elapsed;
++            ESP_LOGW(TAG, "head move finish not clean (%s): reporting safety stop",
++                     fs == FinishStatus::kSafetyLatched ? "safety latched" : "hw write failed");
++            return HeadMoveResult::kStoppedSafety;
++        }
++        return HeadMoveResult::kMoved;
+     }
+ 
+-    void MoveDriveBlocking(int speed, int ms) {
+-        drive_motor_.SetSpeed(speed);
+-        vTaskDelay(pdMS_TO_TICKS(ms));
+-        drive_motor_.SetSpeed(0);
++    // R4（要求1/2）：同 MoveHeadBlocking——expected_gen 由调用方入队前捕获并原样
++    // 传入，本函数内禁止重新捕获；MotorStart 锁内统一校验。超时/连续运行兜底由
++    // 看门狗完成。没有编码器，这是时间兜底，不是速度/位置闭环。
++    DriveResult MoveDriveBlocking(int speed, int ms, uint32_t expected_gen) {
++        if (SafetyLatchActive() || MotionInhibited()) {
++            ESP_LOGW(TAG, "drive refused: safety (estop=%d impact=%d dfault=%d hfault=%d inhibit=%d)",
++                     (int)estop_.load(), (int)impact_latched_.load(),
++                     (int)drive_fault_.load(), (int)head_fault_.load(), (int)MotionInhibited());
++            return DriveResult::kRefused;
++        }
++        if (ms > BB8_DRIVE_CMD_MAX_MS) {
++            ESP_LOGW(TAG, "drive duration %dms clamped to %dms", ms, BB8_DRIVE_CMD_MAX_MS);
++            ms = BB8_DRIVE_CMD_MAX_MS;
++        }
++        auto s = MotorStart(drive_motor_, speed, ms, expected_gen,
++                            drive_deadline_us_, BB8_DRIVE_WATCHDOG_MARGIN_MS, &drive_on_since_us_);
++        if (s != StartStatus::kStarted) {
++            return DriveResult::kRefused;
++        }
++        int elapsed = 0;
++        while (elapsed < ms) {
++            vTaskDelay(pdMS_TO_TICKS(20));
++            elapsed += 20;
++            if (!GenValid(expected_gen)) {        // R3/R4：代次失配 = 旧命令，中止
++                MotorBrakeNow(drive_motor_, drive_deadline_us_, &drive_on_since_us_);
++                ESP_LOGW(TAG, "drive aborted: safety generation changed (stale command) at %dms", elapsed);
++                return DriveResult::kStoppedSafety;
++            }
++            if (SafetyLatchActive() || MotionInhibited()) {
++                MotorBrakeNow(drive_motor_, drive_deadline_us_, &drive_on_since_us_);
++                ESP_LOGW(TAG, "drive safety-stopped at %dms", elapsed);
++                return DriveResult::kStoppedSafety;
++            }
++        }
++        // R5/R7 收口：仅 kOk 视为正常完成；锁存/写失败一律映射为安全停止，绝不报 kDone
++        auto fs = MotorFinish(drive_motor_, drive_deadline_us_, &drive_on_since_us_);
++        if (fs != FinishStatus::kOk) {
++            ESP_LOGW(TAG, "drive finish not clean (%s): reporting safety stop",
++                     fs == FinishStatus::kSafetyLatched ? "safety latched" : "hw write failed");
++            return DriveResult::kStoppedSafety;
++        }
++        return DriveResult::kDone;
+     }
+ 
+     // 回中：往一个方向慢慢扫，撞到中位开关就停；找不到就反向再试一次。
+     // 2026-11-22：中位开关没接线时永远等不到触发，旧逻辑会傻扫 8 秒。
+-    // 现在单次上限 1.5s、两次最多 3s，失败返回 false 让上层如实报错。
+-    bool CenterHead() {
+-        if (ReadSwitch(LIMIT_CENTER_GPIO)) {
++    // 现在单次上限 1.5s、两次最多 3s。
++    // R5（要求1）：结果分型 CenterResult——
++    //   * 任何返回成功的路径（kCentered/kAlreadyCentered）之前必须先验证代次；
++    //   * 旧命令（kStaleCommand）、安全中止（kBlockedSafety/kSafetyStopped）、
++    //     未触发（kNotTriggered）互不混淆，上层如实上报。
++    CenterResult CenterHead(uint32_t expected_gen) {
++        // 代次校验最先执行：旧命令即使"头已在中位"也不得报告成功
++        if (!GenValid(expected_gen)) {
++            ESP_LOGW(TAG, "center refused: stale command (expected_gen=%u current=%u)",
++                     (unsigned)expected_gen, (unsigned)safety_gen_.load());
++            return CenterResult::kStaleCommand;
++        }
++        if (SafetyLatchActive() || MotionInhibited()) {
++            ESP_LOGW(TAG, "center refused: safety (estop=%d impact=%d dfault=%d hfault=%d inhibit=%d)",
++                     (int)estop_.load(), (int)impact_latched_.load(),
++                     (int)drive_fault_.load(), (int)head_fault_.load(), (int)MotionInhibited());
++            return CenterResult::kBlockedSafety;
++        }
++        if (ReadSwitchStable(LIMIT_CENTER_GPIO)) {
+             ESP_LOGI(TAG, "head already centered");
+-            return true;
++            return CenterResult::kAlreadyCentered;
+         }
+         const int kSpeed = 40;
+         for (int attempt = 0; attempt < 2; attempt++) {
+             int dir = (attempt == 0) ? 1 : -1;
+             ESP_LOGI(TAG, "center sweep dir=%d", dir);
+-            head_motor_.SetSpeed(dir * kSpeed);
++            auto s = MotorStart(head_motor_, dir * kSpeed, 3500, expected_gen,
++                                head_deadline_us_, BB8_HEAD_WATCHDOG_MARGIN_MS, nullptr);
++            if (s != StartStatus::kStarted) {
++                // R5（要求1）：按 StartStatus 如实归因——写失败/锁存/pending ≠ 旧命令
++                return (s == StartStatus::kStaleGen) ? CenterResult::kStaleCommand
++                                                     : CenterResult::kBlockedSafety;
++            }
+             for (int elapsed = 0; elapsed < 3500; elapsed += 20) {
+                 vTaskDelay(pdMS_TO_TICKS(20));
+-                if (ReadSwitch(LIMIT_CENTER_GPIO)) {
+-                    head_motor_.SetSpeed(0);
++                // R7：归因顺序——锁存（安全事件）先于代次（旧命令），
++                // 运动中发生的急停/故障报 kSafetyStopped，而非误导性的 stale。
++                if (SafetyLatchActive() || MotionInhibited()) {
++                    MotorBrakeNow(head_motor_, head_deadline_us_, nullptr);   // 急停/IMPACT/故障：锁内 short brake
++                    ESP_LOGW(TAG, "center aborted: safety stop at %dms", elapsed);
++                    return CenterResult::kSafetyStopped;
++                }
++                if (!GenValid(expected_gen)) {    // 代次失配且无锁存 = 旧命令，中止
++                    MotorBrakeNow(head_motor_, head_deadline_us_, nullptr);
++                    ESP_LOGW(TAG, "center aborted: safety generation changed (stale command)");
++                    return CenterResult::kStaleCommand;
++                }
++                if (ReadSwitchStable(LIMIT_CENTER_GPIO)) {
++                    // R5/R7 收口：收尾非 kOk（写失败/进入时已锁存）→ 故障/事件已存在，
++                    // 报 kSafetyStopped（不报成功）
++                    auto fs = MotorFinish(head_motor_, head_deadline_us_, nullptr);
++                    if (fs != FinishStatus::kOk) {
++                        ESP_LOGW(TAG, "center finish not clean (%s)",
++                                 fs == FinishStatus::kSafetyLatched ? "safety latched" : "hw write failed");
++                        return CenterResult::kSafetyStopped;
++                    }
++                    // 收尾后复核：锁存优先归因（故障 > 代次变化），通过才允许返回成功
++                    if (SafetyLatchActive()) {
++                        ESP_LOGW(TAG, "center completed but safety latched during finish");
++                        return CenterResult::kSafetyStopped;
++                    }
++                    if (!GenValid(expected_gen)) {
++                        ESP_LOGW(TAG, "center completed but superseded by safety event (stale)");
++                        return CenterResult::kStaleCommand;
++                    }
+                     ESP_LOGI(TAG, "head centered (dir=%d, %dms)", dir, elapsed);
+-                    return true;
++                    return CenterResult::kCentered;
++                }
++                if (SafetyLatchActive() || MotionInhibited()) {
++                    MotorBrakeNow(head_motor_, head_deadline_us_, nullptr);   // 急停/IMPACT/故障：锁内 short brake
++                    ESP_LOGW(TAG, "center aborted: safety stop at %dms", elapsed);
++                    return CenterResult::kSafetyStopped;
+                 }
+                 if (LimitHit(dir)) {
+                     break;  // 撞到端点，换方向
+                 }
+             }
+-            head_motor_.SetSpeed(0);
++            // R5/R7 收口：尝试间收尾非 kOk → kSafetyStopped
++            auto fs = MotorFinish(head_motor_, head_deadline_us_, nullptr);
++            if (fs != FinishStatus::kOk) {
++                ESP_LOGW(TAG, "center finish not clean between attempts (%s)",
++                         fs == FinishStatus::kSafetyLatched ? "safety latched" : "hw write failed");
++                return CenterResult::kSafetyStopped;
++            }
++            if (SafetyLatchActive()) {
++                ESP_LOGW(TAG, "center aborted: safety latched between attempts");
++                return CenterResult::kSafetyStopped;
++            }
++            if (!GenValid(expected_gen)) {        // 步骤切换校验（尝试间）
++                ESP_LOGW(TAG, "center aborted: safety generation changed between attempts");
++                return CenterResult::kStaleCommand;
++            }
+             vTaskDelay(pdMS_TO_TICKS(150));
+         }
+         ESP_LOGW(TAG, "head center failed: center switch never triggered (C SW not wired?)");
+-        return false;
++        return CenterResult::kNotTriggered;
+     }
+ 
+     // ---------- 开关监控 ----------
+ 
+     // 任何一路开关状态变化就打印一行，用来确认极性和接线
++    // 2026-11-24 安全修复（审计 C1）：与限位判定统一使用 ReadSwitchStable，
++    // 消除监视打印与判定结论不一致的可能。
+     static void SwitchMonitorTask(void* arg) {
+-        auto* self = static_cast<Bb8Board*>(arg);
++        auto* self = static_cast<Bb8Board*>(arg);   // 保留 arg 形参约定；本任务只用静态读函数
++        (void)self;
+         int last = -1;
+         while (true) {
+-            int bits = (ReadSwitch(LIMIT_LEFT_GPIO) ? 1 : 0) |
+-                       (ReadSwitch(LIMIT_RIGHT_GPIO) ? 2 : 0) |
+-                       (ReadSwitch(LIMIT_CENTER_GPIO) ? 4 : 0) |
+-                       (ReadSwitch(HEAD_PRESS_GPIO) ? 8 : 0) |
+-                       (ReadSwitch(IMPACT_GPIO) ? 16 : 0);
++            int bits = (ReadSwitchStable(LIMIT_LEFT_GPIO) ? 1 : 0) |
++                       (ReadSwitchStable(LIMIT_RIGHT_GPIO) ? 2 : 0) |
++                       (ReadSwitchStable(LIMIT_CENTER_GPIO) ? 4 : 0) |
++                       (ReadSwitchStable(HEAD_PRESS_GPIO) ? 8 : 0) |
++                       (ReadSwitchStable(IMPACT_GPIO) ? 16 : 0);
+             if (bits != last) {
+                 ESP_LOGI(TAG, "SW%02X L=%d R=%d C=%d HEAD=%d IMPACT=%d",
+                          bits,
+                          (bits & 1) ? 1 : 0, (bits & 2) ? 1 : 0,
+@@ -673,121 +1252,148 @@ private:
+             vTaskDelay(pdMS_TO_TICKS(80));
+         }
+     }
+ 
+-    // ---------- 开机自检（临时调试用，验证电机链路；装配前删掉） ----------
+-    [[maybe_unused]] static void BootSelfTestTask(void* arg) {
+-        auto* self = static_cast<Bb8Board*>(arg);
+-        vTaskDelay(pdMS_TO_TICKS(6000));
+-        const int kMs = 500;
+-        ESP_LOGW(TAG, "==== BOOT SELFTEST 100%% START ====");
+-        ESP_LOGW(TAG, "limits now: L=%d R=%d C=%d",
+-                 ReadSwitch(LIMIT_LEFT_GPIO) ? 1 : 0,
+-                 ReadSwitch(LIMIT_RIGHT_GPIO) ? 1 : 0,
+-                 ReadSwitch(LIMIT_CENTER_GPIO) ? 1 : 0);
+-
+-        if (!ReadSwitchStable(LIMIT_LEFT_GPIO)) {
+-            ESP_LOGW(TAG, "1/4 A forward 100%% %dms", kMs);
+-            self->head_motor_.SetSpeed(100);
+-            vTaskDelay(pdMS_TO_TICKS(50));
+-            self->head_motor_.LogPins("A fwd");
+-            vTaskDelay(pdMS_TO_TICKS(kMs - 50));
+-            self->head_motor_.Brake();
+-            self->head_motor_.LogPins("A brake");
+-        } else {
+-            ESP_LOGW(TAG, "1/4 SKIP (left limit active)");
+-        }
+-        vTaskDelay(pdMS_TO_TICKS(1000));
+-
+-        if (!ReadSwitchStable(LIMIT_RIGHT_GPIO)) {
+-            ESP_LOGW(TAG, "2/4 A reverse 100%% %dms", kMs);
+-            self->head_motor_.SetSpeed(-100);
+-            vTaskDelay(pdMS_TO_TICKS(50));
+-            self->head_motor_.LogPins("A rev");
+-            vTaskDelay(pdMS_TO_TICKS(kMs - 50));
+-            self->head_motor_.Brake();
+-        } else {
+-            ESP_LOGW(TAG, "2/4 SKIP (right limit active)");
+-        }
+-        vTaskDelay(pdMS_TO_TICKS(1000));
+-
+-        ESP_LOGW(TAG, "3/4 B forward 100%% %dms", kMs);
+-        self->drive_motor_.SetSpeed(100);
+-        vTaskDelay(pdMS_TO_TICKS(50));
+-        self->drive_motor_.LogPins("B fwd");
+-        vTaskDelay(pdMS_TO_TICKS(kMs - 50));
+-        self->drive_motor_.Brake();
+-        self->drive_motor_.LogPins("B brake");
+-        vTaskDelay(pdMS_TO_TICKS(1000));
+-
+-        ESP_LOGW(TAG, "4/4 B reverse 100%% %dms", kMs);
+-        self->drive_motor_.SetSpeed(-100);
+-        vTaskDelay(pdMS_TO_TICKS(50));
+-        self->drive_motor_.LogPins("B rev");
+-        vTaskDelay(pdMS_TO_TICKS(kMs - 50));
+-        self->drive_motor_.Brake();
+-
+-        ESP_LOGW(TAG, "==== BOOT SELFTEST END ====");
+-        vTaskDelete(nullptr);
+-    }
++    // R4（要求⑥）：原 BootSelfTestTask（[[maybe_unused]] 未启动、无代次保护的
++    // 调试自检）已整体删除。电机链路验证统一走 self.selftest.motor（入队前代次
++    // + head_mutex_ + 受控包装器）。
+ 
+     // ---------- MCP 工具 ----------
+ 
+     void RegisterTools() {
+         auto& mcp_server = McpServer::GetInstance();
+ 
+         // ---- 低功率电机自检：4 步，每步 12% 占空比 400ms，中间停 900ms ----
++        // R4（要求1/3）：expected_gen 在 DoToolCall 入队前捕获，经 context 原样
++        // 传入本处理器并透传给每一步 MoveHeadBlocking/MoveDriveBlocking；
++        // 本处理器与子函数均不重新捕获。入口检查安全锁定；A 通道两步先查对应
++        // 限位，限位已触发则跳过该步并在结果中如实列出。
+         mcp_server.AddTool(
+             "self.selftest.motor",
+             "电机自检。依次做 4 个极小动作：A通道正转、A通道反转、B通道正转、B通道反转，"
+-            "每步只转 0.4 秒、力度 12%。用来确认接线：看每一步是哪个部件在动。",
++            "每步只转 0.4 秒、力度 12%。急停/故障锁定时拒绝执行；头部已顶限位时跳过对应步骤。",
+             PropertyList(),
+-            [this](const PropertyList& properties) -> ReturnValue {
++            [this](const PropertyList& properties, const McpRequestContext& context) -> ToolResult {
++                // R4（要求1）：入队前捕获的代次（出队后不得重新捕获）
++                uint32_t gen = context.safety_gen;
++                if (SafetyLatchActive() || MotionInhibited()) {
++                    ESP_LOGW(TAG, "selftest refused: safety (estop=%d impact=%d dfault=%d hfault=%d inhibit=%d)",
++                             (int)estop_.load(), (int)impact_latched_.load(),
++                             (int)drive_fault_.load(), (int)head_fault_.load(), (int)MotionInhibited());
++                    return std::string("blocked: safety stop active (estop/impact/fault), "
++                                       "physical BOOT long-press required to reset");
++                }
+                 behavior_suppress_until_.store(esp_timer_get_time() + 3000000LL);
++                // R2（要求4）：全程持有 head_mutex_，与语音转头命令互斥；
++                // BehaviorTask 用 try_lock（非阻塞），锁序 head_mutex_ → safety_mutex_ 不变，无死锁。
++                std::lock_guard<std::mutex> lk(head_mutex_);
+                 ESP_LOGW(TAG, "==== SELFTEST START ====");
+                 const int kSpeed = 12;
+                 const int kMs = 400;
++                std::string steps, skipped, notes;
++                // 所有运动步骤统一走 MoveHeadBlocking / MoveDriveBlocking 受控包装
++                // ——无直接 SetSpeed；代次 gen 原样透传，步骤内部每 20ms 校验
++                // 代次/限位/急停/IMPACT 锁存/故障/禁止窗，命中即锁内 short brake。
++                auto note = [&](const char* s) { notes += s; notes += " "; };
++
++                if (ReadSwitchStable(LIMIT_LEFT_GPIO)) {
++                    skipped += "A+(left limit) ";
++                    ESP_LOGW(TAG, "step 1/4 SKIP: left limit active");
++                } else {
++                    ESP_LOGW(TAG, "step 1/4: A forward 12%%");
++                    auto r = MoveHeadBlocking(1, kSpeed, kMs, gen);
++                    if (r == HeadMoveResult::kStoppedSafety || r == HeadMoveResult::kBlockedSafety) {
++                        return std::string("aborted: safety stop during step 1 (A+); done: " + steps);
++                    }
++                    // R5 收口：单分支记录——限位停止不得被重复记为 entry limit
++                    if (r == HeadMoveResult::kMoved) {
++                        steps += "A+ ";
++                    } else if (r == HeadMoveResult::kStoppedLimit) {
++                        note("A+(limit stop)");
++                    } else {
++                        note("A+(entry limit)");       // 阻止不记为完成
++                    }
++                    vTaskDelay(pdMS_TO_TICKS(900));
++                }
+ 
+-                ESP_LOGW(TAG, "step 1/4: A forward 12%%");
+-                head_motor_.SetSpeed(kSpeed);
+-                vTaskDelay(pdMS_TO_TICKS(kMs));
+-                head_motor_.Brake();
+-                vTaskDelay(pdMS_TO_TICKS(900));
+-
+-                ESP_LOGW(TAG, "step 2/4: A reverse 12%%");
+-                head_motor_.SetSpeed(-kSpeed);
+-                vTaskDelay(pdMS_TO_TICKS(kMs));
+-                head_motor_.Brake();
+-                vTaskDelay(pdMS_TO_TICKS(900));
++                if (!GenValid(gen) || SafetyLatchActive()) {   // R3：步骤切换校验代次
++                    return std::string("aborted: safety event during selftest; done so far: " + steps);
++                }
++                if (ReadSwitchStable(LIMIT_RIGHT_GPIO)) {
++                    skipped += "A-(right limit) ";
++                    ESP_LOGW(TAG, "step 2/4 SKIP: right limit active");
++                } else {
++                    ESP_LOGW(TAG, "step 2/4: A reverse 12%%");
++                    auto r = MoveHeadBlocking(-1, kSpeed, kMs, gen);
++                    if (r == HeadMoveResult::kStoppedSafety || r == HeadMoveResult::kBlockedSafety) {
++                        return std::string("aborted: safety stop during step 2 (A-); done: " + steps);
++                    }
++                    // R5 收口：单分支记录——限位停止不得被重复记为 entry limit
++                    if (r == HeadMoveResult::kMoved) {
++                        steps += "A- ";
++                    } else if (r == HeadMoveResult::kStoppedLimit) {
++                        note("A-(limit stop)");
++                    } else {
++                        note("A-(entry limit)");       // 阻止不记为完成
++                    }
++                    vTaskDelay(pdMS_TO_TICKS(900));
++                }
+ 
++                if (!GenValid(gen) || SafetyLatchActive()) {   // R3：步骤切换校验代次
++                    return std::string("aborted: safety event during selftest; done so far: " + steps);
++                }
+                 ESP_LOGW(TAG, "step 3/4: B forward 12%%");
+-                drive_motor_.SetSpeed(kSpeed);
+-                vTaskDelay(pdMS_TO_TICKS(kMs));
+-                drive_motor_.Brake();
++                {
++                    auto r = MoveDriveBlocking(kSpeed, kMs, gen);
++                    if (r != DriveResult::kDone) {      // kRefused/kStoppedSafety 均中止
++                        return std::string("aborted: drive safety stop during step 3 (B+); done: " + steps);
++                    }
++                }
++                steps += "B+ ";
+                 vTaskDelay(pdMS_TO_TICKS(900));
+ 
++                if (!GenValid(gen) || SafetyLatchActive()) {   // R3：步骤切换校验代次
++                    return std::string("aborted: safety event during selftest; done so far: " + steps);
++                }
+                 ESP_LOGW(TAG, "step 4/4: B reverse 12%%");
+-                drive_motor_.SetSpeed(-kSpeed);
+-                vTaskDelay(pdMS_TO_TICKS(kMs));
+-                drive_motor_.Brake();
++                {
++                    auto r = MoveDriveBlocking(-kSpeed, kMs, gen);
++                    if (r != DriveResult::kDone) {      // kRefused/kStoppedSafety 均中止
++                        return std::string("aborted: drive safety stop during step 4 (B-); done: " + steps);
++                    }
++                }
++                steps += "B- ";
+ 
+                 ESP_LOGW(TAG, "==== SELFTEST END ====");
+-                return std::string("selftest done: A+ A- B+ B-");
++                std::string result = "selftest done: " + steps;
++                if (!skipped.empty()) result += "; skipped: " + skipped;
++                if (!notes.empty()) result += "; notes: " + notes;
++                return result;
+             });
+ 
+         mcp_server.AddTool(
+             "self.motor.drive",
+-            "让 BB-8 滚动。speed 正数=前进，负数=后退（-100~100）；duration_ms 毫秒后自动停。",
++            "让 BB-8 滚动。speed 正数=前进，负数=后退（-100~100）；duration_ms 毫秒后自动停"
++            "（上限 5000ms，超过会被截断）。急停/故障/碰撞保护生效时会被拒绝或提前刹停。",
+             PropertyList({
+                 Property("speed", kPropertyTypeInteger, 40, -100, 100),
+                 Property("duration_ms", kPropertyTypeInteger, 1000, 200, 10000)
+             }),
+-            [this](const PropertyList& properties) -> ReturnValue {
++            [this](const PropertyList& properties, const McpRequestContext& context) -> ToolResult {
+                 int speed = properties["speed"].value<int>();
+                 int ms = properties["duration_ms"].value<int>();
+                 behavior_suppress_until_.store(esp_timer_get_time() + 3000000LL);   // 显式接管：暂停跟随 3s
+                 ESP_LOGI(TAG, "drive %d%% for %dms", speed, ms);
+-                MoveDriveBlocking(speed, ms);
++                // R4（要求1）：代次在入队前捕获，原样传入包装器与 MotorStart
++                auto r = MoveDriveBlocking(speed, ms, context.safety_gen);
++                // 安全修复：拒绝/安全停必须如实返回，不得静默当成功
++                if (r == DriveResult::kRefused) {
++                    return std::string("refused: safety stop active or stale command "
++                                       "(estop/fault/impact/expired)");
++                }
++                if (r == DriveResult::kStoppedSafety) {
++                    return std::string("stopped: safety stop during drive (estop/fault/impact/expired)");
++                }
+                 return true;
+             });
+ 
+         mcp_server.AddTool(
+@@ -795,49 +1401,83 @@ private:
+             "立刻停止滚动。",
+             PropertyList(),
+             [this](const PropertyList& properties) -> ReturnValue {
+                 behavior_suppress_until_.store(esp_timer_get_time() + 3000000LL);
+-                drive_motor_.Brake();
++                // R5 收口：刹车写失败 → 故障已锁存，如实返回失败（不再静默 true）
++                if (!MotorBrakeNow(drive_motor_, drive_deadline_us_, &drive_on_since_us_)) {
++                    return std::string("failed: brake write failed; hw fault latched, "
++                                       "physical BOOT long-press required");
++                }
+                 return true;
+             });
+ 
+         mcp_server.AddTool(
+             "self.head.turn",
+-            "转动头部。direction 只能是 left 或 right；speed 30~100；duration_ms 毫秒后自动停（撞到限位会提前停）。",
++            "转动头部。direction 只能是 left 或 right；speed 30~100；duration_ms 毫秒后自动停"
++            "（撞到限位会提前刹停并返回失败状态）。",
+             PropertyList({
+                 Property("direction", kPropertyTypeString, std::string("left")),
+                 Property("speed", kPropertyTypeInteger, 60, 30, 100),
+                 Property("duration_ms", kPropertyTypeInteger, 600, 100, 5000)
+             }),
+-            [this](const PropertyList& properties) -> ReturnValue {
++            [this](const PropertyList& properties, const McpRequestContext& context) -> ToolResult {
+                 std::string dir = properties["direction"].value<std::string>();
+                 int speed = properties["speed"].value<int>();
+                 int ms = properties["duration_ms"].value<int>();
+                 int sign = (dir == "right") ? -1 : 1;
+                 behavior_suppress_until_.store(esp_timer_get_time() + 3000000LL);   // 显式接管：暂停跟随 3s
+                 ESP_LOGI(TAG, "head turn %s speed=%d ms=%d", dir.c_str(), speed, ms);
+                 std::lock_guard<std::mutex> lk(head_mutex_);
+-                bool moved = MoveHeadBlocking(sign, speed, ms);
+-                if (!moved) {
+-                    return std::string(sign > 0
+-                        ? "blocked: head is already at the LEFT limit, did not move"
+-                        : "blocked: head is already at the RIGHT limit, did not move");
++                // R4（要求1）：代次在入队前捕获，经 context 原样传入包装器与 MotorStart
++                int stopped_at = 0;
++                auto r = MoveHeadBlocking(sign, speed, ms, context.safety_gen, &stopped_at);
++                const char* side = (sign > 0) ? "LEFT" : "RIGHT";
++                switch (r) {
++                    case HeadMoveResult::kBlockedEntryLimit:
++                        return std::string(std::string("blocked: head is already at the ") +
++                                           side + " limit, did not move");
++                    case HeadMoveResult::kBlockedSafety:
++                    case HeadMoveResult::kStoppedSafety:
++                        return std::string("stopped: safety stop active (estop/impact/fault/"
++                                           "stale command), physical BOOT long-press required to reset");
++                    case HeadMoveResult::kStoppedLimit:
++                        return std::string(std::string("failed: hit the ") + side +
++                                           " limit after " + std::to_string(stopped_at) +
++                                           "ms, motion short-braked");
++                    case HeadMoveResult::kMoved:
++                    default:
++                        return std::string("ok: head turned " + dir);
+                 }
+-                return std::string("ok: head turned " + dir);
+             });
+ 
+         mcp_server.AddTool(
+             "self.head.center",
+             "让头部回到中位（靠中位开关 C SW）。",
+             PropertyList(),
+-            [this](const PropertyList& properties) -> ReturnValue {
++            [this](const PropertyList& properties, const McpRequestContext& context) -> ToolResult {
+                 behavior_suppress_until_.store(esp_timer_get_time() + 3000000LL);
+                 std::lock_guard<std::mutex> lk(head_mutex_);
+-                if (!CenterHead()) {
+-                    return std::string("blocked: center switch not triggered "
+-                                       "(C SW 2 wires not connected)");
++                // R5（要求1）：按 CenterResult 分型如实上报——安全中止/旧命令/
++                // 未触发不得混淆为同一结果。
++                auto r = CenterHead(context.safety_gen);
++                switch (r) {
++                    case CenterResult::kCentered:
++                        return true;
++                    case CenterResult::kAlreadyCentered:
++                        return std::string("ok: head already centered");
++                    case CenterResult::kBlockedSafety:
++                        return std::string("blocked: safety stop active (estop/impact/fault)");
++                    case CenterResult::kStaleCommand:
++                        return std::string("refused: stale command (safety event occurred "
++                                           "before execution); physical BOOT long-press resets latches");
++                    case CenterResult::kSafetyStopped:
++                        return std::string("stopped: safety stop during centering "
++                                           "(estop/impact/fault)");
++                    case CenterResult::kNotTriggered:
++                    default:
++                        return std::string("failed: center switch not triggered "
++                                           "(C SW 2 wires not connected)");
+                 }
+-                return true;
+             });
+ 
+         mcp_server.AddTool(
+             "self.eye.set",
+@@ -915,17 +1555,23 @@ private:
+             });
+ 
+         mcp_server.AddTool(
+             "self.behavior.set",
+-            "开关『自主跟随』。默认是『对话跟随』：唤醒后对话期间自动跟，不用手动开。"
+-            "on=true 强制一直开（不对话也跟）；on=false 关闭，直到重启或再次开启。"
+-            "只动头，不动轮子。开启前会检查摄像头是否有数据，没数据返回 blocked。",
++            "开关『自主跟随』。默认关闭（2026-11-24 起，开机不会自动跟随）。"
++            "on=true 一直跟随（需摄像头在线）；on=false 关闭。"
++            "只动头，不动轮子。开启前会检查摄像头是否有数据，没数据返回 blocked。"
++            "急停/碰撞保护生效期间无法开启。",
+             PropertyList({
+                 Property("on", kPropertyTypeBoolean, false)
+             }),
+             [this](const PropertyList& properties) -> ReturnValue {
+                 bool on = properties["on"].value<bool>();
+                 if (on) {
++                    // 2026-11-24 安全修复（审计⑦②）：安全锁定/禁止窗期间不允许开启跟随
++                    if (SafetyLatchActive() || MotionInhibited()) {
++                        ESP_LOGW(TAG, "follow on refused: safety stop active");
++                        return std::string("blocked: safety stop active (estop/fault/impact)");
++                    }
+                     if (cam_i2c_dev_) {
+                         int x = 0, y = 0, id = 0, area = 0;
+                         if (!ReadCamI2C(x, y, id, area)) {
+                             ESP_LOGW(TAG, "follow on refused: camera i2c no ack");
+@@ -1010,16 +1656,20 @@ private:
+             });
+ 
+         mcp_server.AddTool(
+             "self.motor.brake_now",
+-            "紧急刹车（头部和驱动轮都停）。",
++            "紧急刹车（头部和驱动轮都停）。急停为锁存态：之后所有运动命令被拒绝，"
++            "只能物理长按 BOOT 键（1.5 秒）人工解锁，无法通过本会话解除。",
+             PropertyList(),
+             [this](const PropertyList& properties) -> ReturnValue {
+-                follow_mode_.store(0);          // 急停：彻底断开跟随
+-                head_motor_.Brake();
+-                drive_motor_.Brake();
+-                return true;
++                // R2（缺陷3/4/5）：急停走统一锁内触发原语，锁存直到物理授权。
++                TriggerEstop("brake_now tool");
++                return std::string("ok: emergency brake latched. "
++                                   "All motion refused; physical BOOT long-press (1.5s) required to reset.");
+             });
++
++        // R2（缺陷4）：原 self.safety.reset MCP 工具已删除。
++        // 解锁唯一入口 = BOOT 物理按键长按（SafetyClearAll），任何 MCP/LLM 会话均无法伪造。
+     }
+ 
+     // ---------- 按键 ----------
+ 
+@@ -1037,19 +1687,28 @@ private:
+         head_button_.OnClick([this]() {
+             Application::GetInstance().ToggleChatState();
+         });
+         head_button_.OnLongPress([this]() {
+-            ESP_LOGW(TAG, "head long-press: emergency brake, follow off");
+-            follow_mode_.store(0);   // 急停必须断开跟随，否则下一拍又转走
+-            head_motor_.Brake();
+-            drive_motor_.Brake();
++            // R2（缺陷3/4）：长按急停走统一锁内触发原语，锁存直到物理授权。
++            // 回调运行在 esp_timer 任务（iot_button.c:632 周期定时器），可与主任务
++            // 在跑的运动命令并发——锁内刹车立即生效，旧命令轮询点必命中锁定。
++            TriggerEstop("head long-press emergency stop");
+         });
+ 
+-        // 肚子碰撞开关：目前只记录，留给后续做反应
++        // 肚子碰撞开关：安全锁存（R2 缺陷5）+ 结束当前监听
+         impact_button_.OnClick([this]() {
+-            ESP_LOGI(TAG, "IMPACT triggered");
++            // R2（缺陷5）：IMPACT 改为锁存事件。5s 仅作为最短禁止窗（状态可见），
++            // 到期不会自动恢复运动，必须物理长按 BOOT 键人工授权解锁。
++            TriggerImpact();
+             Application::GetInstance().StopListening();
+         });
++
++        // R2（缺陷4）：可信人工授权——唯一解锁入口。
++        // 长按 BOOT 物理按键 ≥1.5s（CONFIG_BUTTON_LONG_PRESS_TIME_MS=1500）。
++        // 物理在场才能触发，任何 MCP/LLM 会话均无法伪造。BOOT 短按行为保持不变。
++        boot_button_.OnLongPress([this]() {
++            SafetyClearAll();
++        });
+     }
+ 
+ public:
+     Bb8Board()
+@@ -1059,8 +1718,16 @@ public:
+           head_motor_(MOTOR_A_IN1_GPIO, MOTOR_A_IN2_GPIO, MOTOR_A_PWM_GPIO,
+                       LEDC_TIMER_1, LEDC_CHANNEL_2),
+           drive_motor_(MOTOR_B_IN1_GPIO, MOTOR_B_IN2_GPIO, MOTOR_B_PWM_GPIO,
+                        LEDC_TIMER_1, LEDC_CHANNEL_3) {
++        // R4（要求1）：注册安全代次来源。DoToolCall 在每次工具调用进入主任务
++        // 队列【之前】调用本来源捕获代次，随 McpRequestContext 穿越队列交付。
++        McpServer::GetInstance().SetSafetyGenSource([this] { return GenSnapshot(); });
++        // R3/R4（要求5）：底层硬件错误回调——只置 pending 原子标记（回调可能发生在
++        // safety_mutex_ 临界区内的 SetSpeed/Brake 中，回调体内禁止取锁），
++        // 由 MotorStart/SafetyClearAll 检查、InLockLatchHwFaults 锁内即时升级。
++        head_motor_.SetHwErrorCallback([this] { hw_err_head_.store(true); });
++        drive_motor_.SetHwErrorCallback([this] { hw_err_drive_.store(true); });
+         InitLimitInputs();
+         InitEyeLed();
+         InitCameraUart();
+         InitCameraI2C();
+@@ -1075,12 +1742,18 @@ public:
+ 
+         // 之后任何一路变化都打印
+         xTaskCreate(SwitchMonitorTask, "sw_mon", 3072, this, 3, nullptr);
+ 
+-        // 自主跟随循环：默认『对话跟随』（mode=2），栈 5120
+-        follow_mode_.store(2);
++        // 2026-11-24 安全修复（审计⑦）：跟随默认关闭，只能 self.behavior.set 显式开启
++        follow_mode_.store(0);
+         xTaskCreate(&Bb8Board::BehaviorTaskEntry, "bb8_behavior", 5120, this, 2, nullptr);
+-        ESP_LOGI(TAG, "follow mode: talk (auto during conversation)");
++        ESP_LOGI(TAG, "follow mode: off (default; enable only via self.behavior.set)");
++
++        // 2026-11-24 安全修复（审计④）：驱动轮看门狗（命令超时/最长连续运行/锁定兜底）
++        xTaskCreate(&Bb8Board::WatchdogTaskEntry, "bb8_watchdog", 3072, this, 3, nullptr);
++        ESP_LOGI(TAG, "watchdog: on (drive cmd max %dms, continuous max %dms, head margin %dms)",
++                 BB8_DRIVE_CMD_MAX_MS, BB8_DRIVE_MAX_CONTINUOUS_MS, BB8_HEAD_WATCHDOG_MARGIN_MS);
++        ESP_LOGI(TAG, "safety reset: physical BOOT long-press only (no MCP path)");
+     }
+ 
+     virtual Led* GetLed() override {
+         // 状态灯走用户看得见的眼睛灯（GPIO2 单色 LED），不再用球体内的 WS2812

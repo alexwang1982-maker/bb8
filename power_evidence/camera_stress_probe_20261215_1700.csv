@@ -1,0 +1,257 @@
+﻿time,kind,ok,detail
+2026-12-15 16:59:19.661,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 16:59:19.928,ping,1,main=True cam=True
+2026-12-15 16:59:20.008,cam-status,1,bytes=436 80ms
+2026-12-15 16:59:20.225,cam-capture,1,bytes=17240 216ms
+2026-12-15 16:59:26.528,vision-chat,1,1796ms 我看到了一个茶壶和一个杯子，旁边还有遥控器和电视。
+2026-12-15 16:59:35.162,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 16:59:35.307,ping,1,main=True cam=True
+2026-12-15 16:59:35.377,cam-status,1,bytes=436 70ms
+2026-12-15 16:59:35.593,cam-capture,1,bytes=18159 215ms
+2026-12-15 16:59:50.119,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 16:59:50.256,ping,1,main=True cam=True
+2026-12-15 16:59:50.353,cam-status,1,bytes=436 96ms
+2026-12-15 16:59:50.575,cam-capture,1,bytes=18187 222ms
+2026-12-15 17:00:05.614,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:00:05.855,ping,1,main=True cam=True
+2026-12-15 17:00:05.923,cam-status,1,bytes=436 68ms
+2026-12-15 17:00:06.140,cam-capture,1,bytes=18167 216ms
+2026-12-15 17:00:14.531,vision-chat,1,4379ms 我看到一个玻璃茶壶，里面装着茶和茶叶，旁边还有一个碗，背景是电视柜和电视。不过这只是摄像头识别的结果，可能不太准确。
+2026-12-15 17:00:21.109,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:00:21.288,ping,1,main=True cam=True
+2026-12-15 17:00:21.374,cam-status,1,bytes=436 86ms
+2026-12-15 17:00:21.613,cam-capture,1,bytes=18272 238ms
+2026-12-15 17:00:36.140,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:00:36.279,ping,1,main=True cam=True
+2026-12-15 17:00:36.360,cam-status,1,bytes=436 81ms
+2026-12-15 17:00:36.614,cam-capture,1,bytes=18158 253ms
+2026-12-15 17:00:51.137,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:00:51.336,ping,1,main=True cam=True
+2026-12-15 17:00:51.404,cam-status,1,bytes=436 68ms
+2026-12-15 17:00:51.642,cam-capture,1,bytes=15949 237ms
+2026-12-15 17:00:58.553,vision-chat,1,2908ms 我现在看到的是一个玻璃茶壶，里面装着茶叶和水，旁边放着一个杯子，背景里还有电脑显示器和一些杂物。不过这是单帧画面，可能会有识别误差，如果你在我正前方或想确认眼前具体情况，告诉我你大概在什么位置，我再帮你看看。
+2026-12-15 17:01:06.583,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:01:06.802,ping,1,main=True cam=True
+2026-12-15 17:01:06.903,cam-status,1,bytes=436 101ms
+2026-12-15 17:01:07.071,cam-capture,1,bytes=17862 167ms
+2026-12-15 17:01:21.608,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:01:21.778,ping,1,main=True cam=True
+2026-12-15 17:01:21.859,cam-status,1,bytes=436 80ms
+2026-12-15 17:01:22.087,cam-capture,1,bytes=17894 227ms
+2026-12-15 17:01:36.625,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:01:36.784,ping,1,main=True cam=True
+2026-12-15 17:01:36.877,cam-status,1,bytes=436 92ms
+2026-12-15 17:01:37.039,cam-capture,1,bytes=15494 161ms
+2026-12-15 17:01:45.040,vision-chat,1,3991ms 我看到一个办公桌，桌上有键盘、显示器，还有一个唱片机、茶壶和杯子。不过这是摄像头单帧识别的结果，可能有误，具体以你眼前的实际为准。
+2026-12-15 17:01:52.065,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:01:52.232,ping,1,main=True cam=True
+2026-12-15 17:01:52.299,cam-status,1,bytes=436 66ms
+2026-12-15 17:01:52.475,cam-capture,1,bytes=17682 176ms
+2026-12-15 17:02:07.582,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:02:07.782,ping,1,main=True cam=True
+2026-12-15 17:02:07.867,cam-status,1,bytes=436 85ms
+2026-12-15 17:02:08.081,cam-capture,1,bytes=15617 214ms
+2026-12-15 17:02:22.614,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:02:22.796,ping,1,main=True cam=True
+2026-12-15 17:02:22.864,cam-status,1,bytes=436 67ms
+2026-12-15 17:02:23.030,cam-capture,1,bytes=15555 166ms
+2026-12-15 17:02:28.603,vision-chat,1,2068ms 我看到一个杂乱的桌面，上面有显示器、键盘、纸巾盒、茶杯和一个玻璃茶壶。
+2026-12-15 17:02:37.664,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:02:37.846,ping,1,main=True cam=True
+2026-12-15 17:02:37.934,cam-status,1,bytes=436 87ms
+2026-12-15 17:02:38.147,cam-capture,1,bytes=15295 212ms
+2026-12-15 17:02:52.729,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:02:52.895,ping,1,main=True cam=True
+2026-12-15 17:02:52.979,cam-status,1,bytes=436 83ms
+2026-12-15 17:02:53.212,cam-capture,1,bytes=15333 233ms
+2026-12-15 17:03:07.746,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:03:07.895,ping,1,main=True cam=True
+2026-12-15 17:03:07.963,cam-status,1,bytes=436 68ms
+2026-12-15 17:03:08.132,cam-capture,1,bytes=15298 168ms
+2026-12-15 17:03:14.424,vision-chat,1,2788ms 我看到你面前有个电脑显示器、一个遥控器、一把茶壶和一个杯子。
+2026-12-15 17:03:22.944,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:03:23.174,ping,1,main=True cam=True
+2026-12-15 17:03:23.243,cam-status,1,bytes=436 69ms
+2026-12-15 17:03:23.411,cam-capture,1,bytes=15174 167ms
+2026-12-15 17:03:38.458,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:03:38.605,ping,1,main=True cam=True
+2026-12-15 17:03:38.677,cam-status,1,bytes=436 72ms
+2026-12-15 17:03:38.892,cam-capture,1,bytes=15160 214ms
+2026-12-15 17:03:54.031,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:03:54.200,ping,1,main=True cam=True
+2026-12-15 17:03:54.291,cam-status,1,bytes=436 90ms
+2026-12-15 17:03:54.469,cam-capture,1,bytes=17308 178ms
+2026-12-15 17:04:07.623,vision-chat,1,10651ms 我看到一个茶壶，旁边有杯子和电视。不过这是单帧摄像头识别的结果，可能有遮挡或误差，你要我再看一次确认吗？
+2026-12-15 17:04:09.160,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:04:09.340,ping,1,main=True cam=True
+2026-12-15 17:04:09.407,cam-status,1,bytes=436 66ms
+2026-12-15 17:04:09.614,cam-capture,1,bytes=15158 206ms
+2026-12-15 17:04:24.641,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:04:24.856,ping,1,main=True cam=True
+2026-12-15 17:04:24.925,cam-status,1,bytes=436 68ms
+2026-12-15 17:04:25.123,cam-capture,1,bytes=15210 198ms
+2026-12-15 17:04:39.656,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:04:39.822,ping,1,main=True cam=True
+2026-12-15 17:04:39.892,cam-status,1,bytes=436 69ms
+2026-12-15 17:04:40.096,cam-capture,1,bytes=17254 204ms
+2026-12-15 17:04:44.679,vision-chat,1,2580ms 我在镜头里看到的是一只玻璃茶壶，里面泡着茶叶，壶里有水。因为这是根据单帧画面识别的，具体细节可能有误差，也可能被遮挡。
+2026-12-15 17:04:54.705,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:04:54.906,ping,1,main=True cam=True
+2026-12-15 17:04:54.977,cam-status,1,bytes=436 70ms
+2026-12-15 17:04:55.133,cam-capture,1,bytes=15162 156ms
+2026-12-15 17:05:10.165,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:05:10.375,ping,1,main=True cam=True
+2026-12-15 17:05:10.460,cam-status,1,bytes=436 85ms
+2026-12-15 17:05:10.607,cam-capture,1,bytes=16850 146ms
+2026-12-15 17:05:25.673,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:05:25.835,ping,1,main=True cam=True
+2026-12-15 17:05:25.974,cam-status,1,bytes=436 138ms
+2026-12-15 17:05:26.213,cam-capture,1,bytes=16896 238ms
+2026-12-15 17:05:33.298,vision-chat,1,6084ms 我看到的画面里有个玻璃茶壶，里面正煮着茶，能看到茶叶和一些果干或药材，壶盖是木柄的。
+2026-12-15 17:05:40.818,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:05:40.969,ping,1,main=True cam=True
+2026-12-15 17:05:41.041,cam-status,1,bytes=436 70ms
+2026-12-15 17:05:41.208,cam-capture,1,bytes=16959 167ms
+2026-12-15 17:05:56.278,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:05:56.436,ping,1,main=True cam=True
+2026-12-15 17:05:56.543,cam-status,1,bytes=436 107ms
+2026-12-15 17:05:56.756,cam-capture,1,bytes=16949 213ms
+2026-12-15 17:06:11.282,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:06:11.444,ping,1,main=True cam=True
+2026-12-15 17:06:11.539,cam-status,1,bytes=436 94ms
+2026-12-15 17:06:11.710,cam-capture,1,bytes=16927 171ms
+2026-12-15 17:06:14.471,vision-chat,1,1758ms 我看到一个玻璃茶壶，里面正泡着茶。画面有点模糊，如果位置或光线有变化可能会看不太准。
+2026-12-15 17:06:26.565,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:06:26.717,ping,1,main=True cam=True
+2026-12-15 17:06:26.790,cam-status,1,bytes=436 72ms
+2026-12-15 17:06:27.039,cam-capture,1,bytes=16641 249ms
+2026-12-15 17:06:41.599,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:06:41.744,ping,1,main=True cam=True
+2026-12-15 17:06:41.817,cam-status,1,bytes=436 73ms
+2026-12-15 17:06:42.050,cam-capture,1,bytes=16683 233ms
+2026-12-15 17:06:56.583,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:06:56.781,ping,1,main=True cam=True
+2026-12-15 17:06:56.848,cam-status,1,bytes=436 67ms
+2026-12-15 17:06:57.071,cam-capture,1,bytes=15478 222ms
+2026-12-15 17:07:01.473,vision-chat,1,3401ms 我看到面前有个玻璃茶壶，里面正在泡着茶，能看到茶叶和一些干果或药材。
+2026-12-15 17:07:11.993,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:07:12.135,ping,1,main=True cam=True
+2026-12-15 17:07:12.237,cam-status,1,bytes=436 101ms
+2026-12-15 17:07:12.472,cam-capture,1,bytes=16647 235ms
+2026-12-15 17:07:27.007,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:07:27.175,ping,1,main=True cam=True
+2026-12-15 17:07:27.266,cam-status,1,bytes=436 89ms
+2026-12-15 17:07:27.486,cam-capture,1,bytes=16610 220ms
+2026-12-15 17:07:42.013,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:07:42.179,ping,1,main=True cam=True
+2026-12-15 17:07:42.272,cam-status,1,bytes=436 93ms
+2026-12-15 17:07:42.497,cam-capture,1,bytes=15710 225ms
+2026-12-15 17:07:46.517,vision-chat,1,3016ms 现在画面里看到：一个玻璃茶壶，里面装着茶叶和水，旁边放着一个杯子。背景是桌子，还有一些零散的杂物。
+2026-12-15 17:07:57.046,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:07:57.232,ping,1,main=True cam=True
+2026-12-15 17:07:57.311,cam-status,1,bytes=436 79ms
+2026-12-15 17:07:57.528,cam-capture,1,bytes=16226 216ms
+2026-12-15 17:08:12.071,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:08:12.270,ping,1,main=True cam=True
+2026-12-15 17:08:12.344,cam-status,1,bytes=436 73ms
+2026-12-15 17:08:12.529,cam-capture,1,bytes=15876 185ms
+2026-12-15 17:08:27.560,status,1,"reason=panic or exception count=1 heap=157 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:08:27.697,ping,1,main=True cam=True
+2026-12-15 17:08:27.777,cam-status,1,bytes=436 80ms
+2026-12-15 17:08:27.977,cam-capture,1,bytes=15895 199ms
+2026-12-15 17:08:31.310,vision-chat,1,2322ms 我看到一个玻璃茶壶放在电陶炉上煮茶，里面装着茶叶和红枣。
+2026-12-15 17:08:42.827,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:08:42.979,ping,1,main=True cam=True
+2026-12-15 17:08:43.062,cam-status,1,bytes=436 82ms
+2026-12-15 17:08:43.221,cam-capture,1,bytes=16059 158ms
+2026-12-15 17:08:58.246,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:08:58.435,ping,1,main=True cam=True
+2026-12-15 17:08:58.528,cam-status,1,bytes=436 92ms
+2026-12-15 17:08:58.727,cam-capture,1,bytes=16032 199ms
+2026-12-15 17:09:13.260,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:09:13.421,ping,1,main=True cam=True
+2026-12-15 17:09:13.502,cam-status,1,bytes=436 81ms
+2026-12-15 17:09:13.707,cam-capture,1,bytes=16062 205ms
+2026-12-15 17:09:17.519,vision-chat,1,3309ms 我看到镜头里有个玻璃茶壶，里面装着正在煮的茶，看着像是养生茶。画面是单帧识别，可能会有点偏差，如果你想确认具体是什么茶或壶里的情况，我再仔细看一眼。
+2026-12-15 17:09:28.548,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:09:28.685,ping,1,main=True cam=True
+2026-12-15 17:09:28.772,cam-status,1,bytes=436 86ms
+2026-12-15 17:09:28.975,cam-capture,1,bytes=15929 202ms
+2026-12-15 17:09:44.016,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:09:44.188,ping,1,main=True cam=True
+2026-12-15 17:09:44.271,cam-status,1,bytes=436 83ms
+2026-12-15 17:09:44.511,cam-capture,1,bytes=16001 240ms
+2026-12-15 17:09:59.042,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:09:59.227,ping,1,main=True cam=True
+2026-12-15 17:09:59.288,cam-status,1,bytes=436 61ms
+2026-12-15 17:09:59.454,cam-capture,1,bytes=15231 165ms
+2026-12-15 17:10:02.128,vision-chat,1,2164ms 我看到一个玻璃茶壶，里面正在泡着花草茶。
+2026-12-15 17:10:14.153,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:10:14.324,ping,1,main=True cam=True
+2026-12-15 17:10:14.404,cam-status,1,bytes=436 80ms
+2026-12-15 17:10:14.581,cam-capture,1,bytes=16040 176ms
+2026-12-15 17:10:29.612,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:10:29.786,ping,1,main=True cam=True
+2026-12-15 17:10:29.852,cam-status,1,bytes=436 66ms
+2026-12-15 17:10:30.047,cam-capture,1,bytes=16085 194ms
+2026-12-15 17:10:45.069,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:10:45.259,ping,1,main=True cam=True
+2026-12-15 17:10:45.349,cam-status,1,bytes=436 90ms
+2026-12-15 17:10:45.571,cam-capture,1,bytes=15209 221ms
+2026-12-15 17:10:48.217,vision-chat,1,2645ms 我看到一个玻璃罐，里面装着东西，旁边有笔筒和电脑屏幕。
+2026-12-15 17:11:00.245,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:11:00.430,ping,1,main=True cam=True
+2026-12-15 17:11:00.529,cam-status,1,bytes=436 98ms
+2026-12-15 17:11:00.709,cam-capture,1,bytes=13395 179ms
+2026-12-15 17:11:15.256,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:11:15.422,ping,1,main=True cam=True
+2026-12-15 17:11:15.504,cam-status,1,bytes=436 82ms
+2026-12-15 17:11:15.686,cam-capture,1,bytes=9461 182ms
+2026-12-15 17:11:32.691,vision-chat,1,2490ms 我看见一个玻璃茶壶，里面正在泡茶，能隐约看到茶叶和茶水。不过画面可能不太清晰，具体细节不一定准。
+2026-12-15 17:11:33.234,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:11:33.397,ping,1,main=True cam=True
+2026-12-15 17:11:33.501,cam-status,1,bytes=436 104ms
+2026-12-15 17:11:33.716,cam-capture,1,bytes=14798 214ms
+2026-12-15 17:11:48.264,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:11:48.414,ping,1,main=True cam=True
+2026-12-15 17:11:48.500,cam-status,1,bytes=436 86ms
+2026-12-15 17:11:48.656,cam-capture,1,bytes=14743 155ms
+2026-12-15 17:12:03.698,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:12:03.896,ping,1,main=True cam=True
+2026-12-15 17:12:03.966,cam-status,1,bytes=436 70ms
+2026-12-15 17:12:04.135,cam-capture,1,bytes=14733 168ms
+2026-12-15 17:12:17.532,vision-chat,1,1889ms 我看到一个玻璃罐（里面好像有东西），旁边有笔筒和电脑显示器。
+2026-12-15 17:12:19.062,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:12:19.245,ping,1,main=True cam=True
+2026-12-15 17:12:19.312,cam-status,1,bytes=436 67ms
+2026-12-15 17:12:19.555,cam-capture,1,bytes=14802 242ms
+2026-12-15 17:12:34.080,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:12:34.232,ping,1,main=True cam=True
+2026-12-15 17:12:34.311,cam-status,1,bytes=436 78ms
+2026-12-15 17:12:34.511,cam-capture,1,bytes=14842 200ms
+2026-12-15 17:12:49.545,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:12:49.676,ping,1,main=True cam=True
+2026-12-15 17:12:49.780,cam-status,1,bytes=436 104ms
+2026-12-15 17:12:50.002,cam-capture,1,bytes=14796 221ms
+2026-12-15 17:13:04.694,vision-chat,1,3684ms 我目前看到的是一个装满东西的玻璃罐子，旁边还有笔和桌子。
+2026-12-15 17:13:05.216,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:13:05.375,ping,1,main=True cam=True
+2026-12-15 17:13:05.452,cam-status,1,bytes=436 76ms
+2026-12-15 17:13:05.614,cam-capture,1,bytes=14806 162ms
+2026-12-15 17:13:20.667,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:13:20.808,ping,1,main=True cam=True
+2026-12-15 17:13:20.892,cam-status,1,bytes=436 83ms
+2026-12-15 17:13:21.114,cam-capture,1,bytes=14858 222ms
+2026-12-15 17:13:36.178,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:13:36.357,ping,1,main=True cam=True
+2026-12-15 17:13:36.457,cam-status,1,bytes=436 100ms
+2026-12-15 17:13:36.658,cam-capture,1,bytes=14807 200ms
+2026-12-15 17:13:49.740,vision-chat,1,3567ms 我面前看到一个带盖的玻璃罐和旁边的笔筒。
+2026-12-15 17:13:51.263,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:13:51.456,ping,1,main=True cam=True
+2026-12-15 17:13:51.545,cam-status,1,bytes=436 88ms
+2026-12-15 17:13:51.751,cam-capture,1,bytes=14791 205ms
+2026-12-15 17:14:06.282,status,1,"reason=panic or exception count=1 heap=156 last={""phase"": ""head"", ""uptime_ms"": 987321, ""drive"": 0, ""head"": -100, ""drive_ms"": 20, ""min_heap_kb"": 51, ""seq"": 9922}"
+2026-12-15 17:14:06.455,ping,1,main=True cam=True
+2026-12-15 17:14:06.545,cam-status,1,bytes=436 89ms
+2026-12-15 17:14:06.761,cam-capture,1,bytes=14817 215ms

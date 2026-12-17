@@ -1,0 +1,72 @@
+==== G:\BB8\vision\observer\run_observer.py ====
+---- 1-12 ----
+   1: # -*- coding: utf-8 -*-
+   2: """P1 只读视觉观察器 —— 命令行入口。
+   3: 
+   4: 用法（P1：默认 enabled=false，不连摄像头）：
+   5:   python run_observer.py --check                       # 只校验配置/解码器/锁，不联网
+   6:   python run_observer.py --check --replay-dir <dir>    # 校验 + 列出可回放样本
+   7:   python run_observer.py --replay-dir <dir> --seconds 30   # 离线回放（不联网，来源标 replay）
+   8:   python run_observer.py                               # 仅当 enabled=true 才连流
+   9:   python run_observer.py --show-status                 # 打印上一次运行的状态文件
+  10: 
+  11: 退出码见 observer.py 顶部说明。
+  12: """
+==== G:\BB8\vision\start_observer.ps1 ====
+---- 46-55 ----
+  46:     }
+  47: 
+  48:     Write-Host "启动观察器（enabled=true, stream=$($cfg.camera.host):$($cfg.camera.port)$($cfg.camera.path)）"
+  49:     $p = Start-Process -FilePath $python `
+  50:         -ArgumentList '-m', 'observer.run_observer' `
+  51:         -WorkingDirectory $root -PassThru -WindowStyle Hidden `
+  52:         -RedirectStandardError (Join-Path $cfg.events.dir 'observer.console.log') `
+  53:         -RedirectStandardOutput (Join-Path $cfg.events.dir 'observer.console.out')
+  54:     Write-Host "PID=$($p.Id)，日志：$($cfg.log.file)，状态：$($cfg.runtime.status_file)"
+  55: } finally {
+==== G:\BB8\vision_p2\p2_frame_source.py ====
+---- 337-380 ----
+ 337:             raise StreamError("帧长异常 %d 字节" % len(frame))
+ 338:         return frame
+ 339: 
+ 340: 
+ 341: class FrameSource:
+ 342:     """后台单连接帧源。互斥体由 _run 线程取得、持有、释放。"""
+ 343: 
+ 344:     def __init__(self, cfg=None):
+ 345:         self.cfg = cfg or SourceConfig()
+ 346:         self.store = FrameStore()
+ 347:         self._mutex = _Mutex(self.cfg.mutex_name)
+ 348:         self._stop = threading.Event()
+ 349:         self._thread = None
+ 350:         self._lock = threading.Lock()
+ 351:         self.status = "new"
+ 352:         self.attempts = 0
+ 353:         self.frames_total = 0
+ 354:         self.last_error = ""
+ 355:         self.last_failure_kind = ""
+ 356:         self.mutex_state = ""
+ 357:         self.failures = {"connect": 0, "no_frame": 0, "corrupt": 0, "valid_frames": 0}
+ 358: 
+ 359:     def ensure_started(self):
+ 360:         """只负责启动读帧线程；互斥体获取发生在 _run 线程内部。"""
+ 361:         with self._lock:
+ 362:             if self._thread is not None:
+ 363:                 return True
+ 364:             self.status = "starting"
+ 365:             self._stop.clear()
+ 366:             self._thread = threading.Thread(target=self._run, name="bb8-p2-frame-reader",
+ 367:                                             daemon=True)
+ 368:             self._thread.start()
+ 369:             return True
+ 370: 
+ 371:     @staticmethod
+ 372:     def _classify(exc, phase):
+ 373:         text = str(exc)
+ 374:         if phase == "open":
+ 375:             return "connect"
+ 376:         if "帧长异常" in text or "结构非法" in text:
+ 377:             return "corrupt"
+ 378:         return "no_frame"      # stall / recv 超时 / 无完整帧 / 对端关闭
+ 379: 
+ 380:     def _run(self):

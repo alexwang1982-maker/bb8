@@ -1,0 +1,9 @@
+repo=G:\BB8\vision_p2
+branch=review5.5
+HEAD=3305d716ee5a88b689e84ad5c5292078b6ce2c76
+dirty=
+target=3305d716ee5a88b689e84ad5c5292078b6ce2c76
+base=ea7f85e081211c37dbd1979015a6868ca74da12c
+ls-remote=3305d716ee5a88b689e84ad5c5292078b6ce2c76	refs/heads/p2-latest-frame
+zip_bytes=146050
+zip_sha256=0eb4118d328862a45543e04ed96bf349e84d0c011de9b28208a67246c21c00a8

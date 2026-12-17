@@ -1,0 +1,2 @@
+BB-8 R7 scenario model tests  2026-11-25 (incl. finish-latch S7)
+SCENARIO MODEL TOTAL: FAIL=0 (none)

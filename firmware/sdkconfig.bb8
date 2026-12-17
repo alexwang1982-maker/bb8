@@ -1,0 +1,22 @@
+CONFIG_BOARD_TYPE_BB8=y
+# Match the running 2.6.0 firmware: DIO (sdkconfig.defaults.esp32s3 defaults to QIO).
+# app_desc.spi_flash_mode must match the running app.
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v2/16m.csv"
+CONFIG_PARTITION_TABLE_OFFSET=0x8000
+# 2026-12-11: 服务器地址写死在固件里（NVS 的 wifi 命名空间反复损坏，ota_url 会丢，
+# 丢了就回落到官方云 api.tenclass.net → 设备停在 activating 念绑定码，唤醒词关闭）。
+# ota.cc:59-69 在 NVS 读不到 ota_url 时用的就是这个 CONFIG_OTA_URL。
+# 电脑 IP 变了要改这一行重烧；所以电脑 WLAN 必须在路由器上 DHCP 绑定 192.168.1.5。
+CONFIG_OTA_URL="http://192.168.1.5:8003/xiaozhi/ota/"
+# Match the running 2.6.0(wakeword-fixed) config (R7 SDKCONFIG-DIFF.txt):
+# Chinese + AFE wake word + nihaoxiaozhi model.
+CONFIG_LANGUAGE_ZH_CN=y
+# CONFIG_LANGUAGE_EN_US is not set
+# CONFIG_WAKE_WORD_DISABLED is not set
+CONFIG_USE_AFE_WAKE_WORD=y
+CONFIG_SEND_WAKE_WORD_DATA=y
+CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS=y
