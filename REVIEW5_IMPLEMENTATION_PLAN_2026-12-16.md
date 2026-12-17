@@ -12,6 +12,8 @@
 > **Review5.4 修订（2026-12-16）**：已被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 进一步修订；冲突处以 Review5.4 为准（OpenProcess 87 依据删除/W8 前 NULL→UNKNOWN、Local\ Session 隔离与核对/Global 备选、互斥体线程所有权、WAIT_ABANDONED fail closed、共享帧单快照、失败清理顺序）；修订摘要见文末 §13。
 >
 > **Review5.5 修订（2026-12-16）**：`WAIT_ABANDONED` 跨进程故障隔离已被 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md` 修订；冲突处以 Review5.5 为准（持久故障标记文件、每次取得 CameraGate 后重读、UNKNOWN 不释放、受控恢复、存储故障未解决）。修订摘要见文末 §14。
+>
+> **Review5.5.1 集中修订（2026-12-17）**：基于审计报告，Review5.5 §14 集中修订 D1–D7（SL-1 安全边界、恢复 Session、两阶段恢复标记、TCP 状态、P1 启动形式、原语强制门禁、已有流语义）；本文冲突处以 Review5.5 §14 为准。实施计划同步摘要见文末 §15。
 
 ---
 
@@ -543,3 +545,17 @@ bridge.py:3077 vision_watch / :4582 remember_face / :4597 recognize_face 的 cap
 6. **未解决**：持久存储完全不可用且进程最终退出/重启时无法保证；同权限删除/ACL、摄像头侧资源不可枚举、文件单点；不得宣称绝对保证。
 7. E35–E51/W23–W30/O15–O25/R19 补充；全部 Windows 行为仍 **[必须实测]**，本轮未执行。
 8. **本轮状态**：Review5.5 仅修订文档，未改任何代码/配置/固件/生产 Bridge，未运行测试；不宣布实施门禁通过。
+
+---
+
+## 15. Review5.5.1 实施计划同步摘要（2026-12-17，冲突处以 Review5.5 §14 为准）
+
+1. **D1 安全边界/门禁**：`CAMERA_FAULT` 创建失败、gate 持有者退出/强杀/系统重启后，若标记未持久化，**不保证**跨重启 fail-closed（SL-1）；实施门禁 G1 要求故障存储可靠性经 W23/W24/W26/W28 实测 + 启动存储预检 + 异常时停机/物理断开；不得宣称跨重启保证。
+2. **D2 恢复 Session**：恢复脚本必须 `ProcessIdToSessionId` 核验自身、marker `session_id`、P1 `status.json.session_id`、Bridge `bridge_session_id` 一致；不一致/缺失/不可确认 → 拒绝恢复、标记保留；不改为 Global Mutex。
+3. **D3 两阶段恢复**：新增 `CAMERA_RECOVERY_PENDING`；启动检查 fault 或 pending 任一存在即禁止相机；恢复顺序为创建 pending → 删除 fault → 验证 → 删除 pending → 验证；删除后校验失败/崩溃/重启都不 CLEAR；测试 O26/O27/W32/W28。
+4. **D4 TCP 状态**：恢复不得只查 ESTABLISHED；允许仅 `Closed/DeleteTCB/TimeWait`，拒绝 `Established/SynSent/SynReceived/FinWait1/2/CloseWait/Closing/LastAck/Bound/Listen`（远端过滤下）；状态名/行为以目标 Windows 实测 W33 为准。
+5. **D5 P1 身份**：覆盖 `python -m observer.run_observer` 与 `python run_observer.py` 两种支持形式；结合 ExecutablePath/进程创建时间/status/ Session，不能只靠字符串；不确定即拒绝恢复；测试 W34/W31。
+6. **D6 强制层**：门禁必须放进 `capture_image()`（覆盖 bridge 4 个调用点及未来）与 P1 `_connect()`（覆盖启动/重连）内部；共享帧读取也检查 fault/pending；仅改调用点不算闭环；测试 O29/W35。
+7. **D7 已有流语义**：故障标记只禁止新访问，不终止已有 P1 `:81/stream`/在途 `/capture`；不宣称零摄像头访问；恢复需停 P1/Bridge 并确认所有非终态 TCP 消失；测试 R20/W24。
+8. **状态机/异常/测试**：Review5.5 §14 的状态机、E52–E61、O26–O29、W31–W35、R20 为新增基线；旧 E1–E51/W1–W30 仍有效。
+9. **本轮状态**：仅修订文档；未改代码/配置/固件/生产 Bridge，未启动/连接/部署，未运行测试；不宣布实施门禁通过。
