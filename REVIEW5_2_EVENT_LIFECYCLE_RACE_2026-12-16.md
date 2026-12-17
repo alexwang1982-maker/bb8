@@ -7,6 +7,8 @@
 > **Review5.3 修订（2026-12-16）**：本报告 §2/§3/§4/§5/§6 已被 `REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 修订；冲突处以 Review5.3 为准（OpenEventW/OpenProcess 错误码分支、WaitForSingleObject 进程存活判定、启动顺序改为先写 status 新身份再 SetEvent、摄像头闸门互斥体解决启动前窗口、四状态矩阵/异常路径/测试矩阵更新）。修订摘要见文末 §11。
 >
 > **Review5.4 修订（2026-12-16）**：本报告 §2/§3/§4/§5/§6 进一步被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 修订；冲突处以 Review5.4 为准（OpenProcess 87 不再作为"不存在"依据、W8 前 NULL 全按 UNKNOWN；Local\ Session 隔离与核对/Global 备选；互斥体线程所有权；WAIT_ABANDONED fail closed；共享帧单快照；失败清理先释放单实例锁再释放闸门）。修订摘要见文末 §12。
+>
+> **Review5.5 修订（2026-12-16）**：`WAIT_ABANDONED` 的跨进程故障隔离已被 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md` 修订；冲突处以 Review5.5 为准。修订摘要见文末 §13。
 
 ---
 
@@ -357,3 +359,16 @@ P1 崩溃后重启：
 5. **共享帧单快照**：一次 open+完整 read 同一 bytes 解析；禁止二次打开；status.json 同。
 6. **失败清理顺序**：状态/事件 → InstanceLock.release → gate release（同线程）；正常成功/关闭顺序不变。
 7. 矩阵/异常 E23–E34/测试 W8、W16–W22/语义分类更新；全部 Windows 行为仍 **[必须实测]**，本轮未执行。
+
+---
+
+## 13. Review5.5 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md`：
+
+1. 新增跨进程持久故障标记 `G:\BB8\data\vision\CAMERA_FAULT`（存在即故障；O_EXCL 原子创建；空/损坏仍故障；跨重启持久；仅受控恢复删除）。
+2. `WAIT_ABANDONED`：持 CameraGate 先建/确认标记；成功可释放；失败/UNKNOWN 不释放 gate、不访问相机、terminal fail-closed；`gate_degraded` 进程内标记被取代。
+3. 每次取得 CameraGate 后、相机操作前重读标记：CLEAR 才允许；FAULT 拒绝并释放；UNKNOWN 拒绝且不释放。
+4. 恢复：停 P1/Bridge、验证到摄像头 :80/:81 无 ESTABLISHED、持 gate、显式删除并验证；不自动清除。
+5. 未解决：持久存储完全不可用且进程退出/重启时无法保证；同权限删除/ACL、摄像头侧资源、文件单点；不得宣称绝对保证。
+6. E35–E51/W23–W30/O15–O25/R19 补充；全部 Windows 行为仍 **[必须实测]**，本轮未执行。

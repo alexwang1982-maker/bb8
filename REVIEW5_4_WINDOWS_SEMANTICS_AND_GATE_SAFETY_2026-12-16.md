@@ -3,6 +3,8 @@
 > 日期：2026-12-16　性质：**只读审查 + 文档修订**（未修改任何程序代码、配置、固件、生产 Bridge；未启动 P1/P2；未连接摄像头；未做真机测试；未 commit/push/merge/PR；未删除/覆盖原始报告与历史证据）。
 > 基线：`G:\BB8\vision_p2` 本地 `master` HEAD `b2e83f822898fb9938b8f175fbc5275eb0e61f48`（对应 `p2-latest-frame`）；`REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md` 40,145B（SHA-256 `85972e3e…`）。
 > 本文档修订 Review5.3 §3/§4/§5/§6/§7。语义一律三类标注：**[文档语义]**（Windows 公开文档描述，本机未复测）、**[设计推导]**、**[必须实测]**（未运行验证，不得写成已验证）。
+>
+> **Review5.5 修订（2026-12-16）**：本报告 §5/§7/§8/§9/§10/§11 的 `WAIT_ABANDONED` 处理已被 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md` 修订；冲突处以 Review5.5 为准（跨进程持久故障标记文件、全局 fail-closed、每次取得 CameraGate 后重读、UNKNOWN 不释放 gate、受控恢复、未解决存储故障）。修订摘要见文末 §14。
 
 ---
 
@@ -309,3 +311,17 @@ P1 启动失败时（已持有闸门，且可能持有 InstanceLock）：
   4. W8 实测前是否接受"OpenProcess 所有失败按 UNKNOWN，P1 崩溃后只能靠 Wait(0)==WAIT_OBJECT_0 判死，OpenProcess 失败时视觉失败/不抓图"的可用性代价；
   5. Session 核对失败时是否完全禁用视觉共享（本报告 fail closed 建议）。
 - **结论**：本报告完成 Review5.4 六项修订；未改任何代码/配置/固件/生产 Bridge，未启动/连接/部署/提交，未执行任何测试。**不自行宣布实施门禁通过**；等待 ChatGPT 独立审查与用户批准；即使 Review5.4 通过，也需单独批准代码实施并完成 Windows 真实 API 测试，真机测试仍受电源稳定性门禁约束。
+
+---
+
+## 14. Review5.5 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md`。对 §5/§7/§8/§9/§10/§11 的修订/取代：
+
+1. **跨进程故障标记**：新增 `G:\BB8\data\vision\CAMERA_FAULT`（存在即故障；`O_CREAT|O_EXCL` 原子创建；内容仅诊断；空/半写/损坏仍故障）。故障状态不依赖 CameraGate 或任何已 abandoned 的 Mutex 保护；跨进程/跨 Session（文件系统）/跨重启持久；只有受控恢复可删除。
+2. **WAIT_ABANDONED**：持 gate 时先创建/确认故障标记；成功可释放 gate；失败/无法确认则**不释放 gate**、不访问相机、terminal fail-closed（进程存活期阻止其他取得；跨重启在存储不可用时无法保证，列为未解决）。删除"`gate_degraded` 进程内变量足够"的表述。
+3. **每次取得 CameraGate 后、相机操作前重读标记**：CLEAR（父目录可访问+文件明确不存在）才允许；FAULT 拒绝并释放；UNKNOWN（权限/IO/父目录/卷）拒绝且**不释放 gate**；禁止只依赖进程内状态/缓存。
+4. **不自动清除**：释放 Mutex/进程退出/P1/Bridge 重启/系统重启都不清除标记；恢复需停 P1 与 Bridge（或维护态）、验证本机到摄像头 :80/:81 无 ESTABLISHED、持 CameraGate、显式删除并验证、写审计；条件不满足拒绝。
+5. **check-then-act 证明**：合法故障写入只发生在 abandoned 的 gate 持有者且写完才释放；否则持有不释放；因此持有 gate 读到 CLEAR 后无合法新故障写入；外部同权限删除属信任边界。
+6. **未解决**：持久化存储完全不可用且进程最终退出/重启时无法保证故障持续；同权限外部删除/ACL、摄像头侧资源不可枚举、文件单点；不得宣称绝对保证。
+7. 状态机/生命周期图/E35–E51/测试矩阵 W23–W30、O15–O25、R19 已补充；全部 Windows 行为仍 **[必须实测]**，本轮未执行。

@@ -5,6 +5,8 @@
 > 本文档修订 Review5.2 §2/§3/§4/§5/§6。语义一律三类标注：**[文档语义]**（Windows 公开文档描述，本机未复测）、**[设计推导]**、**[必须实测]**（未运行验证，不得写成已验证）。
 >
 > **Review5.4 修订（2026-12-16）**：本报告 §3/§4/§5/§6/§7 已被 `REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md` 修订；冲突处以 Review5.4 为准（删除 OpenProcess 87=不存在的依据、W8 前 NULL 全按 UNKNOWN；Local\ Session 隔离与 session_id 核对/Global 备选；互斥体线程所有权；WAIT_ABANDONED fail closed；共享帧单快照读取；失败清理先释放单实例锁再释放闸门）。修订摘要见文末 §14。
+>
+> **Review5.5 修订（2026-12-16）**：`WAIT_ABANDONED` 的跨进程故障隔离已被 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md` 修订；冲突处以 Review5.5 为准（持久故障标记文件、每次取得 CameraGate 后重读、UNKNOWN 不释放 gate、受控恢复、存储故障未解决）。修订摘要见文末 §15。
 
 ---
 
@@ -409,3 +411,16 @@ Bridge /capture 路径：
 5. **共享帧单快照（新增 §6）**：一次 `open(path,"rb")` 读取完整内容（上限）后关闭，从同一份 bytes 解析 header/JPEG/长度/sha256；禁止先读 header 再重开读 JPEG；`status.json` 同样单次读取。
 6. **失败清理顺序反向（取代 §5.3 部分路径）**：P1 启动失败清理 = 状态/事件清理 → 释放 InstanceLock（单实例锁）→ 释放摄像头闸门；避免第二 P1 先拿闸门却因旧锁失败。正常成功/关闭顺序不变。
 7. 矩阵/异常路径（E23–E34）/测试矩阵（W8、W16–W22）/语义分类同步更新；所有 Windows 运行时行为仍 **[必须实测]**，本轮未执行。
+
+---
+
+## 15. Review5.5 修订摘要（2026-12-16，冲突处以此为准）
+
+详见 `REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md`。对 §5/§6/§8 的进一步修订：
+
+1. **跨进程故障标记**：`G:\BB8\data\vision\CAMERA_FAULT` 存在即故障；`O_CREAT|O_EXCL` 原子创建；空/损坏仍故障；不依赖 CameraGate/Mutex 保护；跨进程/重启持久；仅受控恢复删除。
+2. **WAIT_ABANDONED**：持 gate 先建/确认标记；成功可释放；失败/UNKNOWN 不释放 gate、不访问相机、terminal fail-closed；`gate_degraded` 仅进程内不足，被取代。
+3. **每次取得 CameraGate 后、相机操作前重读**：CLEAR 才允许；FAULT 拒绝并释放；UNKNOWN 拒绝且不释放。
+4. **恢复**：停 P1/Bridge、验证本机到摄像头 :80/:81 无 ESTABLISHED、持 gate、显式删除并验证；条件不满足拒绝；故障不因重启/退出自动清除。
+5. **未解决**：持久存储完全不可用且进程退出/重启时无法保证；同权限删除/ACL、摄像头侧资源、文件单点；不得宣称绝对保证。
+6. 状态机/E35–E51/W23–W30/O15–O25/R19 补充；全部 Windows 行为仍 **[必须实测]**，本轮未执行。
