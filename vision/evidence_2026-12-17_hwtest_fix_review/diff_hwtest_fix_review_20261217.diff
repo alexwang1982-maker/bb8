@@ -1,0 +1,246 @@
+diff --git a/observer/events.py b/observer/events.py
+--- a/observer/events.py
++++ b/observer/events.py
+@@ -176,10 +176,10 @@
+ 
+         兼容旧记录与坏行：只解析合法 JSON 里的字符串 event_id（ev<数字>），
+         其余行跳过；新 ID 取已有最大序号 + 1，避免进程重启后从 ev0001 重复。
++        只有明确确认文件不存在时才从 ev0001 开始；文件存在但读取失败必须
++        失败关闭（抛出 OSError），禁止生成可能重复的 event_id。
+         """
+         max_seq = 0
+-        if not os.path.isfile(self.events_path):
+-            return 1
+         try:
+             with open(self.events_path, "r", encoding="utf-8", errors="replace") as f:
+                 for line in f:
+@@ -196,9 +196,11 @@
+                     if (isinstance(eid, str) and eid.startswith("ev")
+                             and eid[2:].isascii() and eid[2:].isdigit()):
+                         max_seq = max(max_seq, int(eid[2:]))
++        except FileNotFoundError:
++            return 1
+         except OSError as exc:
+-            self.log.warning("读取已有事件文件失败（%s），event_id 从 ev0001 开始", exc)
+-            return 1
++            self.log.error("读取已有事件文件失败（%s）；无法恢复 event_id，失败关闭", exc)
++            raise
+         return max_seq + 1
+ 
+     def _write_evidence(self, event_id: str, wall: float, frame: Frame) -> Optional[str]:
+diff --git a/stop_observer.ps1 b/stop_observer.ps1
+--- a/stop_observer.ps1
++++ b/stop_observer.ps1
+@@ -27,6 +27,22 @@
+     Write-Host "已写停止标记：$stopFile"
+ }
+ 
++function Get-BB8LiveObserverProcesses {
++    param([string]$ExpectedPythonPath)
++    # 只用于确认"还有没有观察器在跑"；命中条件与身份核验保持一致：
++    # 同一个 python 解释器路径 + 命令行含 observer.run_observer。
++    try {
++        $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction Stop
++        $live = @($procs | Where-Object {
++            $_.ExecutablePath -and ($_.ExecutablePath -ieq $ExpectedPythonPath) -and
++            $_.CommandLine -and ($_.CommandLine -match 'observer\.run_observer')
++        })
++        return @{ Ok = $true; Processes = $live }
++    } catch {
++        return @{ Ok = $false; Reason = $_.Exception.Message; Processes = @() }
++    }
++}
++
+ $pid_ = $null
+ if (Test-Path $statusFile) {
+     try {
+@@ -36,8 +52,22 @@
+ }
+ 
+ if (-not $pid_) {
++    # status.json 没有 pid 时无法核验目标；只有确认当前没有观察器进程在跑，
++    # 才能把这次停止请求判定为已完成。旧 stopped 状态本身不能作为成功依据。
++    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath
++    if (-not $live.Ok) {
++        Write-BB8StopMarker
++        Write-Host "REFUSED: status.json 里没有 pid，且无法枚举观察器进程（$($live.Reason)）；拒绝报告停止成功。"
++        exit 1
++    }
++    $liveIds = @($live.Processes | ForEach-Object { [int]$_.ProcessId })
++    if ($liveIds.Count -gt 0) {
++        Write-BB8StopMarker
++        Write-Host "REFUSED: status.json 里没有 pid，但检测到运行中的观察器进程（pid=$($liveIds -join ',')）；无法核验目标，拒绝强杀。"
++        exit 1
++    }
+     Write-BB8StopMarker
+-    Write-Host "status.json 里没有 pid；如果确认进程还在，请手动结束 python 进程。"
++    Write-Host "status.json 里没有 pid，且未检测到运行中的观察器进程；当前停止请求已确认（无观察器在运行）。"
+     exit 0
+ }
+ 
+@@ -55,17 +85,43 @@
+ $verified = Get-BB8VerifiedObserverHandle -ProcessId $pid_ -ExpectedPythonPath $pythonPath
+ if (-not $verified -or -not $verified.Ok) {
+     $why = if ($verified -and $verified.Reason) { $verified.Reason } else { '未知原因' }
+-    Write-BB8StopMarker
+-    # 观察器可能在核验前已正常退出：仅当进程已不存在且 status.json 明确记录
+-    # 同一 pid 为 stopped 时才算成功；仍存在或状态不符一律 REFUSED，绝不强杀。
+-    $stillThere = Get-CimInstance Win32_Process -Filter "ProcessId=$pid_" -ErrorAction SilentlyContinue
++    # 观察器可能在核验前已正常退出。成功判定必须同时满足：
++    # 目标 pid 已不存在、status.json 记录同一 pid 为 stopped、且当前没有任何观察器进程在跑。
++    # 旧 stopped 状态 + 新观察器进程并存时一律 REFUSED，绝不强杀。
++    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath
++    $liveIds = @()
++    if ($live.Ok) {
++        $liveIds = @($live.Processes | ForEach-Object { [int]$_.ProcessId })
++    }
++    $stillThere = $null
++    $targetQueryOk = $true
++    try {
++        $stillThere = Get-CimInstance Win32_Process -Filter "ProcessId=$pid_" -ErrorAction Stop
++    } catch {
++        $targetQueryOk = $false
++    }
+     $st2 = $null
+     if (Test-Path $statusFile) {
+         try { $st2 = Get-Content $statusFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+     }
+-    if (-not $stillThere -and $st2 -and ($st2.pid -eq $pid_) -and ($st2.state -eq 'stopped')) {
+-        Write-Host "观察器已优雅退出（pid=$pid_；status.json state=stopped，未强杀任何进程）"
++    if ($targetQueryOk -and -not $stillThere -and $live.Ok -and ($liveIds.Count -eq 0) -and
++            $st2 -and ($st2.pid -eq $pid_) -and ($st2.state -eq 'stopped')) {
++        Write-BB8StopMarker
++        Write-Host "观察器已优雅退出（pid=$pid_；status.json state=stopped，且当前无观察器进程）"
+         exit 0
++    }
++    Write-BB8StopMarker
++    if (-not $live.Ok) {
++        Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why），且无法枚举观察器进程（$($live.Reason)）；已写停止标记，但拒绝强杀。"
++        exit 1
++    }
++    if ($liveIds.Count -gt 0) {
++        Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why）；status.json 可能是旧状态，当前仍有观察器进程在运行（pid=$($liveIds -join ',')）。已写停止标记，但拒绝强杀。"
++        exit 1
++    }
++    if (-not $targetQueryOk) {
++        Write-Host "REFUSED: 无法确认 pid=$pid_ 是否已退出（WMI 查询失败）；已写停止标记，但拒绝报告成功或强杀。"
++        exit 1
+     }
+     Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why）。已写停止标记，但拒绝强杀。"
+     exit 1
+diff --git a/tests/test_hwtest_fixes.py b/tests/test_hwtest_fixes.py
+--- a/tests/test_hwtest_fixes.py
++++ b/tests/test_hwtest_fixes.py
+@@ -124,6 +124,20 @@
+             rows = [json.loads(x) for x in f if x.strip()]
+         self.assertEqual([r["event_id"] for r in rows], ids)
+         self.assertEqual(len(ids), len(set(ids)))
++
++    def test_missing_events_file_starts_at_ev0001(self):
++        self.assertFalse(os.path.exists(self._events_path()))
++        rec = EventRecorder(self._cfg(evidence=False), _quiet_logger())
++        ev = rec.maybe_record(self._frame(1), self._det(), {})
++        self.assertEqual(ev["event_id"], "ev0001", "只有明确确认文件不存在才能从 ev0001 开始")
++
++    def test_unreadable_existing_events_file_fails_closed(self):
++        # 路径存在但不是可读文件（Windows 上 open 抛 PermissionError，属于 OSError）。
++        # 此时无法恢复历史序号，必须失败关闭，不能回落 ev0001 生成可能重复的 ID。
++        os.mkdir(self._events_path())
++        with self.assertRaises(OSError):
++            EventRecorder(self._cfg(evidence=False), _quiet_logger())
++        self.assertTrue(os.path.isdir(self._events_path()), "失败关闭不得删除或改写历史路径")
+ 
+     def test_legacy_bad_lines_and_nonstandard_ids_are_skipped(self):
+         raw = (
+@@ -207,10 +221,13 @@
+         shutil.rmtree(self.dir, ignore_errors=True)
+ 
+     def _write_status(self, pid, state="running"):
++        payload = {"state": state, "version": "0.1.1-p1",
++                   "mode": "stream", "started_at": "2026-12-17T11:29:04",
++                   "uptime_s": 0.0}
++        if pid is not None:
++            payload["pid"] = pid
+         with open(self.status_file, "w", encoding="utf-8") as f:
+-            json.dump({"state": state, "version": "0.1.1-p1", "pid": pid,
+-                       "mode": "stream", "started_at": "2026-12-17T11:29:04",
+-                       "uptime_s": 0.0}, f)
++            json.dump(payload, f)
+ 
+     def _spawn_fake_observer(self):
+         # 命令行带 observer.run_observer，进程路径/名称与真实观察器一致；只是假进程，不联网。
+@@ -221,6 +238,14 @@
+         time.sleep(0.05)
+         return p
+ 
++    def _spawn_stubborn_observer(self):
++        # 命令行同样是观察器，但忽略停止标记并保持运行；用于验证不会仅凭旧状态报成功或杀进程。
++        p = subprocess.Popen([EXPECTED_PYTHON, "-c", "import time; time.sleep(30)",
++                              "observer.run_observer"])
++        self.procs.append(p)
++        time.sleep(0.05)
++        return p
++
+     def _spawn_foreign_python(self):
+         p = subprocess.Popen([EXPECTED_PYTHON, "-c", "import time; time.sleep(30)"])
+         self.procs.append(p)
+@@ -264,6 +289,36 @@
+         self.assertIn("REFUSED", out)
+         self.assertIsNone(p.poll(), "无关进程绝不能被终止")
+ 
++    def test_no_pid_with_live_observer_is_refused_and_not_killed(self):
++        p = self._spawn_stubborn_observer()
++        self._write_status(None, "stopped")
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 1,
++                         "status.json 无 pid 但新观察器进程在运行时不能返回成功；输出：\n%s" % out)
++        self.assertIn("REFUSED", out)
++        self.assertIsNone(p.poll(), "无法核验的新观察器进程不能被终止")
++
++    def test_no_pid_and_no_observer_returns_success(self):
++        self._write_status(None, "stopped")
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 0,
++                         "无 pid 且确认无观察器进程在跑时应返回成功；输出：\n%s" % out)
++        self.assertNotIn("REFUSED", out)
++
++    def test_stale_stopped_status_with_new_observer_is_refused(self):
++        dead = subprocess.Popen([EXPECTED_PYTHON, "-c", "pass"])
++        dead.wait(timeout=10)
++        p = self._spawn_stubborn_observer()
++        self._write_status(dead.pid, "stopped")
++        r = self._run_stop()
++        out = r.stdout.decode("utf-8", "replace")
++        self.assertEqual(r.returncode, 1,
++                         "旧 stopped 状态 + 新观察器进程并存时不能凭旧状态返回成功；输出：\n%s" % out)
++        self.assertIn("REFUSED", out)
++        self.assertIsNone(p.poll(), "新观察器进程不能被终止")
++
+     def test_already_stopped_with_no_process_returns_success(self):
+         p = subprocess.Popen([EXPECTED_PYTHON, "-c", "pass"])
+         p.wait(timeout=10)
+diff --git a/MANIFEST.sha256 b/MANIFEST.sha256
+--- a/MANIFEST.sha256
++++ b/MANIFEST.sha256
+@@ -5,7 +5,7 @@
+ e6339199d92e828d1e135c4a6526fab0df1272c173b3379333b0cc457da05a98      1542  observer/config.json
+ e7ca502dfb7875744e3d07a321b9690d04b23bfeb41b35cd51356b8ec1aacc52     16197  observer/config.py
+ 6d70f35d6d9d3187912b44d606c14d509097f11c7c02641562407daae18ad007      6948  observer/detector.py
+-222e82625a4b687c96904298d299cdc43f6402779c9e794bb0d188186987bffd     10914  observer/events.py
++f4bffe7c2e47fdb7e33e40373f7b9b02d8e1962f5f81ce0ce49b52c3678965cf     11088  observer/events.py
+ c41280f64d73fb38efc382fdd3651a7e5fd082b081f8502a317b28fda955d35c      3184  observer/frames.py
+ b640478c596b63a209ea91a865d52d435eb280d5992f6e05416fe25e143946bc      2796  observer/imaging.py
+ 22dfd18e760edf4a8d56b26af63ff0588dd883efb5cc677592c8e56f2eb5efe9      7796  observer/instance.py
+@@ -15,8 +15,8 @@
+ 3e4b17b12520d013eda7da0380f896ea62b9e0d3e229c6da5069af6a0653815b      7495  observer/run_observer.py
+ 93c7be2c85915ca3acbe82aa7c661f908306d70fa9d9e317fed2d74ceedcf8b8      2312  observer/supervisor.py
+ 31eac7fe2eae3def9060204b376c112604bdc90bd0267ac475d137a5e45e129d      2498  start_observer.ps1
+-92896918650e1468a77282711f5c9a154ce72583d49894bc6c5491635505fac9      4960  stop_observer.ps1
++8209e144c8d684145048586a12d69f0f5a1d0de71561c63e31be79508dc6403b      7734  stop_observer.ps1
+ 28142099924d82808d3fd6952fead12f29b8fa4d2514bb9358e790ac36ada37b      6099  stop_observer_native.ps1
+ f08073e78c8bd29381447496434009fb5aead7757b3ad86fe74b03ea407a9096        85  tests/__init__.py
+-7183d9a4d4b91d1564667187de09a7a8208819dd3fd22e0235623d2c54afa219     12254  tests/test_hwtest_fixes.py
++0ad2ef4a0d4a25d77ba18cc077779ef86632204d25633f83434fa49e8c494c60     15143  tests/test_hwtest_fixes.py
+ 865f67d2b0a0c51d597a074491802622468849f8d64e9e9c4f2f376913b080b4     37095  tests/test_observer_offline.py

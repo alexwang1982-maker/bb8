@@ -176,10 +176,10 @@ class EventRecorder:
 
         兼容旧记录与坏行：只解析合法 JSON 里的字符串 event_id（ev<数字>），
         其余行跳过；新 ID 取已有最大序号 + 1，避免进程重启后从 ev0001 重复。
+        只有明确确认文件不存在时才从 ev0001 开始；文件存在但读取失败必须
+        失败关闭（抛出 OSError），禁止生成可能重复的 event_id。
         """
         max_seq = 0
-        if not os.path.isfile(self.events_path):
-            return 1
         try:
             with open(self.events_path, "r", encoding="utf-8", errors="replace") as f:
                 for line in f:
@@ -196,9 +196,11 @@ class EventRecorder:
                     if (isinstance(eid, str) and eid.startswith("ev")
                             and eid[2:].isascii() and eid[2:].isdigit()):
                         max_seq = max(max_seq, int(eid[2:]))
-        except OSError as exc:
-            self.log.warning("读取已有事件文件失败（%s），event_id 从 ev0001 开始", exc)
+        except FileNotFoundError:
             return 1
+        except OSError as exc:
+            self.log.error("读取已有事件文件失败（%s）；无法恢复 event_id，失败关闭", exc)
+            raise
         return max_seq + 1
 
     def _write_evidence(self, event_id: str, wall: float, frame: Frame) -> Optional[str]:

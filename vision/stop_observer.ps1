@@ -27,6 +27,22 @@ function Write-BB8StopMarker {
     Write-Host "已写停止标记：$stopFile"
 }
 
+function Get-BB8LiveObserverProcesses {
+    param([string]$ExpectedPythonPath)
+    # 只用于确认"还有没有观察器在跑"；命中条件与身份核验保持一致：
+    # 同一个 python 解释器路径 + 命令行含 observer.run_observer。
+    try {
+        $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction Stop
+        $live = @($procs | Where-Object {
+            $_.ExecutablePath -and ($_.ExecutablePath -ieq $ExpectedPythonPath) -and
+            $_.CommandLine -and ($_.CommandLine -match 'observer\.run_observer')
+        })
+        return @{ Ok = $true; Processes = $live }
+    } catch {
+        return @{ Ok = $false; Reason = $_.Exception.Message; Processes = @() }
+    }
+}
+
 $pid_ = $null
 if (Test-Path $statusFile) {
     try {
@@ -36,8 +52,22 @@ if (Test-Path $statusFile) {
 }
 
 if (-not $pid_) {
+    # status.json 没有 pid 时无法核验目标；只有确认当前没有观察器进程在跑，
+    # 才能把这次停止请求判定为已完成。旧 stopped 状态本身不能作为成功依据。
+    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath
+    if (-not $live.Ok) {
+        Write-BB8StopMarker
+        Write-Host "REFUSED: status.json 里没有 pid，且无法枚举观察器进程（$($live.Reason)）；拒绝报告停止成功。"
+        exit 1
+    }
+    $liveIds = @($live.Processes | ForEach-Object { [int]$_.ProcessId })
+    if ($liveIds.Count -gt 0) {
+        Write-BB8StopMarker
+        Write-Host "REFUSED: status.json 里没有 pid，但检测到运行中的观察器进程（pid=$($liveIds -join ',')）；无法核验目标，拒绝强杀。"
+        exit 1
+    }
     Write-BB8StopMarker
-    Write-Host "status.json 里没有 pid；如果确认进程还在，请手动结束 python 进程。"
+    Write-Host "status.json 里没有 pid，且未检测到运行中的观察器进程；当前停止请求已确认（无观察器在运行）。"
     exit 0
 }
 
@@ -55,17 +85,43 @@ if (-not (Test-Path $helper)) {
 $verified = Get-BB8VerifiedObserverHandle -ProcessId $pid_ -ExpectedPythonPath $pythonPath
 if (-not $verified -or -not $verified.Ok) {
     $why = if ($verified -and $verified.Reason) { $verified.Reason } else { '未知原因' }
-    Write-BB8StopMarker
-    # 观察器可能在核验前已正常退出：仅当进程已不存在且 status.json 明确记录
-    # 同一 pid 为 stopped 时才算成功；仍存在或状态不符一律 REFUSED，绝不强杀。
-    $stillThere = Get-CimInstance Win32_Process -Filter "ProcessId=$pid_" -ErrorAction SilentlyContinue
+    # 观察器可能在核验前已正常退出。成功判定必须同时满足：
+    # 目标 pid 已不存在、status.json 记录同一 pid 为 stopped、且当前没有任何观察器进程在跑。
+    # 旧 stopped 状态 + 新观察器进程并存时一律 REFUSED，绝不强杀。
+    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath
+    $liveIds = @()
+    if ($live.Ok) {
+        $liveIds = @($live.Processes | ForEach-Object { [int]$_.ProcessId })
+    }
+    $stillThere = $null
+    $targetQueryOk = $true
+    try {
+        $stillThere = Get-CimInstance Win32_Process -Filter "ProcessId=$pid_" -ErrorAction Stop
+    } catch {
+        $targetQueryOk = $false
+    }
     $st2 = $null
     if (Test-Path $statusFile) {
         try { $st2 = Get-Content $statusFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
     }
-    if (-not $stillThere -and $st2 -and ($st2.pid -eq $pid_) -and ($st2.state -eq 'stopped')) {
-        Write-Host "观察器已优雅退出（pid=$pid_；status.json state=stopped，未强杀任何进程）"
+    if ($targetQueryOk -and -not $stillThere -and $live.Ok -and ($liveIds.Count -eq 0) -and
+            $st2 -and ($st2.pid -eq $pid_) -and ($st2.state -eq 'stopped')) {
+        Write-BB8StopMarker
+        Write-Host "观察器已优雅退出（pid=$pid_；status.json state=stopped，且当前无观察器进程）"
         exit 0
+    }
+    Write-BB8StopMarker
+    if (-not $live.Ok) {
+        Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why），且无法枚举观察器进程（$($live.Reason)）；已写停止标记，但拒绝强杀。"
+        exit 1
+    }
+    if ($liveIds.Count -gt 0) {
+        Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why）；status.json 可能是旧状态，当前仍有观察器进程在运行（pid=$($liveIds -join ',')）。已写停止标记，但拒绝强杀。"
+        exit 1
+    }
+    if (-not $targetQueryOk) {
+        Write-Host "REFUSED: 无法确认 pid=$pid_ 是否已退出（WMI 查询失败）；已写停止标记，但拒绝报告成功或强杀。"
+        exit 1
     }
     Write-Host "REFUSED: 无法确认 pid=$pid_ 是观察器（$why）。已写停止标记，但拒绝强杀。"
     exit 1
