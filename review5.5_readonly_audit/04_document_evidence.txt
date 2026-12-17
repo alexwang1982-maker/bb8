@@ -1,0 +1,390 @@
+==== REVIEW5_5_ABANDONED_CROSS_PROCESS_FAIL_CLOSED_2026-12-16.md (389 lines) ====
+---- 11-21 ----
+  11: 1. **问题成立**：Review5.4 的 `gate_degraded=True` 是 Bridge 进程内变量，P1 不可见；Bridge 释放 CameraGate 后，P1（或另一个 Bridge 请求线程）可能重新取得锁并连接/抓图，而旧 `/capture` 连接或 P1 流是否真正关闭未确认。
+  12: 2. **方案：跨进程持久故障标记文件（存在即故障）**：`G:\BB8\data\vision\CAMERA_FAULT`。用 `os.open(O_CREAT|O_EXCL)` 原子创建；**文件存在本身即故障状态**，内容仅诊断；不依赖 CameraGate 或任何已 abandoned 的 Mutex 保护，因此无循环依赖。故障状态跨进程、跨 Session（文件系统）、跨进程重启/系统重启持续存在；只有受控恢复流程可删除。
+  13: 3. **任一方遇到 `WAIT_ABANDONED`**：必须在**仍持有 CameraGate** 时先尝试持久化故障标记：
+  14:    - 标记创建成功（含已存在且可确认）→ 可以释放 CameraGate，但该次操作失败；后续所有相机操作因标记而失败；
+  15:    - 标记创建失败/无法确认 → **不得释放 CameraGate**，不得访问摄像头，进程进入 terminal fail-closed（持有锁、拒绝相机操作），记录并等待人工处理。**此时跨重启的持久保证无法证明（见 §6 未解决项），不得宣称绝对安全。**
+  16: 4. **每次取得 CameraGate 后、任何相机操作前**都必须重新读取故障标记：
+  17:    - 明确不存在（`os.stat` 返回 `FileNotFoundError` 且父目录可访问）→ 允许继续；
+  18:    - 标记存在/内容损坏/空 → 故障，禁止相机操作，释放 gate（若确认标记存在）；本次失败；
+  19:    - 读取错误（权限/IO/父目录不可用/无法区分）→ **UNKNOWN → 禁止相机操作，且不释放 gate**（terminal，防其他进程取得）；不得仅依赖进程内变量。
+  20: 5. **不自动清除**：释放 Mutex、进程退出、P1/Bridge 重启、系统重启都不会清除标记；只有受控恢复脚本在所有相机访问已停止、旧连接已核实关闭、故障标记可读/可删除时才能删除；条件不满足一律拒绝。
+  21: 6. **机制评估**：文件标记（O_EXCL）作为主存储；命名事件/Mutex 不持久、不能单独用；注册表可作为可选冗余镜像但需额外 ACL/一致性；独立恢复协调器会引入新服务/部署依赖，不建议；共享内存不跨重启。**所有持久存储都不可用/不可写且相关进程最终退出/重启的场景，无法证明故障状态持续——明确列为未解决，不得编造保证。**
+---- 61-118 ----
+  61: - 路径：`G:\BB8\data\vision\CAMERA_FAULT`（固定路径；与 P1 status/events 同目录；可由配置 `camera_fault.file` 覆盖，但必须在同一数据目录，且不得在 C 盘）。
+  62: - **存在语义**：文件存在 = 全局故障；内容不参与"是否存在"的判定（空文件/半写/损坏仍是故障）。这是为了避免"内容写入中断导致看起来没有故障"。
+  63: - 建议内容（仅诊断；解析失败不影响故障判定）：
+  64: 
+  65: ```json
+  66: {
+  67:   "v": 1,
+  68:   "fault": "camera_gate_abandoned",
+  69:   "detected_by": "p1|bridge",
+  70:   "detected_at_wall": "2026-12-16T...+08:00",
+  71:   "boot_id": "<32 hex>",
+  72:   "session_id": 1,
+  73:   "pid": 1234,
+  74:   "proc_start_filetime": "133...",
+  75:   "gate_name": "Local\\BB8CameraGate",
+  76:   "detail": "WAIT_ABANDONED; camera resource state unconfirmed",
+  77:   "recovery_required": true
+  78: }
+  79: ```
+  80: 
+  81: - 创建：`os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)`；创建成功后写上述 JSON（尽力）→ `flush`/`close`；随后 `SetFileAttributesW(path, FILE_ATTRIBUTE_READONLY)` 降低误删概率（[必须实测] Windows 行为/ACL）。
+  82: - 若创建返回 `EEXIST`：说明故障已存在；**必须能确认文件存在/可读**（见 3.2）；确认后无需重写（避免覆盖）。若无法确认 → UNKNOWN → 按 4.2 fail closed。
+  83: - 删除：**仅受控恢复脚本**允许；P1/Bridge 正常启动/停止/退出代码中禁止任何删除/重命名/清空。
+  84: 
+  85: ### 3.2 读取与"明确不存在"的判定
+  86: 
+  87: - 读取必须在取得 CameraGate 之后（相机操作前）执行（§4.2），但**故障标记本身不依赖 CameraGate 锁保护**；CameraGate 只串行化相机操作与故障建立/恢复。
+  88: - 判定顺序：
+  89:   1. 先确认父目录存在且可访问（`os.stat("G:\\BB8\\data\\vision")` 成功且为目录）；父目录不存在/无权限/IO 错误 → **UNKNOWN**（不得判为"无故障"）。
+  90:   2. `os.stat(fault_path)`：
+  91:      - 成功 → 故障（无论内容是否可解析）；
+  92:      - `FileNotFoundError` → **CLEAR**（明确不存在）；
+  93:      - `PermissionError`/其他 `OSError` → **UNKNOWN**；
+  94:   3. 内容读取（诊断用）：`open(...,'rb').read()` 失败不影响故障判定（存在即故障）；若用于日志字段则按容错处理。
+  95: - 不允许只用 `os.path.exists()`：它把权限错误/父路径错误/卷不可用与"不存在"混在一起；本设计显式区分 `FileNotFoundError` 与其它 `OSError`，父目录先校验。
+  96: - 卷/磁盘不可用（G: 不存在）：父目录 `os.stat` 失败 → UNKNOWN → fail closed（禁止相机），不会被误判为 CLEAR。
+  97: 
+  98: ### 3.3 权限、ACL 与信任边界
+  99: 
+ 100: - P1 与 Bridge 通常同一用户；文件位于 `G:\BB8\data\vision`，继承目录权限。P1/Bridge 需要：创建/读取（正常故障建立/检查）；**不需要删除**。
+ 101: - 建议 ACL：
+ 102:   - 允许运行 P1/Bridge 的用户 SID：`FILE_GENERIC_READ | FILE_GENERIC_WRITE`（创建需要目录写权限，文件本身只读属性）；
+ 103:   - **拒绝**普通用户/两个进程对该文件的 `DELETE`（或仅管理员/恢复账号可删），由恢复脚本以具备删除权限的身份运行；
+ 104:   - 恢复账号需能清除只读属性并删除；若 ACL 配置失败 → 不允许启用故障保护（fail closed，见 §6 未解决）。
+ 105: - **信任边界**：同用户/管理员拥有删除权限的恶意进程可以删标记；本设计只防"故障/重启/正常代码误清除"，不防同权限恶意绕过。必须在部署文档声明；若需要更强隔离，需独立低权限/服务账号与 ACL（另批，[必须实测]）。
+ 106: 
+ 107: ### 3.4 生命周期（必须跨重启持续）
+ 108: 
+ 109: | 事件 | 故障标记行为 |
+ 110: |---|---|
+ 111: | 首次 `WAIT_ABANDONED` | 持 gate 创建标记（O_EXCL）；成功后释放 gate ×；失败则持 gate 不释放（§4.1） |
+ 112: | Bridge/P1 正常退出 | 不删除、不清空；标记保留 |
+ 113: | Bridge/P1 重启 | 启动时先读取：存在→拒绝相机访问；不自动清除 |
+ 114: | 系统重启 | 文件在 G: 持久化；存在→拒绝；不自动清除 |
+ 115: | 释放 CameraGate | 不改变标记 |
+ 116: | 故障标记内容损坏/为空 | 仍视为故障；不解锁 |
+ 117: | 受控恢复 | 满足条件后删除标记；之后新启动才可能 CLEAR |
+ 118: 
+---- 123-183 ----
+ 123: ### 4.1 遇到 `WAIT_ABANDONED`（同一线程、仍持有 gate）
+ 124: 
+ 125: ```
+ 126: WaitForSingleObject(gate, timeout) == WAIT_ABANDONED
+ 127:   → 当前线程拥有 gate（abandoned 语义）
+ 128:   → 尝试建立持久故障标记（O_CREAT|O_EXCL）：
+ 129:       结果 A：创建成功 / 已存在且可确认存在
+ 130:           → 标记已持久化（故障）
+ 131:           → 不执行任何相机操作
+ 132:           → 同线程 ReleaseMutex + CloseHandle（允许释放，因为故障已持久）
+ 133:           → 返回失败；P1 启动失败；Bridge 本次失败
+ 134:       结果 B：创建失败（权限/磁盘/IO/其他）或"已存在但无法确认"
+ 135:           → 不得释放 gate（保持拥有，阻止其他进程取得）
+ 136:           → 不执行任何相机操作
+ 137:           → 进程进入 terminal fail-closed（记录错误码/路径；拒绝所有后续相机请求）
+ 138:           → 不退出/不释放（若线程/进程最终死亡，跨重启保证见 §6 未解决项）
+ 139: ```
+ 140: 
+ 141: - **为什么成功后可释放**：标记存在是持久故障；其他进程取得 gate 后会先读标记并拒绝。
+ 142: - **为什么失败后不能释放**：没有持久证据；释放后另一方可能正常取得 gate 并访问摄像头。保持拥有是唯一能阻止其取得的手段；但这是进程内/内核对象级阻止，不跨重启。
+ 143: - **P1 启动**：失败退出前必须按顺序清理（标记已持久/未持久分别处理；若未持久且持 gate，则不释放；见 §4.4 与 §5.3）。
+ 144: - **Bridge 请求线程**：terminal 状态下该线程持有 gate 不能退出（退出会 release/abandon；abandon 又回到同类问题）；必须保持线程存活、拒绝后续操作，直到人工处理。设计上这是一个**受控挂起**（非崩溃），需在实现中明确日志与线程状态（[必须实测] 线程长期持有 mutex 的行为）。
+ 145: 
+ 146: ### 4.2 正常取得 CameraGate 后（每次、任何相机操作前）
+ 147: 
+ 148: ```
+ 149: WaitForSingleObject(gate, timeout) == WAIT_OBJECT_0（或 ABANDONED 按 §4.1）
+ 150:   → 读取故障标记（§3.2）：
+ 151:       CLEAR（父目录可访问且文件明确不存在）
+ 152:           → 允许执行相机操作（连接流 / /capture）
+ 153:           → 完成后同线程 ReleaseMutex + CloseHandle
+ 154:       FAULT（文件存在，含损坏/空）
+ 155:           → 禁止相机操作；同线程 ReleaseMutex + CloseHandle（故障已持久）；返回失败
+ 156:       UNKNOWN（权限/IO/父目录/卷不可用/无法区分）
+ 157:           → 禁止相机操作；**不释放 gate**；terminal fail-closed；记录错误
+ 158: ```
+ 159: 
+ 160: - **每次**包括：P1 启动连接前、P1 重连每次 `_connect` 前、Bridge 每个 `/capture` 请求前；`vision_watch` 每个采样、face 每个取帧都经过统一入口。
+ 161: - **不得**缓存"上次 CLEAR"的进程内结果；不得用 `gate_degraded` 等内存变量替代文件读取。
+ 162: - **check-then-act 竞态证明**：
+ 163:   - 相机操作只允许 gate 持有者执行；
+ 164:   - 故障标记的**合法写入**只发生在 `WAIT_ABANDONED` 的 gate 持有者、且写完后才释放 gate；否则写入者不释放 gate；
+ 165:   - 因此，当某进程持有 gate 并读到 CLEAR 时，其他合法进程不可能同时写故障标记（它们没有 gate）；读取后到相机操作之间不会有合法的新故障写入；
+ 166:   - 唯一例外是外部同权限进程直接创建/删除文件（信任边界，§3.3）或恢复脚本；恢复脚本要求所有相机访问停止并持 gate。
+ 167: - **不能依赖同一把已经被 abandoned 的 Mutex 来保护故障状态**：故障状态由文件存在性表达，原子性来自 `O_CREAT|O_EXCL`/文件系统，不依赖 CameraGate 的所有权；CameraGate 只用于串行化相机操作与故障建立，因此无循环依赖。
+ 168: 
+ 169: ### 4.3 正常释放 CameraGate 的前置条件
+ 170: 
+ 171: - 只有当故障状态为 **CLEAR 或 FAULT（已持久）** 时才允许释放；
+ 172: - **UNKNOWN 时不释放**（terminal hold）；
+ 173: - P1 正常运行期间不持有 gate（启动连接完成后释放；后续重连每次拿 gate 并重新检查故障）；
+ 174: - Bridge 每次 `/capture` 的 gate 生命周期限制在该请求线程内（§4.1/4.2）。
+ 175: 
+ 176: ### 4.4 两个进程同时/先后发现
+ 177: 
+ 178: - CameraGate 是 mutex：多个等待者中，abandoned 时只有一个得到 `WAIT_ABANDONED` 并拥有；其他等待者随后得到 `WAIT_OBJECT_0`（在所有者释放后）或继续等待。
+ 179: - 得到 `WAIT_ABANDONED` 的所有者负责建立标记；它释放后，其他等待者取得 gate 并读到 FAULT → 拒绝并释放（已知故障，安全）。
+ 180: - 若所有者标记创建失败并 terminal hold，其他等待者永远拿不到 gate（超时/失败），不会访问摄像头。
+ 181: - **两个发现者同时创建标记**：O_EXCL 保证只有一个创建成功；另一个得到 EEXIST 并确认存在（或 UNKNOWN→hold）。不会出现两个不同标记内容竞争；已存在内容不覆盖。
+ 182: - **故障标记写入中断**：文件已存在（空/半写）→ 读取者按 FAULT 处理；不会误判 CLEAR；恢复需人工/受控流程。
+ 183: 
+---- 186-204 ----
+ 186: ## 5. 受控恢复流程
+ 187: 
+ 188: ### 5.1 前置条件（缺一不可）
+ 189: 
+ 190: 1. **P1 已停止**：无 `observer.run_observer` 进程（按命令行/可执行路径身份校验，不只 PID）；P1 的流连接已关闭。
+ 191: 2. **Bridge 已停止或处于明确维护态**：无该进程的 `/capture` 请求线程/连接；最稳妥是停止 Bridge 进程（生产重启需批准），并确认 `guard-robot24.ps1` 不会在恢复期间自动拉起 Bridge（临时停 guard 或维护开关）；否则恢复期间可能新起抓图。
+ 192: 3. **旧 HTTP/socket 已关闭**：从主机检查到摄像头 IP 的 `:80`/`:81` 无 `ESTABLISHED` 连接（`Get-NetTCPConnection -RemoteAddress <cam_ip> -State Established` 为空；等待 ≥2×`CAPTURE_TIMEOUT` 后复查；TIME_WAIT 不算活动连接）。摄像头 IP 用生产 `_cam_ip_by_mac()` 解析（若解析失败→拒绝恢复）。
+ 193: 4. **故障标记可读且存在**（存在即故障；内容损坏不阻止恢复，但记录）；若无法读取/权限不足 → 拒绝恢复。
+ 194: 5. **恢复脚本持有 CameraGate**（`MUTEX_MODIFY_STATE|SYNCHRONIZE`，同线程）：获取 `WAIT_TIMEOUT`/`WAIT_FAILED` → 拒绝；`WAIT_ABANDONED` → **不自动恢复**（说明仍有异常终止/资源未确认），要求人工进一步核查；`WAIT_OBJECT_0` 后保持持有到删除完成。
+ 195: 6. **明确恢复操作**：必须由操作员执行 `recover_camera_fault.ps1 -ConfirmAllCameraStopped`（建议再要求输入确认短语/`-FaultId` 匹配标记内容），不得由 P1/Bridge 自动调用。
+ 196: 7. **删除并验证**：清除只读属性 → 删除标记 → 再次 `os.stat` 确认不存在（父目录可访问）→ 写审计日志（时间/操作员/检查结果，不含图像）→ 释放 gate。任一步失败 → 标记保持/恢复失败，退出非零。
+ 197: 
+ 198: ### 5.2 恢复失败/中断处理
+ 199: 
+ 200: - 删除失败（权限/只读/IO）→ 标记仍在 → 故障保持；释放 gate（若仍持有）后退出非零；不得反复尝试自动删除。
+ 201: - 删除后验证失败/无法确认不存在 → 按 UNKNOWN，禁止相机；若标记可能已删但无法确认，必须人工检查（不得自动放行）。
+ 202: - 恢复脚本在删除后、释放 gate 前崩溃：mutex abandoned；下一次取得 gate 的进程按 §4.1 重新建立故障标记（安全，回到故障态），恢复需重做。
+ 203: - 恢复期间新 P1/Bridge 启动：它们等待 gate；恢复删除并释放后可能启动并看到 CLEAR。前提是旧相机访问确实已停止（前置条件 1–3）；若无法确认，恢复必须拒绝。
+ 204: - **恢复不代表安全评审通过**：恢复只解除故障锁存，仍需按 Review5.3/5.4 的启动检查与测试重新验证。
+---- 220-268 ----
+ 220: - 若**持久化存储完全不可写/不可读**（G: 磁盘/权限故障）且故障检测进程最终退出/系统重启，则无法证明故障状态持续；本设计在进程存活期间通过"不释放 CameraGate"阻止相机访问，但**不能保证进程死亡/重启后仍阻止**。此时唯一安全措施是人工/物理隔离（如断开摄像头电源），不得声称软件已保证。
+ 221: - 若同权限的恶意/误操作进程直接删除故障标记或 ACL，软件无法阻止（信任边界）；只能通过 ACL/只读属性/审计降低风险。
+ 222: - 恢复脚本无法枚举"摄像头侧"的所有旧连接（例如摄像头未及时关闭的 TCP 状态、其他主机/程序连接）；只能校验本机到摄像头的活动连接与进程状态，不能证明摄像头内部资源完全释放。
+ 223: - 文件标记是单点（G:）；若磁盘损坏/目录被清理，故障状态可能丢失；是否需要注册表冗余/异地标记需用户决策。
+ 224: 
+ 225: ---
+ 226: 
+ 227: ## 7. 状态机与生命周期图
+ 228: 
+ 229: ```
+ 230:                     ┌──────────────┐
+ 231:                     │    CLEAR     │  (父目录可访问 + 标记文件明确不存在)
+ 232:                     └──────┬───────┘
+ 233:                            │ 任一进程 WAIT_ABANDONED（持 gate）
+ 234:                            ▼
+ 235:                     ┌──────────────┐
+ 236:                     │ ESTABLISHING │  创建 CAMERA_FAULT (O_EXCL)
+ 237:                     └───┬──────┬───┘
+ 238:              成功/已存在 │      │ 创建失败或无法确认
+ 239:                         ▼      ▼
+ 240:                 ┌───────────┐  ┌──────────────────────────┐
+ 241:                 │  FAULT    │  │ FAULT_UNPERSISTED        │
+ 242:                 │ PERSISTED │  │ 持有 gate、不释放、不访问相机 │
+ 243:                 └─────┬─────┘  │ terminal fail-closed      │
+ 244:                       │        │ 跨重启无法证明（未解决）      │
+ 245:                       │        └──────────────────────────┘
+ 246:                       │ 正常/重启启动读取 → 拒绝相机
+ 247:                       │ 受控恢复（所有相机停止+连接核实+持 gate）
+ 248:                       ▼
+ 249:                     CLEAR（删除标记并验证）
+ 250: 
+ 251: 每次取得 CameraGate 后：
+ 252:   read fault:
+ 253:     CLEAR  → 执行相机操作 → 释放
+ 254:     FAULT  → 禁止 → 释放（已知故障）
+ 255:     UNKNOWN→ 禁止 → 不释放（terminal）
+ 256: ```
+ 257: 
+ 258: ---
+ 259: 
+ 260: ## 8. 四状态矩阵补充（故障锁存维度）
+ 261: 
+ 262: | 状态 | P1 | Bridge/P2 | 相机访问 | 故障标记 | 行为 |
+ 263: |---|---|---|---|---|---|
+ 264: | 正常 CLEAR | 运行/停止 | 运行/停止 | 按原规则（P1 唯一流；Bridge 仅 P1 不活跃且 P2 关闭时 `/capture`） | 不存在 | 正常 |
+ 265: | FAULT PERSISTED | 启动时读取→拒绝启动/退出；运行中不适用（故障发生时持 gate 的一方释放后，其他方拒绝） | 每个 `/capture` 读取→拒绝；P2 视觉入口失败 | **全部禁止**（无流、无 `/capture`） | 存在 | 需受控恢复 |
+ 266: | FAULT_UNPERSISTED | 启动/重连遇到：持 gate、不连流、terminal | `/capture` 遇到：持 gate、不抓图、terminal | **全部禁止** | 不存在或无法确认 | 人工处理；跨重启未解决 |
+ 267: | 恢复中 | 已停止（前置） | 已停止/维护（前置） | 恢复脚本持 gate，禁止其他相机操作 | 存在→删除 | 条件不满足则拒绝 |
+ 268: | 恢复完成 CLEAR | 重启后按正常启动 | 重启后按正常 | 重新允许（仍需启动检查） | 不存在 | 恢复不等于验收通过 |
+---- 278-293 ----
+ 278: | E35 | `WAIT_ABANDONED` + 标记创建成功/已存在可确认 | 不访问相机；释放 gate；故障持续；P1 启动失败/Bridge 请求失败 |
+ 279: | E36 | `WAIT_ABANDONED` + 创建失败（权限/磁盘/IO） | **不释放 gate**；不访问相机；terminal；记录；跨重启未解决 |
+ 280: | E37 | 标记存在（空/半写/损坏） | 按 FAULT；禁止相机；不自动删；恢复需人工/受控 |
+ 281: | E38 | 读取标记 PermissionError/IO/父目录/卷不可用 | UNKNOWN；禁止相机；**不释放 gate**；terminal |
+ 282: | E39 | 标记明确不存在（父目录可访问） | CLEAR；允许按门禁继续 |
+ 283: | E40 | 两个等待者：一个 WAIT_ABANDONED 建立标记，另一个随后 WAIT_OBJECT_0 | 后者读 FAULT→拒绝并释放；无相机 |
+ 284: | E41 | 两个发现者尝试创建标记（理论/恢复并发） | O_EXCL 一个成功；另一个 EEXIST 确认；无法确认→terminal |
+ 285: | E42 | 标记写入中断（创建后崩溃） | 文件存在→FAULT；不误判 CLEAR |
+ 286: | E43 | 进程在标记失败后退出/被强杀 | gate 可能消失/abandoned；**跨重启无持久证据，未解决**；需人工/物理隔离 |
+ 287: | E44 | 系统重启后标记仍存在 | 启动读取→拒绝相机；不自动清除 |
+ 288: | E45 | 恢复条件不满足（P1/Bridge 未停、连接未清、gate 异常） | 拒绝删除；标记保留；退出非零 |
+ 289: | E46 | 恢复脚本删除后崩溃/释放前崩溃 | gate abandoned；下一次取得者按 E35 重建故障；不误放行 |
+ 290: | E47 | 恢复期间新 P1/Bridge 启动 | 等待 gate；恢复完成后若 CLEAR 才可能访问；恢复条件必须确保旧访问已停 |
+ 291: | E48 | 标记被同权限外部进程删除/ACL 篡改 | 软件无法阻止（信任边界）；审计/ACL 降低；需人工核实 |
+ 292: | E49 | G: 磁盘/目录不可用 | 父目录 stat 失败→UNKNOWN→禁止相机/持 gate；不误判 CLEAR |
+ 293: | E50 | 标记创建成功但只读属性设置失败 | 存在即故障；记录；仍禁止相机；恢复需权限处理 |
+---- 301-334 ----
+ 301: - S1：确认 Review5.4 `gate_degraded` 仅进程内、P1 不可见；确认 CameraGate/P1/Bridge 调用点。
+ 302: - S2：设计文件标记、O_EXCL、读取判定、恢复前置、状态机、异常路径、机制评估。
+ 303: - S3：区分文档语义/设计推导/必须实测（§11）。
+ 304: 
+ 305: ### 10.2 离线测试（mock 文件系统/API，Python 3.11/3.12）
+ 306: | ID | 测试 | 期望 |
+ 307: |---|---|---|
+ 308: | O15 | 标记创建/存在/删除、`FileNotFoundError` vs PermissionError vs 父目录缺失 | 正确映射 CLEAR/FAULT/UNKNOWN |
+ 309: | O16 | 并发创建标记（多线程/多进程模拟） | 一个成功/其他 EEXIST；均按 FAULT |
+ 310: | O17 | 空/半写/损坏标记 | 均 FAULT；不误 CLEAR |
+ 311: | O18 | 取得 gate 后标记从 CLEAR→FAULT（模拟合法写者顺序）/非法并发 | 合法顺序下 holder 读 CLEAR 时无新写者；非法模拟仅用于断言拒绝 |
+ 312: | O19 | WAIT_ABANDONED + 创建成功 → 释放；创建失败 → 不释放 terminal | 调用顺序/释放行为断言 |
+ 313: | O20 | UNKNOWN 读取 → 不释放 gate；后续请求全部失败 | 通过 |
+ 314: | O21 | 标记跨"进程重启"模拟（同一临时目录再启动） | 仍 FAULT；不自动清除 |
+ 315: | O22 | 恢复：条件不满足拒绝；全部满足删除并验证；删除失败保持 | 通过 |
+ 316: | O23 | 恢复中断（删除后崩溃） → 下一次取得者重建故障 | 不误放行 |
+ 317: | O24 | 标记写入失败/磁盘满/权限拒绝（mock OSError） | UNKNOWN/terminal；不相机 |
+ 318: | O25 | 四状态矩阵 + 故障态优先级 + 所有视觉入口检查 | 通过 |
+ 319: 
+ 320: ### 10.3 Windows 真实 API 测试（本机 Windows，不连摄像头；**未执行**）
+ 321: | ID | 测试 | 期望 |
+ 322: |---|---|---|
+ 323: | W23 | `os.open(O_CREAT\|O_EXCL)` 原子并发创建；`EEXIST`、只读属性、ACL/删除权限 | 记录真实行为；一个成功；删除仅恢复账号 |
+ 324: | W24 | 真实 `WAIT_ABANDONED`：线程终止（进程存活）/进程强杀；所有者持有/释放 gate；标记创建成功/失败（只读目录/ACL） | 按 fail-closed；terminal 行为记录 |
+ 325: | W25 | 文件写入中断（强杀在 write 各阶段）、空文件/损坏文件读取 | 仍 FAULT；不误 CLEAR |
+ 326: | W26 | 磁盘/目录不可用模拟（盘符移除/ACL 拒绝）与父目录判定 | UNKNOWN；不误 CLEAR |
+ 327: | W27 | 恢复脚本：进程/连接检查、gate 获取（含 WAIT_ABANDONED 拒绝）、删除/验证、审计 | 条件不满足拒绝；满足才清除 |
+ 328: | W28 | 重启持久性：进程/系统重启后标记仍在；P1/Bridge 启动拒绝相机；恢复后允许 | 通过/记录 |
+ 329: | W29 | 恢复与新进程竞争：恢复持 gate 时新 P1/Bridge 启动；恢复完成/中断 | 不并发相机；中断回故障 |
+ 330: | W30 | 权限拒绝（读取/创建/删除）与信任边界测试 | UNKNOWN/fail closed；记录局限 |
+ 331: 
+ 332: ### 10.4 真机测试（电源门禁后）
+ 333: - 保留 R1–R18；新增 R19：制造 `WAIT_ABANDONED`（不真杀生产？在测试机/受控进程）→ P1/Bridge 均拒绝相机；标记持久；恢复流程需停所有相机并验证连接；恢复后重新验收。
+ 334: - 真机测试不得在未批准的 production 上制造异常；电源门禁未过不得进行。
+---- 341-352 ----
+ 341: - 命名 Mutex abandoned：拥有线程终止未释放 → 等待者 `WAIT_ABANDONED` 并获所有权；资源可能不一致；不要求进程退出。
+ 342: - Mutex 线程所有权；`ReleaseMutex` 需 `MUTEX_MODIFY_STATE`；跨线程释放失败。
+ 343: - 命名对象生命周期/句柄；`Local\` Session 命名空间（Review5.4）。
+ 344: - 文件 `O_CREAT|O_EXCL` 创建原子性（文件系统语义）；`os.replace` 原子替换；文件属性/ACL 行为。
+ 345: - 进程对象 signaled/句柄保持（Review5.3）。
+ 346: 
+ 347: ### 11.2 设计推导
+ 348: - 文件存在即故障；O_EXCL 原子创建；空/损坏仍故障；读取区分 FileNotFound/Permission/父目录/IO；UNKNOWN 不释放 gate。
+ 349: - `WAIT_ABANDONED` → 持 gate 建标记；成功可释放；失败不释放 terminal。
+ 350: - 每次取得 gate 后、相机操作前读标记；CLEAR 才允许；FAULT 拒绝；UNKNOWN 拒绝且持 gate。
+ 351: - 故障不随释放/退出/重启自动清除；恢复需停 P1/Bridge、验证连接、持 gate、显式删除。
+ 352: - check-then-act 安全性依赖"故障写入只在 gate 持有者且释放前完成；否则不释放"；无合法并发写者。
+---- 375-389 ----
+ 375: 2. **同权限外部进程删除标记/ACL**：信任边界外，软件无法阻止；ACL/只读/审计只能降低概率。
+ 376: 3. **摄像头侧资源状态**：本机无法枚举摄像头内部旧连接/会话；恢复只能验证本机进程与到摄像头的活动 TCP，不能证明摄像头端完全释放。
+ 377: 4. **文件标记单点**：G: 磁盘损坏/目录清理可能丢失故障状态；是否需要注册表/异地冗余需用户决策（会增加权限/一致性复杂度）。
+ 378: 5. **Bridge 请求线程 terminal 长期持有 gate**：线程/进程行为（不退出、拒绝相机）需真实 Windows 验证；进程被外部强杀后跨重启保证回到第 1 条。
+ 379: 
+ 380: ### 13.2 待决策
+ 381: 1. 故障标记路径/文件名、ACL/只读属性、恢复账号权限；
+ 382: 2. 是否增加注册表冗余镜像（提升存储故障容忍，代价：C 盘注册表/ACL/一致性/恢复双清）；
+ 383: 3. 恢复脚本的具体交互与审计格式；是否允许管理员强制清除（需人工确认）；
+ 384: 4. terminal fail-closed 的 UI/日志行为（Bridge 线程挂起 vs 进程退出；进程退出会失去跨重启保证）；
+ 385: 5. 信任边界是否接受同用户可删标记（若不接受，需低权限账号/服务化 ACL，另批）。
+ 386: 
+ 387: ### 13.3 结论
+ 388: - Review5.5 完成了跨进程故障状态、fail-closed 协议、恢复流程、机制评估、状态机/异常/测试矩阵的文档设计；**未改任何代码/配置/固件/生产 Bridge，未启动/连接/部署，未执行测试**。
+ 389: - **不自行宣布实施门禁通过**；上述未解决项（尤其持久存储不可用）必须在进入实施前由审查方/用户明确接受或补充方案；所有 Windows 运行时行为仍 [必须实测]，mock 不得写成真实验证。
+==== REVIEW5_4_WINDOWS_SEMANTICS_AND_GATE_SAFETY_2026-12-16.md (327 lines) ====
+---- 66-83 ----
+  66: - Windows 命名对象命名空间：`Local\` 属于**当前登录会话（Session）**；不同 Session 中同名 `Local\` 对象互不可见、互不互斥。
+  67: - 受影响对象（全部是 `Local\`）：`Local\BB8VisionObserverP1`（P1 单实例互斥体）、`Local\BB8VisionCollectorActive`（活跃事件）、`Local\BB8CameraGate`（摄像头闸门）。
+  68: - 若 P1 与生产 Bridge 处于不同 Session：三者都不共享 → 单实例互斥失效（可各起 P1）、活跃事件查不到（误判 P1 未运行）、闸门失效（`/capture` 与流并发）。这不是闸门单点问题，是全部跨进程协调失效。
+  69: 
+  70: ### 3.2 强制前提与核对方案（[设计推导]）
+  71: 
+  72: - **强制前提**：P1 与生产 Bridge 必须运行在**同一 Windows 登录 Session**（同一用户会话；`BB8-Xiaozhi-Guard` 若以计划任务运行，必须确认其启动的 bridge 与 P1 在同一 Session；若 guard 以 Session 0/后台会话运行，则默认 `Local\` 方案不可用，见 §3.3）。
+  73: - **Session ID 获取**：`ProcessIdToSessionId(GetCurrentProcessId(), &sid)`（`kernel32`，`ctypes`）；记录：
+  74:   - P1 在 `status.json` 写入 `session_id`；共享帧头写入 `session_id`；
+  75:   - Bridge 启动时（以及每次构造共享读取器时）计算自身 `session_id` 并写日志 `bridge_session_id=<n>`；P1 日志 `p1_session_id=<n>`；
+  76:   - Bridge 读取 P1 `status.json`/帧头后核对：`p1.session_id == bridge.session_id`；
+  77:   - 不一致或任一无法读取 → 记录 `session_mismatch`，**fail closed**：不 `/capture`；共享帧拒绝（`session_mismatch`）；活跃判定按 UNKNOWN→ACTIVE（不抓图）；所有视觉入口失败话术。
+  78: - **核对时机**：
+  79:   1. Bridge 启动自检：记录自身 Session；若已有 P1 `status.json`，核对并日志；不一致则禁用视觉 `/capture` 路径；
+  80:   2. 每次共享帧读取：校验帧头 `session_id` 与 Bridge 当前 `session_id` 一致（防止 P1 被换到别的 Session 运行）；
+  81:   3. 每次活跃查询：若读到 `status.json`/帧头 `session_id` 不一致 → UNKNOWN→ACTIVE（不 `/capture`）；
+  82:   4. 闸门本身无法跨 Session 检测（不同 Session 拿到不同对象）；所以必须靠上述记录/核对在 Bridge 侧 fail closed；P1 侧也应在 `status.json` 暴露 `session_id` 并在日志打印，运维核对两者一致后才启用视觉共享。
+  83: - **闸门名称**：默认仍 `Local\BB8CameraGate`；但仅在同 Session 核对通过时有效；Session 不一致视为部署配置错误，不得继续假设共享。
+---- 103-126 ----
+ 103: - Windows Mutex 由**线程**拥有：`WaitForSingleObject/CreateMutexW(initial owner)` 成功的线程负责 `ReleaseMutex`；其他线程调用 `ReleaseMutex` 失败（`ERROR_NOT_OWNER`，[文档语义] 需 W 实测确认错误码）；线程终止而未释放 → mutex 变 abandoned（§5）。
+ 104: - 访问权限：打开/创建闸门互斥体需 `MUTEX_MODIFY_STATE(0x0001) | SYNCHRONIZE(0x00100000)` 才能 Wait 获取并 ReleaseMutex；仅 `SYNCHRONIZE` 的句柄 Wait 获得后无法 Release（`ReleaseMutex` 失败），必须避免。
+ 105: 
+ 106: ### 4.2 P1 侧约束
+ 107: 
+ 108: - P1 摄像头闸门的 `CreateMutexW`/`Wait`、摄像头 `_connect()`（含重试等待）、`ReleaseMutex` 必须在**同一个主线程**完成（`run_observer.main` 主线程执行 `Observer.setup()`/启动序列/`_connect()`）。
+ 109: - 禁止：把闸门句柄交给发布线程/其他线程释放；在 `Observer.close()` 的不同线程释放启动阶段闸门（正常启动后闸门已释放；若启动失败在启动序列内同一线程 finally 释放）；使用线程池/异步任务执行 `_connect()`。
+ 110: - 闸门释放前若调用 `ResetEvent`/锁释放等，仍在同一主线程；顺序见 §7。
+ 111: 
+ 112: ### 4.3 Bridge 侧约束
+ 113: 
+ 114: - Bridge 的 `ThreadingHTTPServer` 每个请求在各自 handler 线程执行；`capture_image()` 必须在该请求线程内完成：`acquire gate → 复核活跃 → /capture → release gate`（`try/finally`），**禁止**把 `/capture` 提交给线程池/子线程/异步任务后由另一线程释放闸门。
+ 115: - `vision_watch` 循环：每个采样点在同一请求线程内独立 acquire→capture→release（不跨 sleep 持有闸门，避免阻塞 P1 启动；P1 运行期间不会 `/capture`）。
+ 116: - `vision_look`/`remember_face`/`recognize_face` 同样在请求线程内走统一 `capture_image()`/闸门封装。
+ 117: - 闸门打开权限必须是 `MUTEX_MODIFY_STATE | SYNCHRONIZE`；若 `OpenMutexW` 失败按错误码处理（权限/不存在/其他 → 不 `/capture`，记录）。
+ 118: - 禁止任何跨线程释放；`ReleaseMutex` 返回值必须检查，失败记录错误码并按 fail closed 处理（例如本进程闸门状态标记异常）。
+ 119: 
+ 120: ### 4.4 测试（真实 Windows API，[必须实测]）
+ 121: 
+ 122: - 同线程 `CreateMutexW/Wait(0)/ReleaseMutex` 成功；同线程 `OpenMutexW(MUTEX_MODIFY_STATE|SYNCHRONIZE)` 成功。
+ 123: - 跨线程 `ReleaseMutex` 失败（记录错误码，预期 `ERROR_NOT_OWNER`）；跨线程释放不能"碰巧成功"。
+ 124: - Bridge 多请求线程并发：每个线程各自 acquire/release；闸门串行化；无线程持有他人 mutex 释放；无 `ERROR_NOT_OWNER`。
+ 125: - 仅 `SYNCHRONIZE` 打开闸门的句柄：Wait 可获取但 `ReleaseMutex` 失败 → 验证权限要求，避免实现用错权限。
+ 126: - P1 启动失败路径在同一线程释放闸门（调用线程 ID 断言/日志）。
+---- 134-151 ----
+ 134: - Mutex 的 abandoned 状态发生在**拥有它的线程终止**而未释放时（线程退出/被终止；不要求整个进程退出）。等待者 `WaitForSingleObject` 返回 `WAIT_ABANDONED` 并获得所有权，但**受保护资源可能处于不一致状态**。
+ 135: - 因此：
+ 136:   - 可能是 P1 进程崩溃（主线程死亡→进程退出）；
+ 137:   - 也可能是 **Bridge 的某个请求线程**异常终止/被强杀，而 Bridge 进程仍存活，`/capture` 的 HTTP 连接可能未关闭；
+ 138:   - 也可能是 **P1 的持锁线程**终止而 P1 其他线程仍存活（若实现引入多线程/异常路径），摄像头流可能仍存在；
+ 139:   - 不能假设"前一个进程已崩溃、资源已释放"。
+ 140: 
+ 141: ### 5.2 处理规则（[设计推导]）
+ 142: 
+ 143: | 获取者 | 遇到 `WAIT_ABANDONED` | 动作 | 后续 |
+ 144: |---|---|---|---|
+ 145: | P1 启动 | 等待闸门返回 `WAIT_ABANDONED` | **启动失败**：不调用 `_connect()`；同线程 `ReleaseMutex`+`CloseHandle`；写 status 失败/停止（尽力）；释放 InstanceLock（若已取得）；退出 | 记录 `gate_abandoned`；需人工/下一次启动重试；绝不建立新流 |
+ 146: | Bridge `/capture` | 等待闸门返回 `WAIT_ABANDONED` | **本次失败关闭**：不执行 `/capture`；同线程 `ReleaseMutex`+`CloseHandle`；设置进程内 `gate_degraded=True`（并记录计数/日志）；返回失败话术 | 之后所有 `/capture` 直接失败（`camera_gate_degraded`）直到 Bridge 重启/人工批准恢复；共享帧读取路径不受闸门影响但若 P1 活跃仍不抓图 |
+ 147: | Bridge 等待其他结果 | `WAIT_OBJECT_0` 正常；`WAIT_TIMEOUT`/`WAIT_FAILED` | 不抓图，返回失败（`camera_gate_busy`/`gate_wait_failed`），记录错误码 | 无 degraded（未获得所有权） |
+ 148: | P1 等待其他结果 | `WAIT_OBJECT_0` 正常；`WAIT_TIMEOUT`/`WAIT_FAILED` | 启动失败退出（不连摄像头），释放已持资源 | — |
+ 149: 
+ 150: - **为什么不在 WAIT_ABANDONED 后直接恢复 `/capture`**：无法确认前持有线程的 HTTP `/capture` 连接是否已关闭、是否有残留 socket/摄像头会话；直接抓图可能叠加第二条连接。fail closed + degraded 标记确保不再使用摄像头，直到明确重启/人工恢复。
+ 151: - **释放义务**：`WAIT_ABANDONED` 后当前线程已拥有 mutex，必须在同一线程 `ReleaseMutex` + `CloseHandle`（否则 mutex 再次 abandoned/泄漏）；`ReleaseMutex` 失败记录错误码并标记 degraded，不静默。
+---- 184-198 ----
+ 184: P1 启动失败时（已持有闸门，且可能持有 InstanceLock）：
+ 185: 
+ 186: ```
+ 187: 清理顺序（失败路径）：
+ 188:   1. 清理本次已建立的状态：若 event_owned → ResetEvent+CloseHandle（仅本次成功建立的）；尽力写 status state="error"/"stopped" 或恢复/清除本次 status（按 §5.3）
+ 189:   2. 释放 InstanceLock（单实例互斥体 + observer.lock）   ← 先释放单实例锁
+ 190:   3. 释放摄像头闸门（同线程 ReleaseMutex + CloseHandle）  ← 后释放闸门
+ 191: ```
+ 192: 
+ 193: - 理由：若先释放闸门再释放单实例锁，等待闸门的第二 P1 会先拿到闸门、随后 `InstanceLock.acquire` 因旧实例尚未释放而失败退出（可用性问题）；反向释放后，第二 P1 拿到闸门时单实例锁已空闲，可正常启动。
+ 194: - 不改变正常启动成功路径：`连接摄像头完成（成功或首次失败返回）→ 释放闸门`（单实例锁保留整个运行期）。
+ 195: - 不改变正常关闭路径：`disconnect → stop publisher → ResetEvent+CloseHandle → status stopped → InstanceLock.release()`（P1 正常运行时不持有闸门，无需释放）。
+ 196: - 若启动失败时尚未取得 InstanceLock（如闸门获取后锁失败）：只需释放闸门（顺序自然）。
+ 197: - 若启动失败时未取得闸门（闸门超时/失败）：直接退出，无资源。
+ 198: - 同样适用于异常退出：`finally` 中按"事件/状态清理 → 释放 InstanceLock → 释放闸门"顺序；必须在同一线程释放闸门（§4）。
+==== REVIEW5_3_PROCESS_LIVENESS_AND_STARTUP_RACE_2026-12-16.md (426 lines) ====
+---- 13-20 ----
+  13: ## 0. 结论摘要
+  14: 
+  15: 1. **`OpenEventW` 失败不再一律 INACTIVE**：`OpenEventW` 返回 NULL 后立即读 `GetLastError()`：只有 `ERROR_FILE_NOT_FOUND(2)` 才表示命名对象不存在 → INACTIVE；`ERROR_ACCESS_DENIED(5)` 及其他错误 → **UNKNOWN（按 ACTIVE fail-safe，不 `/capture`）**；记录具体错误码。每次调用前 `SetLastError(0)` 防止旧错误码污染。
+  16: 2. **`OpenProcess` 失败不再一律 publisher_dead**：只有明确"进程不存在"的错误码（Windows 文档语义为 `ERROR_INVALID_PARAMETER(87)`，需实测确认）才判进程不存在；`ERROR_ACCESS_DENIED(5)` 及其他错误 → **UNKNOWN**；活跃判定按 ACTIVE fail-safe，帧身份校验按 **fail closed 拒绝帧**（`publisher_unverified`），绝不 `/capture`。
+  17: 3. **进程存活判定改为 `SYNCHRONIZE` + `WaitForSingleObject(process_handle, 0)`**：`GetProcessTimes` 仅用于身份匹配（创建时间），不能证明进程仍在运行；`OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE)` 后：`WAIT_TIMEOUT` = 仍在运行；`WAIT_OBJECT_0` = 已终止；`WAIT_FAILED` = UNKNOWN。**读取共享帧期间保持该进程句柄不关**，读完/校验后再 `WaitForSingleObject(handle,0)` 复核一次；若已 signaled → 拒绝 `publisher_exited_during_read`。进程身份句柄同时防止读取期间 PID 被复用。
+  18: 4. **启动顺序改为**：`取得 P1 单实例锁 → 写入本次 pid/proc_start_filetime/state="starting" 的 status.json → CreateEventW（初始 signaled）/接管并 SetEvent → 连接摄像头`。旧 `status.json` 残留不会在新 P1 SetEvent 后仍被读到旧身份。明确 status 写入失败、事件创建/Set 失败、异常退出的清理顺序（均不连接摄像头、不遗留可误判状态）。
+  19: 5. **启动前窗口确定性解决**：新增独立 **摄像头闸门互斥体** `Local\BB8CameraGate`：P1 进程启动最早阶段先拿闸门，再拿单实例锁、写 status、建/置事件、连摄像头，连完（成功或失败）释放闸门；Bridge 所有 `/capture` 路径先拿闸门（有界超时），拿到后复核 P1 活跃事件，活跃则跳过抓图，非活跃才 `/capture` 并持闸完成。两侧由闸门串行化 → **P1 启动前窗口内也不可能与 `/capture` 重叠**，不再靠"测量窗口耗时"宣称单摄像头约束。代价：新增一个命名互斥体、修改所有 `/capture` 调用点、Bridge 在 P1 启动期间抓图会快速失败（返回失败话术）；详见 §6。
+  20: 6. 四状态矩阵、事件/闸门生命周期图、异常路径、Windows 真实 API 测试矩阵已更新（§7–§10）；全部 Windows 运行时行为仍为 **[必须实测]**，本轮未执行任何测试。
+---- 57-70 ----
+  57: ## 3. 问题二：`OpenProcess` 失败处理（修订 Review5.2 §3.2/§3.3）
+  58: 
+  59: ### 3.1 错误码分支
+  60: 
+  61: `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid)` 返回 NULL 后立即 `GetLastError()`：
+  62: 
+  63: | `GetLastError()` | 含义 | 活跃判定（`query_p1_active`） | 帧校验（`read_latest_shared_frame`） | 依据 |
+  64: |---|---|---|---|---|
+  65: | `ERROR_INVALID_PARAMETER` (87) | 文档语义：pid 无效/进程不存在（**需 W8 实测确认当前 Windows 行为**） | **INACTIVE**（进程已死） | 拒绝 `publisher_dead` | [文档语义] + [必须实测] |
+  66: | `ERROR_ACCESS_DENIED` (5) | 进程存在但无权限（受保护/跨用户） | **UNKNOWN → 按 ACTIVE**（不 `/capture`） | **fail closed**：拒绝 `publisher_unverified`（不 `/capture`） | [文档语义] + [设计推导] |
+  67: | 其他错误（`ERROR_NOT_ENOUGH_MEMORY` 等） | 无法确认 | **UNKNOWN → 按 ACTIVE** | 拒绝 `publisher_unverified` | [设计推导] |
+  68: | 返回非 NULL | 进程对象有效（**但进程可能已终止**，见 §4） | 继续创建时间匹配 + `WaitForSingleObject` | 同左 | [文档语义] |
+  69: 
+  70: - **不再把 NULL 一律当 `publisher_dead`**；日志记录 `openprocess_err=<code>`。
