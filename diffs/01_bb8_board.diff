@@ -1,0 +1,291 @@
+﻿git : warning: in the working copy of 'D:\Temp\opencode\r7_degradation_fix_backup_20261217\bb8_board.cc.before', LF wil
+l be replaced by CRLF the next time Git touches it
+所在位置 行:4 字符: 1
++ git --no-pager diff --no-index -U3 "$bk\bb8_board.cc.before" "$src\bb ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'G:\chatgpt\xiaozhi-esp32-src\main\boards\bb8\bb8_board.cc', LF will be replaced by CRL
+F the next time Git touches it
+diff --git "a/D:\\Temp\\opencode\\r7_degradation_fix_backup_20261217\\bb8_board.cc.before" "b/G:\\chatgpt\\xiaozhi-esp32-src\\main\\boards\\bb8\\bb8_board.cc"
+index 887e8ae..03a330e 100644
+--- "a/D:\\Temp\\opencode\\r7_degradation_fix_backup_20261217\\bb8_board.cc.before"
++++ "b/G:\\chatgpt\\xiaozhi-esp32-src\\main\\boards\\bb8\\bb8_board.cc"
+@@ -228,6 +228,10 @@ private:
+     std::atomic<bool> estop_{false};
+     std::atomic<bool> drive_fault_{false};
+     std::atomic<bool> head_fault_{false};
++    // 硬件故障 pending：Brake() 写失败时置位；仅对应路刹车成功后才由看门狗清除。
++    // 与 drive_fault_/head_fault_ 的持久锁存分开，避免失败路被"成功路清账"连带抹掉。
++    std::atomic<bool> hw_err_drive_pending_{false};
++    std::atomic<bool> hw_err_head_pending_{false};
+     // ---- 域 R：可恢复 ----
+     std::atomic<bool> collision_stop_{false};
+     std::atomic<bool> visual_stop_{false};
+@@ -305,10 +309,52 @@ private:
+ 
+     void BumpGen() { safety_gen_.fetch_add(1); }
+ 
++    // 电机收尾归因：只有 kOk 才允许上层报告正常完成。
++    enum class FinishStatus {
++        kOk,             // 无锁存、代次匹配、收尾刹车写成功
++        kSafetyLatched,  // 收尾复核时发现安全锁存/代次失效（本次刹车可能成功，但不是正常完成）
++        kHwWriteFail,    // 收尾刹车写失败（已置持久故障 + pending）
++    };
++
++    // 把一次 Brake() 的结果落板级故障：Brake 返回 false 或 motor 自报 hw_fault
++    // 都进入持久故障，并置该路 pending（供看门狗在锁定态重试时按成功路清除）。
++    // 调用方须已持 motor_mutex_。返回 true 表示这次刹车本身成功。
++    bool RecordBrakeResult(bb8::Bb8Motor& motor, bool is_drive) {
++        const bool brake_ret = motor.Brake();
++        // 板级识别 bb8_motor.cc 记录的硬件故障（成功写入会清 hw_fault，见 motor.cc）。
++        const bool hw_bad = !brake_ret || motor.hw_fault();
++        if (hw_bad) {
++            if (is_drive) {
++                drive_fault_.store(true);
++                hw_err_drive_pending_.store(true);
++            } else {
++                head_fault_.store(true);
++                hw_err_head_pending_.store(true);
++            }
++        }
++        return !hw_bad;
++    }
++
++    // 同一 motor_mutex_ 临界区内完成：安全状态复核 + 代次复核 + 刹车 + 最终归因。
++    // 只有全部通过才返回 kOk；调用方可据此决定是否报告正常完成。
++    // deadline/on_since 为运动账目，收尾一律清零（与运动结果无关）。
++    FinishStatus MotorFinish(bb8::Bb8Motor& motor, bool is_drive,
++                             std::atomic<int64_t>& deadline_us,
++                             std::atomic<int64_t>* on_since_us, uint32_t cmd_gen) {
++        deadline_us.store(0);
++        if (on_since_us) on_since_us->store(0);
++        // 复核顺序：先看是否已经发生安全事件（锁存/代次失效），再判断本次收尾刹车是否写成功。
++        const bool unsafe = Blocked() || (cmd_gen != 0 && cmd_gen != safety_gen_.load());
++        const bool brake_ok = RecordBrakeResult(motor, is_drive);
++        if (!brake_ok) return FinishStatus::kHwWriteFail;
++        if (unsafe) return FinishStatus::kSafetyLatched;
++        return FinishStatus::kOk;
++    }
++
+     void BrakeAll() {
+         std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+-        if (!head_motor_.Brake()) head_fault_.store(true);
+-        if (!drive_motor_.Brake()) drive_fault_.store(true);
++        RecordBrakeResult(head_motor_, false);   // A 通道 = 头部旋转
++        RecordBrakeResult(drive_motor_, true);   // B 通道 = 独轮驱动轮
+     }
+ 
+     // 与服务端 bb8_safe_test.py 的 VALID_STOP_SOURCES 对齐（NONE/IMPACT/VISUAL/BRAKE_NOW）；
+@@ -395,10 +441,25 @@ private:
+                  (unsigned)safety_gen_.load());
+     }
+ 
+-    // 唯一能清域 P 的入口：物理 BOOT 长按
++    // 唯一能清域 P 的入口：物理 BOOT 长按。
++    // 前置闸门：必须先确认两路刹车都成功、且板级 pending 与 motor 层硬件故障都已解除；
++    // 任何一路刹车失败都拒绝解锁（保持锁存），防止带故障的运动被放行。
+     void SafetyReset(const char* source) {
+         std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+-        BrakeAll();
++        const bool head_brake_ok = RecordBrakeResult(head_motor_, false);   // A 通道=头部旋转
++        const bool drive_brake_ok = RecordBrakeResult(drive_motor_, true);  // B 通道=独轮驱动
++        // 硬件故障必须真正解除：motor 层 hw_fault 已清（成功写入会清），且两路刹车都成功。
++        const bool hw_clear = !head_motor_.hw_fault() && !drive_motor_.hw_fault();
++        if (!head_brake_ok || !drive_brake_ok || !hw_clear) {
++            ESP_LOGW(TAG,
++                     "safety reset REFUSED by %s: brake head=%d drive=%d hw_clear=%d "
++                     "(still latched)",
++                     source, (int)head_brake_ok, (int)drive_brake_ok, (int)hw_clear);
++            return;
++        }
++        // 两路刹车成功且硬件故障解除后，才清掉按路 pending 与域 P/R 锁存。
++        hw_err_head_pending_.store(false);
++        hw_err_drive_pending_.store(false);
+         bool had = estop_.exchange(false);
+         had = drive_fault_.exchange(false) || had;
+         had = head_fault_.exchange(false) || had;
+@@ -439,17 +500,17 @@ private:
+ 
+             std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+             if (cmd_gen != safety_gen_.load()) {
+-                motor.Brake();
++                RecordBrakeResult(motor, is_drive);
+                 return std::string("stopped: stale command during ") + phase + " of " + name;
+             }
+             if (Blocked()) {
+-                motor.Brake();
++                RecordBrakeResult(motor, is_drive);
+                 return std::string("stopped: safety stop during ") + phase + " of " + name +
+                        "; stop_source=" + StopSource();
+             }
+             // 外部刹车（self.motor.stop / BrakeAll）会把 speed_ 清零：不要把它写回去。
+             if (motor.speed() != written) {
+-                motor.Brake();
++                RecordBrakeResult(motor, is_drive);
+                 return std::string("stopped: externally braked during ") + phase + " of " + name;
+             }
+             if (speed == 0 && to_speed != 0) continue;  // 低速段避免误刹车
+@@ -485,10 +546,11 @@ private:
+             if (!StaleReason(cmd_gen).empty()) return StaleReason(cmd_gen);
+             if (Blocked()) return BlockedReason() + " (stop_source=" + StopSource() + ")";
+             if (speed == 0) {
+-                drive_motor_.Brake();
++                const bool brake_ok = RecordBrakeResult(drive_motor_, true);
+                 drive_on_since_us_.store(0);
+                 drive_deadline_us_.store(0);
+-                return "ok: stopped";
++                return brake_ok ? "ok: stopped"
++                                : "failed: brake write error on stop; fault latched";
+             }
+             drive_on_since_us_.store(start);
+             drive_deadline_us_.store(start + MsToUs(duration_ms));
+@@ -520,7 +582,7 @@ private:
+                     stopped = true;
+                 }
+                 if (stale || stopped) {
+-                    drive_motor_.Brake();
++                    RecordBrakeResult(drive_motor_, true);
+                     drive_deadline_us_.store(0);
+                     drive_on_since_us_.store(0);
+                 }
+@@ -548,14 +610,20 @@ private:
+             return soft;
+         }
+         ResetCrumbWrite(kCrumbPhaseBrake, 0, head_motor_.speed(), (uint32_t)elapsed);
++        FinishStatus fs;
+         {
++            // 收尾必须在同一 motor_mutex_ 临界区内完成安全复核+代次复核+刹车结果判断+归因。
+             std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+-            drive_motor_.Brake();
+-            drive_deadline_us_.store(0);
+-            drive_on_since_us_.store(0);
++            fs = MotorFinish(drive_motor_, true, drive_deadline_us_, &drive_on_since_us_,
++                             cmd_gen);
+         }
+-        ESP_LOGI(TAG, "drive finish: speed=%d %dms", speed, elapsed);
++        ESP_LOGI(TAG, "drive finish: speed=%d %dms finish=%d", speed, elapsed, (int)fs);
+         ResetCrumbWrite(kCrumbPhaseIdle, 0, head_motor_.speed(), (uint32_t)elapsed);
++        if (fs == FinishStatus::kHwWriteFail)
++            return "failed: brake write error on drive finish; fault latched";
++        if (fs == FinishStatus::kSafetyLatched)
++            return std::string("stopped: safety stop at drive finish; stop_source=") +
++                   StopSource();
+         return "ok: drove speed=" + std::to_string(speed) + " for " +
+                std::to_string(elapsed) + "ms";
+     }
+@@ -614,19 +682,26 @@ private:
+                     stop = true;
+                 }
+                 if (stop) {
+-                    head_motor_.Brake();
++                    RecordBrakeResult(head_motor_, false);
+                     head_deadline_us_.store(0);
+                     head_on_since_us_.store(0);
+                 }
+             }
+             if (stop) break;
+         }
++        const bool ended_ok = (result.rfind("ok:", 0) == 0);
++        FinishStatus fs;
+         {
++            // 收尾在同一 motor_mutex_ 临界区内完成安全复核+代次复核+刹车结果判断+归因。
+             std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+-            head_motor_.Brake();
+-            head_deadline_us_.store(0);
+-            head_on_since_us_.store(0);
++            fs = MotorFinish(head_motor_, false, head_deadline_us_, &head_on_since_us_, cmd_gen);
+         }
++        if (fs == FinishStatus::kHwWriteFail)
++            return "failed: brake write error on head finish; fault latched";
++        // 凡收尾复核到安全锁存/代次失效，一律不能报 "ok"——即便循环里已经记了 ok。
++        if (fs == FinishStatus::kSafetyLatched && ended_ok)
++            return std::string("stopped: safety latch at head finish; stop_source=") +
++                   StopSource();
+         ResetCrumbWrite(kCrumbPhaseIdle, drive_motor_.speed(), 0, (uint32_t)elapsed);
+         return result;
+     }
+@@ -647,16 +722,19 @@ private:
+             first_dir = -1;
+         }
+         std::string r = MoveHead(first_dir, speed, 3000, true, cmd_gen);
++        // 先传播已经发生的安全停止/硬件失败，绝不能用 CenterActive() 覆盖。
++        if (r.rfind("stopped:", 0) == 0 || r.rfind("failed:", 0) == 0 ||
++            r.rfind("blocked:", 0) == 0) return r;
+         if (CenterActive()) return "ok: centered";
+-        if (r.rfind("stopped:", 0) == 0 || r.rfind("failed: hardware", 0) == 0) return r;
+ 
+         const int second_dir = -first_dir;
+         if ((second_dir > 0 && LeftActive()) || (second_dir < 0 && RightActive())) {
+             return "blocked: center switch not triggered (C SW 2 wires not connected)";
+         }
+         r = MoveHead(second_dir, speed, 3000, true, cmd_gen);
++        if (r.rfind("stopped:", 0) == 0 || r.rfind("failed:", 0) == 0 ||
++            r.rfind("blocked:", 0) == 0) return r;
+         if (CenterActive()) return "ok: centered";
+-        if (r.rfind("stopped:", 0) == 0 || r.rfind("failed: hardware", 0) == 0) return r;
+         return "blocked: center switch not triggered (C SW 2 wires not connected)";
+     }
+ 
+@@ -717,8 +795,8 @@ private:
+             }
+             {
+                 std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+-                head_motor_.Brake();
+-                drive_motor_.Brake();
++                RecordBrakeResult(head_motor_, false);   // A 通道=头部旋转
++                RecordBrakeResult(drive_motor_, true);   // B 通道=独轮驱动
+             }
+             if (aborted) return "aborted: safety stop during selftest; done so far: " + steps;
+             steps += std::string(s.label) + " ";
+@@ -831,6 +909,24 @@ private:
+     // ---------------- 看门狗 ----------------
+     static void WatchdogTask(void* arg) { static_cast<Bb8Board*>(arg)->WatchdogLoop(); }
+ 
++    // 安全锁定态（域 P：estop/两路 fault）下持续重试两路刹车：
++    // - 仅当该路 Brake() 成功且 motor 层无 hw_fault 时，才清除该路 pending；
++    // - 失败路保留 pending 与持久 fault，等待后续重试；
++    // - 持久 fault 锁存(域 P)与 estop 只能由 SafetyReset 清，看门狗绝不碰；
++    // - 不重新进入 InLockLatch 语义（不 bump gen、不改 estop），只是幂等重试输出。
++    void RetryBrakesWhileLatched() {
++        if (!(estop_.load() || head_fault_.load() || drive_fault_.load())) return;
++        std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
++        if (hw_err_head_pending_.load()) {
++            const bool ok = head_motor_.Brake();   // A 通道=头部旋转
++            if (ok && !head_motor_.hw_fault()) hw_err_head_pending_.store(false);
++        }
++        if (hw_err_drive_pending_.load()) {
++            const bool ok = drive_motor_.Brake();  // B 通道=独轮驱动
++            if (ok && !drive_motor_.hw_fault()) hw_err_drive_pending_.store(false);
++        }
++    }
++
+     void UpdateDebounce(DebouncedSwitch& s, gpio_num_t pin) {
+         const int raw = gpio_get_level(pin);
+         if (raw != s.last) {
+@@ -898,6 +994,10 @@ private:
+                 }
+             }
+ 
++            // 锁定态每 100ms 幂等重试两路刹车：成功路清 pending、失败路保留，
++            // 直到 SafetyReset 在"两路刹车成功且硬件故障已解除"后才清域 P。
++            if (tick % 5 == 0) RetryBrakesWhileLatched();
++
+             if (follow_mode_.load() != 0) {
+                 int age = -1;
+                 if (!camera_.Fresh(BB8_CAMERA_STALE_MS, &age)) {
+@@ -945,10 +1045,11 @@ private:
+         mcp.AddTool("self.motor.stop", "立刻停止滚动。", PropertyList(),
+                     [this](const PropertyList&) -> ToolResult {
+                         std::lock_guard<std::recursive_mutex> lk(motor_mutex_);
+-                        drive_motor_.Brake();
++                        const bool brake_ok = RecordBrakeResult(drive_motor_, true);
+                         drive_deadline_us_.store(0);
+                         drive_on_since_us_.store(0);
+-                        return std::string("ok: drive stopped");
++                        return brake_ok ? std::string("ok: drive stopped")
++                                        : std::string("failed: brake write error; fault latched");
+                     });
+ 
+         mcp.AddTool(

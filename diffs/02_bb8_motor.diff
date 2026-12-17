@@ -1,0 +1,28 @@
+﻿git : warning: in the working copy of 'D:\Temp\opencode\r7_degradation_fix_backup_20261217\bb8_motor.cc.before', LF wil
+l be replaced by CRLF the next time Git touches it
+所在位置 行:5 字符: 1
++ git --no-pager diff --no-index -U3 "$bk\bb8_motor.cc.before" "$src\bb ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'G:\chatgpt\xiaozhi-esp32-src\main\boards\bb8\bb8_motor.cc', LF will be replaced by CRL
+F the next time Git touches it
+diff --git "a/D:\\Temp\\opencode\\r7_degradation_fix_backup_20261217\\bb8_motor.cc.before" "b/G:\\chatgpt\\xiaozhi-esp32-src\\main\\boards\\bb8\\bb8_motor.cc"
+index 4650377..a25cc30 100644
+--- "a/D:\\Temp\\opencode\\r7_degradation_fix_backup_20261217\\bb8_motor.cc.before"
++++ "b/G:\\chatgpt\\xiaozhi-esp32-src\\main\\boards\\bb8\\bb8_motor.cc"
+@@ -58,9 +58,12 @@ bool Bb8Motor::WriteDutyPercent(int percent) {
+     }
+     if (err != ESP_OK) {
+         hw_fault_.store(true);
+-        ESP_LOGE(TAG, "ledc write failed on motor start (%d)", (int)err);
++        ESP_LOGE(TAG, "ledc write failed (%d)", (int)err);
+         return false;
+     }
++    // 写入成功即视为硬件恢复正常，允许板级看门狗重试成功后清除该路 pending。
++    // 若不做这一步，hw_fault_ 一旦置位将永久粘滞，SafetyReset 永远无法满足"硬件故障已解除"。
++    hw_fault_.store(false);
+     return true;
+ }
+ 

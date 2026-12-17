@@ -1,0 +1,44 @@
+﻿python.exe : test_s10_watchdog_only_success_side_clears (test_r7_invariants.DecisionModelTests.test_s10_watchdog_only_s
+uccess_side_clears) ... ok
+所在位置 行:6 字符: 1
++ & $py312 -B -m unittest discover -s $td -p 'test_*.py' -v *> "$bk\tes ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_s10_watchd..._clears) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_s11_watchdog_hw_fault_keeps_pending (test_r7_invariants.DecisionModelTests.test_s11_watchdog_hw_fault_keeps_pendin
+g) ... ok
+test_s1_finish_latch_not_ok (test_r7_invariants.DecisionModelTests.test_s1_finish_latch_not_ok) ... ok
+test_s2_finish_all_pass_ok (test_r7_invariants.DecisionModelTests.test_s2_finish_all_pass_ok) ... ok
+test_s3_center_cannot_override_safety_stop (test_r7_invariants.DecisionModelTests.test_s3_center_cannot_override_safety
+_stop) ... ok
+test_s4_center_ok_when_no_safety (test_r7_invariants.DecisionModelTests.test_s4_center_ok_when_no_safety) ... ok
+test_s5_brake_fail_latches_fault_and_pending (test_r7_invariants.DecisionModelTests.test_s5_brake_fail_latches_fault_an
+d_pending) ... ok
+test_s6_hwfail_priority_over_latch (test_r7_invariants.DecisionModelTests.test_s6_hwfail_priority_over_latch) ... ok
+test_s7_safety_reset_refuses_on_brake_fail (test_r7_invariants.DecisionModelTests.test_s7_safety_reset_refuses_on_brake
+_fail) ... ok
+test_s8_safety_reset_refuses_on_hw_fault (test_r7_invariants.DecisionModelTests.test_s8_safety_reset_refuses_on_hw_faul
+t) ... ok
+test_s9_safety_reset_unlocks_when_all_ok (test_r7_invariants.DecisionModelTests.test_s9_safety_reset_unlocks_when_all_o
+k) ... ok
+test_a01_all_brake_calls_go_through_failure_handler (test_r7_invariants.SourceStructureTests.test_a01_all_brake_calls_g
+o_through_failure_handler) ... ok
+test_a02_brake_all_uses_record_result (test_r7_invariants.SourceStructureTests.test_a02_brake_all_uses_record_result) .
+.. ok
+test_a03_finish_status_tristate (test_r7_invariants.SourceStructureTests.test_a03_finish_status_tristate) ... ok
+test_a04_motor_finish_checks_safety_gen_and_brake (test_r7_invariants.SourceStructureTests.test_a04_motor_finish_checks
+_safety_gen_and_brake) ... ok
+test_a05_head_center_safety_before_center (test_r7_invariants.SourceStructureTests.test_a05_head_center_safety_before_c
+enter) ... ok
+test_a06_safety_reset_gate (test_r7_invariants.SourceStructureTests.test_a06_safety_reset_gate) ... ok
+test_a07_watchdog_retry_present_and_per_side (test_r7_invariants.SourceStructureTests.test_a07_watchdog_retry_present_a
+nd_per_side) ... ok
+test_a08_motor_success_clears_hw_fault (test_r7_invariants.SourceStructureTests.test_a08_motor_success_clears_hw_fault)
+ ... ok
+test_a09_channel_naming (test_r7_invariants.SourceStructureTests.test_a09_channel_naming) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.003s
+
+OK
