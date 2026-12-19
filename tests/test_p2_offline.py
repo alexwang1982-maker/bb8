@@ -1,440 +1,188 @@
 # -*- coding: utf-8 -*-
-r"""BB-8 P2 离线测试：模拟 MJPEG 流 + 真实 Windows 互斥体多线程/多进程，不连真机、不启动 P1。
+r"""BB-8 P2 离线测试：只读 P1 共享最新帧（不连摄像头、不启动服务）。
 
-运行：
-  C:\Users\王坚\AppData\Local\Programs\Python\Python312\python.exe -B -m unittest discover -s G:\BB8\vision_p2\tests -v
-  G:\openmuse\xiaozhi-server\.venv2\Scripts\python311-venv.exe -B -m unittest discover -s G:\BB8\vision_p2\tests -v
+覆盖：
+- LatestFrameReader 有效帧/缺失/过期/损坏/生产者退出/io_error/超时；
+- P1 正常停止（删除共享文件）后 P2 不接受旧帧；
+- p2_vision 成功/失败返回结构；
+- Bridge vision_look 的 P2 成功、Reader 失败、VL 失败、import 失败、运行异常
+  均不调用 capture_image()；P2 关闭时原流程不变；
+- 静态检查 P2 生产路径无摄像头直连与旧采集逻辑。
 """
+from __future__ import annotations
+
+import ast
+import base64
+import importlib
 import json
 import os
-import socket
+import shutil
 import subprocess
 import sys
-import threading
+import tempfile
 import time
+import types
 import unittest
-import uuid
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
+VISION_DIR = os.path.join(ROOT, "vision")
+if VISION_DIR not in sys.path:
+    sys.path.insert(0, VISION_DIR)
 
 import p2_frame_source as srcmod  # noqa: E402
 import p2_vision  # noqa: E402
-from p2_frame_source import MutexBusy, MutexError, MutexOwnerError, _Mutex  # noqa: E402
+from observer import latest_frame_io as lf  # noqa: E402
 
 BRIDGE = r"G:\openmuse\xiaozhi-server\bridge\bridge.py"
-CHILD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mutex_probe_child.py")
+P1_CONFIG = os.path.join(VISION_DIR, "observer", "config.json")
 
 
-def make_jpeg(seed=0):
-    """结构合法的小 JPEG（不解码，只测分帧/时间戳）。"""
-    def seg(m, p):
-        return bytes([0xFF, m]) + (len(p) + 2).to_bytes(2, "big") + p
-    parts = [
-        b"\xff\xd8",
-        seg(0xE0, b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"),
-        seg(0xDB, b"\x00" + bytes([65 + seed]) * 64),
-        seg(0xDA, b"\x01\x01\x00\x00\x3f\x00"),
-        bytes([80 + seed]) * 180 + b"\xff\x00" + b"\xff\xd0",
-        b"\xff\xd9",
-    ]
-    return b"".join(parts)
+def make_jpeg(tag=1, size=96):
+    return b"\xff\xd8" + bytes([tag % 256]) * size + b"\xff\xd9"
 
 
-class FakeStreamServer:
-    """本地 127.0.0.1 假 MJPEG 服务器。
+class LatestFrameReaderTests(unittest.TestCase):
+    def setUp(self):
+        base = r"D:\Temp\opencode"
+        os.makedirs(base, exist_ok=True)
+        self.tmp = tempfile.mkdtemp(prefix="bb8_p2_test_", dir=base)
+        self.path = os.path.join(self.tmp, "latest_frame.bin")
 
-    script 可按连接序号指定行为：
-      "header_only" —— 只回 HTTP 200 + multipart 头，永远不发完整 JPEG；
-      "frames"      —— 正常循环发送 jpegs。
-    """
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def __init__(self, jpegs=None, interval=0.05, no_frames=False, script=None):
-        self.jpegs = jpegs or []
-        self.interval = interval
-        self.no_frames = no_frames
-        self.script = script
-        self.conn_idx = 0
-        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.sock.bind(("127.0.0.1", 0))
-        self.sock.listen(8)
-        self.port = self.sock.getsockname()[1]
-        self.stop_evt = threading.Event()
-        self.connections = 0
-        self.thread = threading.Thread(target=self._run, daemon=True)
-        self.thread.start()
+    def _write(self, seq=1, jpeg=None, **kw):
+        lf.write_latest_frame(
+            self.path, seq=seq, jpeg=jpeg if jpeg is not None else make_jpeg(seq),
+            ts_wall=time.time(), width=320, height=240, **kw)
 
-    def _mode(self):
-        if self.script:
-            return self.script[min(self.conn_idx, len(self.script) - 1)]
-        return "header_only" if self.no_frames else "frames"
+    def test_01_valid_shared_frame(self):
+        jpeg = make_jpeg(7, 120)
+        self._write(seq=42, jpeg=jpeg)
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=5000)
+        got = r.get(5000)
+        self.assertIsNotNone(got)
+        self.assertEqual(got[0], jpeg)
+        self.assertEqual(got[2], 42)
+        self.assertGreaterEqual(got[1], 0.0)
+        self.assertEqual(r.last_reason, "")
+        self.assertEqual(r.last_seq, 42)
+        self.assertEqual(r.stats()["path"], self.path)
 
-    def _serve_conn(self, conn, mode):
-        try:
-            conn.settimeout(0.5)
-            buf = b""
-            while b"\r\n\r\n" not in buf:
-                chunk = conn.recv(4096)
-                if not chunk:
-                    break
-                buf += chunk
-            conn.sendall(b"HTTP/1.1 200 OK\r\n"
-                         b"Content-Type: multipart/x-mixed-replace; boundary=x\r\n\r\n")
-            if mode == "header_only":
-                while not self.stop_evt.is_set():
-                    time.sleep(0.2)
-                return
-            for j in self.jpegs:
-                if self.stop_evt.is_set():
-                    break
-                conn.sendall(b"--x\r\nContent-Type: image/jpeg\r\n\r\n" + j + b"\r\n")
-                time.sleep(self.interval)
-        except Exception:
-            pass
-        finally:
-            try:
-                conn.close()
-            except Exception:
-                pass
+    def test_02_missing(self):
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=1000, wait_ms=0)
+        self.assertIsNone(r.get())
+        self.assertEqual(r.last_reason, "missing")
+        self.assertEqual(r.status, "missing")
 
-    def _run(self):
-        self.sock.settimeout(0.2)
-        while not self.stop_evt.is_set():
-            try:
-                conn, _ = self.sock.accept()
-            except socket.timeout:
-                continue
-            except OSError:
-                break
-            mode = self._mode()
-            self.conn_idx += 1
-            self.connections += 1
-            # 每个连接独立线程：重连必须能被 accept，否则测不到真实重连行为
-            threading.Thread(target=self._serve_conn, args=(conn, mode),
-                             daemon=True).start()
+    def test_03_stale(self):
+        self._write(seq=1, tick_ms=lf.now_tick_ms() - 100000,
+                    boot_id=lf.current_boot_id())
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=100, wait_ms=0)
+        self.assertIsNone(r.get(100))
+        self.assertEqual(r.last_reason, "stale")
 
-    def close(self):
-        self.stop_evt.set()
-        try:
-            self.sock.close()
-        except OSError:
-            pass
-        self.thread.join(timeout=2)
+    def test_04_malformed(self):
+        with open(self.path, "wb") as fh:
+            fh.write(b"not a valid shared frame")
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=1000, wait_ms=0)
+        self.assertIsNone(r.get())
+        self.assertEqual(r.last_reason, "malformed")
 
+    def test_05_producer_dead(self):
+        child = (
+            "import sys,time\n"
+            "sys.path.insert(0, sys.argv[2])\n"
+            "from observer.latest_frame_io import write_latest_frame\n"
+            "write_latest_frame(sys.argv[1], seq=77, "
+            "jpeg=b'\\xff\\xd8' + b'x'*80 + b'\\xff\\xd9', "
+            "ts_wall=time.time(), width=32, height=24)\n"
+        )
+        proc = subprocess.run([sys.executable, "-B", "-c", child, self.path, VISION_DIR],
+                              capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=100000, wait_ms=0,
+                                     require_alive=True)
+        self.assertIsNone(r.get(100000))
+        self.assertEqual(r.last_reason, "producer_dead")
+        # 证明文件本身存在且新鲜，拒绝来自生产者存活校验
+        r2 = srcmod.LatestFrameReader(path=self.path, max_age_ms=100000, wait_ms=0,
+                                      require_alive=False)
+        self.assertIsNotNone(r2.get(100000))
 
-def fresh_config(srv, **kw):
-    name = "Local\\BB8P2Test_" + uuid.uuid4().hex
-    d = dict(host="127.0.0.1", port=srv.port, path="/stream",
-             connect_timeout=0.5, read_timeout=0.4, stall_timeout=1.0,
-             max_frame_bytes=262144, max_age_ms=1000, max_attempts=2,
-             backoff_s=0.05, mutex_name=name)
-    d.update(kw)
-    return srcmod.SourceConfig(**d)
+    def test_06_io_error(self):
+        dir_path = os.path.join(self.tmp, "dirframe.bin")
+        os.makedirs(dir_path)
+        r = srcmod.LatestFrameReader(path=dir_path, max_age_ms=1000, wait_ms=0)
+        self.assertIsNone(r.get())
+        self.assertEqual(r.last_reason, "io_error")
 
-
-def handle_count():
-    import ctypes
-    from ctypes import wintypes
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    k32.GetProcessHandleCount.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
-    k32.GetProcessHandleCount.restype = wintypes.BOOL
-    n = wintypes.DWORD(0)
-    k32.GetProcessHandleCount(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(n))
-    return int(n.value)
-
-
-class TestFrameParsing(unittest.TestCase):
-    def test_scan_thumbnail_like_ffd9_not_truncated(self):
-        j = make_jpeg()
-        inner = b"\xff\xd8" + b"\xff\xdb" + (4).to_bytes(2, "big") + b"\x00\x01" + b"\xff\xd9"
-        payload = b"Exif\x00\x00" + inner
-        framed = (b"\xff\xd8" + b"\xff\xe1" + (len(payload) + 2).to_bytes(2, "big") + payload
-                  + j[2:-2] + b"\xff\xd9")
-        self.assertLess(framed.find(b"\xff\xd9") + 2, len(framed), "首个 FFD9 只是缩略图尾")
-        self.assertEqual(srcmod.scan_jpeg_end(framed, 0), len(framed))
-
-    def test_scan_incomplete_returns_none(self):
-        j = make_jpeg()
-        self.assertIsNone(srcmod.scan_jpeg_end(j[:-2], 0))
-
-
-class TestFrameStore(unittest.TestCase):
-    def test_latest_and_stale_rejection(self):
-        st = srcmod.FrameStore()
-        self.assertIsNone(st.get(1000))
-        st.put(make_jpeg())
-        self.assertIsNotNone(st.get(1000))
-        time.sleep(0.12)
-        self.assertIsNone(st.get(20), "超过 max_age_ms 的帧必须拒绝")
-        self.assertIsNotNone(st.get(1000))
-        self.assertEqual(st.stats()["seq"], 1)
-
-
-class TestWindowsMutexOwnership(unittest.TestCase):
-    """真实 Windows 命名互斥体：同一线程取得/释放，跨线程拒绝，跨进程验证。"""
-
-    def test_same_thread_ownership_and_cross_thread_release_refused(self):
-        name = "Local\\BB8P2Owner_" + uuid.uuid4().hex
-        m = _Mutex(name)
-        box = {}
-
-        def holder():
-            box["state"] = m.acquire_in_current_thread(0)
-            time.sleep(0.45)
-            box["released"] = m.release_owned()
-
-        t = threading.Thread(target=holder, daemon=True)
-        t.start()
+    def test_07_timeout(self):
         t0 = time.monotonic()
-        while "state" not in box and time.monotonic() - t0 < 3:
-            time.sleep(0.01)
-        self.assertEqual(box.get("state"), "acquired")
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=1000, wait_ms=50)
+        self.assertIsNone(r.get())
+        elapsed = time.monotonic() - t0
+        self.assertEqual(r.last_reason, "timeout")
+        self.assertGreaterEqual(elapsed, 0.03)
+        self.assertLess(elapsed, 1.0)
+        self.assertLessEqual(r.wait_ms, srcmod.MAX_WAIT_MS)
 
-        # 另一线程不能误释放（Windows 要求释放线程=取得线程）
-        with self.assertRaises(MutexOwnerError):
-            m.release_owned()
+    def test_08_p1_normal_stop_rejects_old_frame(self):
+        self._write(seq=5)
+        r = srcmod.LatestFrameReader(path=self.path, max_age_ms=100000, wait_ms=0)
+        self.assertIsNotNone(r.get(100000))
+        os.unlink(self.path)  # 模拟 P1 正常 close 删除共享帧
+        self.assertIsNone(r.get(100000))
+        self.assertEqual(r.last_reason, "missing")
 
-        result = {}
-
-        def other():
-            m2 = _Mutex(name)
-            try:
-                st = m2.acquire_in_current_thread(0)
-                m2.release_owned()
-                result["v"] = "acquired:" + st
-            except MutexBusy:
-                result["v"] = "busy"
-
-        t2 = threading.Thread(target=other, daemon=True)
-        t2.start()
-        t2.join(timeout=3)
-        self.assertEqual(result.get("v"), "busy", "持锁期间另一线程不得取得")
-
-        t.join(timeout=3)
-        self.assertIn("released", box, "取得线程必须能成功释放")
-        t3 = threading.Thread(target=other, daemon=True)
-        t3.start()
-        t3.join(timeout=3)
-        self.assertTrue(result.get("v", "").startswith("acquired"),
-                        "释放后另一线程必须能正常取得")
-
-    def test_release_mutex_failure_is_not_ignored(self):
-        name = "Local\\BB8P2RelFail_" + uuid.uuid4().hex
-        m = _Mutex(name)
-
-        class FakeCtypes:
-            @staticmethod
-            def get_last_error():
-                return 5
-
-        class FakeK32:
-            @staticmethod
-            def CreateMutexW(a, b, c):
-                return 12345
-
-            @staticmethod
-            def WaitForSingleObject(a, b):
-                return srcmod.WAIT_OBJECT_0
-
-            @staticmethod
-            def ReleaseMutex(a):
-                return False
-
-            @staticmethod
-            def CloseHandle(a):
-                return True
-
-        m._k32 = lambda: (FakeCtypes, FakeK32)
-        self.assertEqual(m.acquire_in_current_thread(0), "acquired")
-        with self.assertRaises(MutexError) as ctx:
-            m.release_owned()
-        self.assertIn("ReleaseMutex 失败", str(ctx.exception))
-        self.assertIsNone(m._handle, "失败后也必须关闭句柄")
-
-    def test_no_handle_leak_over_30_acquire_release_cycles(self):
-        if os.name != "nt":
-            self.skipTest("仅 Windows 有效")
-        name = "Local\\BB8P2Leak_" + uuid.uuid4().hex
-        before = handle_count()
-        for _ in range(30):
-            m = _Mutex(name)
-            m.acquire_in_current_thread(0)
-            m.release_owned()
-        after = handle_count()
-        print("MEASURE mutex_handle_delta=%d (before=%d after=%d)" %
-              (after - before, before, after))
-        self.assertLessEqual(after - before, 2, "30 次真实互斥体循环不得泄漏句柄")
-
-    def test_cross_process_busy_then_ok(self):
-        if os.name != "nt":
-            self.skipTest("仅 Windows 有效")
-        name = "Local\\BB8P2Proc_" + uuid.uuid4().hex
-        m = _Mutex(name)
-        m.acquire_in_current_thread(0)
-        child_env = dict(os.environ)
-        child_env["PYTHONIOENCODING"] = "utf-8"
+    def test_09_shared_path_matches_p1_config_and_env_override(self):
+        with open(P1_CONFIG, encoding="utf-8") as fh:
+            cfg = json.load(fh)
+        self.assertFalse(cfg["share"]["enabled"])
+        self.assertEqual(
+            os.path.normcase(os.path.normpath(srcmod.DEFAULT_SHARED_FRAME)),
+            os.path.normcase(os.path.normpath(cfg["share"]["file"])))
+        old = os.environ.get("BB8_P1_SHARED_FRAME")
         try:
-            r1 = subprocess.run([sys.executable, "-B", CHILD, name],
-                                capture_output=True, text=True, timeout=10,
-                                encoding="utf-8", errors="replace", env=child_env)
-            self.assertTrue((r1.stdout or "").strip().startswith("BUSY"),
-                            "持锁期间另一进程必须拿不到：%r" % r1.stdout)
+            os.environ["BB8_P1_SHARED_FRAME"] = self.path
+            r = srcmod.LatestFrameReader()
+            self.assertEqual(r.path, self.path)
         finally:
-            m.release_owned()
-        r2 = subprocess.run([sys.executable, "-B", CHILD, name],
-                            capture_output=True, text=True, timeout=10,
-                            encoding="utf-8", errors="replace", env=child_env)
-        self.assertTrue((r2.stdout or "").strip().startswith("OK"),
-                        "释放后另一进程必须能取得：%r" % r2.stdout)
-        print("MEASURE cross_process busy=%r ok=%r" %
-              (r1.stdout.strip()[:40], r2.stdout.strip()[:40]))
+            if old is None:
+                os.environ.pop("BB8_P1_SHARED_FRAME", None)
+            else:
+                os.environ["BB8_P1_SHARED_FRAME"] = old
 
-
-class TestLiveFrameSource(unittest.TestCase):
-    def test_latest_frame_with_monotonic_age(self):
-        jpegs = [make_jpeg(i) for i in range(6)]
-        srv = FakeStreamServer(jpegs, interval=0.04)
-        fs = srcmod.FrameSource(fresh_config(srv))
+    def test_10_wait_is_bounded(self):
+        old = os.environ.get("BB8_P2_FRAME_WAIT_MS")
         try:
-            got = None
-            t0 = time.monotonic()
-            while time.monotonic() - t0 < 3.0:
-                got = fs.get(1000)
-                if got is not None:
-                    break
-                time.sleep(0.02)
-            self.assertIsNotNone(got, "必须从模拟流拿到帧")
-            self.assertIn(got[0], jpegs)
-            self.assertGreaterEqual(got[1], 0.0)
-            self.assertLess(got[1], 1000.0)
-            st = fs.stats()
-            self.assertEqual(st["attempts"], 0, "有效帧后失败计数必须为 0")
-            self.assertEqual(st["failures"]["valid_frames"], fs.frames_total)
-            print("MEASURE frame_get_ms=%.1f frame_age_ms=%.1f seq=%d" %
-                  ((time.monotonic() - t0) * 1000.0, got[1], got[2]))
+            os.environ["BB8_P2_FRAME_WAIT_MS"] = "999999"
+            r = srcmod.LatestFrameReader(path=self.path)
+            self.assertEqual(r.wait_ms, srcmod.MAX_WAIT_MS)
+            os.environ["BB8_P2_FRAME_WAIT_MS"] = "-5"
+            r2 = srcmod.LatestFrameReader(path=self.path)
+            self.assertEqual(r2.wait_ms, 0.0)
         finally:
-            fs.stop()
-            srv.close()
-
-    def test_handshake_only_server_hits_retry_bound(self):
-        """每次 HTTP 200 + multipart 握手成功但永无完整帧：必须在上限内 failed。"""
-        srv = FakeStreamServer(no_frames=True)
-        cfg = fresh_config(srv, stall_timeout=0.35, read_timeout=0.3,
-                           max_attempts=3, backoff_s=0.03)
-        fs = srcmod.FrameSource(cfg)
-        try:
-            fs.get(1000)
-            t0 = time.monotonic()
-            while time.monotonic() - t0 < 8.0 and fs.stats()["status"] != "failed":
-                time.sleep(0.05)
-            st = fs.stats()
-            self.assertEqual(st["status"], "failed", "握手成功不能当作恢复，必须进入 failed")
-            self.assertLessEqual(st["attempts"], cfg.max_attempts)
-            self.assertGreaterEqual(st["failures"]["no_frame"], cfg.max_attempts)
-            self.assertEqual(st["failures"]["valid_frames"], 0)
-            self.assertIsNone(fs.get(1000))
-            print("MEASURE handshake_only_exit_ms=%.0f attempts=%d no_frame=%d connections=%d" %
-                  ((time.monotonic() - t0) * 1000.0, st["attempts"],
-                   st["failures"]["no_frame"], srv.connections))
-        finally:
-            fs.stop()
-            srv.close()
-
-    def test_valid_frame_resets_failure_counter(self):
-        srv = FakeStreamServer([make_jpeg()], interval=0.03,
-                               script=["header_only", "frames"])
-        cfg = fresh_config(srv, stall_timeout=0.35, read_timeout=0.3,
-                           max_attempts=4, backoff_s=0.03)
-        fs = srcmod.FrameSource(cfg)
-        try:
-            fs.get(1000)
-            t0 = time.monotonic()
-            while time.monotonic() - t0 < 8.0:
-                st = fs.stats()
-                if st["failures"]["valid_frames"] >= 1 and st["attempts"] == 0:
-                    break
-                time.sleep(0.05)
-            st = fs.stats()
-            self.assertGreaterEqual(st["failures"]["no_frame"], 1,
-                                    "前一次连接必须因无帧失败")
-            self.assertEqual(st["attempts"], 0, "有效帧必须清零失败计数")
-            self.assertGreaterEqual(st["failures"]["valid_frames"], 1)
-            self.assertEqual(st["status"], "streaming")
-            print("MEASURE recover_ms=%.0f no_frame=%d attempts=%d frames=%d" %
-                  ((time.monotonic() - t0) * 1000.0, st["failures"]["no_frame"],
-                   st["attempts"], st["failures"]["valid_frames"]))
-        finally:
-            fs.stop()
-            srv.close()
-
-    def test_mutex_conflict_never_opens_second_connection(self):
-        srv = FakeStreamServer([make_jpeg()], interval=0.05)
-        cfg = fresh_config(srv)
-        holder = _Mutex(cfg.mutex_name)
-        holder.acquire_in_current_thread(0)
-        fs = srcmod.FrameSource(cfg)
-        try:
-            fs.get(1000)
-            t0 = time.monotonic()
-            while time.monotonic() - t0 < 3 and fs.stats()["status"] == "starting":
-                time.sleep(0.02)
-            self.assertEqual(fs.stats()["status"], "mutex_busy")
-            self.assertEqual(srv.connections, 0, "互斥体被占时不允许建立第二条视频连接")
-            self.assertIsNone(fs.get(1000))
-        finally:
-            fs.stop()
-            holder.release_owned()
-            srv.close()
-        fs2 = srcmod.FrameSource(cfg)
-        self.assertTrue(fs2.ensure_started())
-        fs2.stop()
-
-    def test_concurrent_getters_are_thread_safe(self):
-        jpegs = [make_jpeg(i) for i in range(8)]
-        srv = FakeStreamServer(jpegs, interval=0.03)
-        fs = srcmod.FrameSource(fresh_config(srv))
-        results, errors = [], []
-
-        def worker():
-            try:
-                for _ in range(60):
-                    f = fs.get(1000)
-                    if f is not None:
-                        results.append(f)
-                    time.sleep(0.01)
-            except Exception as exc:
-                errors.append(exc)
-
-        try:
-            threads = [threading.Thread(target=worker) for _ in range(4)]
-            for t in threads:
-                t.start()
-            for t in threads:
-                t.join(timeout=5)
-            self.assertFalse(errors, "并发读取不得抛异常：%r" % errors[:2])
-            self.assertTrue(results)
-            self.assertTrue(all(r[0] in jpegs for r in results))
-        finally:
-            fs.stop()
-            srv.close()
+            if old is None:
+                os.environ.pop("BB8_P2_FRAME_WAIT_MS", None)
+            else:
+                os.environ["BB8_P2_FRAME_WAIT_MS"] = old
 
 
-class TestVisionCall(unittest.TestCase):
-    def test_payload_matches_existing_vision_look_and_is_non_stream(self):
+class VisionCallTests(unittest.TestCase):
+    def test_01_payload_matches_existing_vision_look_and_non_stream(self):
         j = make_jpeg()
         payload = p2_vision.build_payload("你看到了什么", j, "Qwen/Qwen3-VL-8B-Instruct")
-        self.assertNotIn("stream", payload, "源码确认 VL 非流式，不得假设支持流式输出")
+        self.assertNotIn("stream", payload)
         self.assertEqual(payload["max_tokens"], 300)
         self.assertEqual(payload["model"], "Qwen/Qwen3-VL-8B-Instruct")
         user = payload["messages"][1]["content"]
         self.assertTrue(user[0]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
         self.assertEqual(user[1]["text"], "你看到了什么")
-        self.assertIn("根据图片", payload["messages"][0]["content"])
 
-        captured = {}
-
+    def test_02_answer_success_and_failure_shapes(self):
         class Resp:
             def __init__(self, data):
                 self.data = data
@@ -448,43 +196,274 @@ class TestVisionCall(unittest.TestCase):
             def read(self):
                 return self.data
 
-        def fake_opener(req, timeout):
-            captured["timeout"] = timeout
-            captured["headers"] = req.headers
+        def ok_opener(req, timeout):
             return Resp(json.dumps({"choices": [{"message": {"content": "看到了一个人"}}],
-                                    "usage": {"prompt_tokens": 116, "completion_tokens": 8}}).encode())
+                                    "usage": {"prompt_tokens": 1}}).encode())
 
-        out = p2_vision.answer("你看到了什么", j, "Qwen/Qwen3-VL-8B-Instruct",
-                               "test-key", "https://example.invalid/v1", 6.0,
-                               opener=fake_opener)
+        out = p2_vision.answer("q", make_jpeg(), "m", "k", "https://x.invalid", 6.0,
+                               opener=ok_opener)
         self.assertEqual(out["reply"], "看到了一个人")
-        self.assertEqual(out["usage"]["prompt_tokens"], 116)
         self.assertFalse(out["stream"])
-        self.assertEqual(captured["timeout"], 6.0)
-        self.assertEqual(captured["headers"]["Authorization"], "Bearer test-key")
-        print("MEASURE mock_vl_ms=%.1f" % out["ms"])
+        self.assertEqual(out["usage"]["prompt_tokens"], 1)
 
-    def test_no_control_tool_imports(self):
-        with open(os.path.join(ROOT, "p2_vision.py"), encoding="utf-8") as f:
-            code = f.read()
+        def bad_opener(req, timeout):
+            raise RuntimeError("network down")
+
+        out2 = p2_vision.answer("q", make_jpeg(), "m", "k", "https://x.invalid", 6.0,
+                                opener=bad_opener)
+        self.assertEqual(out2["reply"], "")
+        self.assertIn("network down", out2["error"])
+
+    def test_03_no_control_tool_imports(self):
+        with open(os.path.join(ROOT, "p2_vision.py"), encoding="utf-8") as fh:
+            code = fh.read()
         for forbidden in ("motor", "servo", "head_move", "move_head", "self.camera.move"):
-            self.assertNotIn(forbidden, code.lower(), "P2 只读画面，不得引用控制工具")
+            self.assertNotIn(forbidden, code.lower())
 
 
-class TestBridgeIntegration(unittest.TestCase):
-    def test_default_off_and_fallback_preserved(self):
-        if not os.path.exists(BRIDGE):
-            self.skipTest("生产 bridge.py 不在本机")
-        with open(BRIDGE, encoding="utf-8") as f:
-            code = f.read()
-        self.assertIn('os.environ.get("BB8_P2_LATEST_FRAME", "0")', code,
-                      "P2 必须默认关闭")
-        self.assertIn("if P2_LATEST_FRAME:", code)
-        self.assertIn("img = capture_image()", code, "原抓图回退路径必须保留")
-        self.assertIn("def vision_look(question, recent_user_texts=None):", code)
-        p2pos = code.find("if P2_LATEST_FRAME:")
-        cappos = code.find("img = capture_image()")
-        self.assertGreater(cappos, p2pos)
+class BridgeVisionLookP2Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(BRIDGE, encoding="utf-8") as fh:
+            cls.src = fh.read()
+        tree = ast.parse(cls.src)
+        gvi = next(n for n in tree.body
+                   if isinstance(n, ast.FunctionDef) and n.name == "get_vision_image")
+        fn = next(n for n in tree.body
+                  if isinstance(n, ast.FunctionDef) and n.name == "vision_look")
+        mod = ast.Module(body=[gvi, fn], type_ignores=[])
+        ast.fix_missing_locations(mod)
+        cls.code = compile(mod, BRIDGE, "exec")
+
+    def _run_with_modules(self, p2_enabled, reader=None, vl_answer=None, import_fail=False):
+        capture_calls = []
+        sentinel = object()
+        saved = {k: sys.modules.get(k, sentinel) for k in ("p2_frame_source", "p2_vision")}
+
+        class Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def read(self):
+                return json.dumps({"choices": [{"message": {"content": "原有回答"}}]}).encode()
+
+        class FakeRequest:
+            def __init__(self, *a, **k):
+                pass
+
+        fake_urllib = types.SimpleNamespace(request=types.SimpleNamespace(
+            Request=FakeRequest, urlopen=lambda req, timeout=None: Resp()))
+        ns = {
+            "__builtins__": __builtins__,
+            "time": time,
+            "base64": base64,
+            "json": json,
+            "urllib": fake_urllib,
+            "P2_LATEST_FRAME": p2_enabled,
+            "P2_FRAME_MAX_AGE_MS": 800.0,
+            "VISION_FAIL_MSG": "VISION_FAIL_MSG",
+            "SF_VISION_MODEL": "model",
+            "SF_VISION_KEY": "key",
+            "SF_VISION_TIMEOUT": 1.0,
+            "capture_image": lambda: (capture_calls.append(1) or make_jpeg()),
+        }
+        exec(self.code, ns)
+        try:
+            if import_fail:
+                sys.modules["p2_frame_source"] = None
+                sys.modules["p2_vision"] = None
+            else:
+                sys.modules["p2_frame_source"] = types.SimpleNamespace(get_global=lambda: reader)
+                sys.modules["p2_vision"] = types.SimpleNamespace(answer=lambda *a, **k: vl_answer)
+            result = ns["vision_look"]("你看到了什么")
+        finally:
+            for k, v in saved.items():
+                if v is sentinel:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
+        return result, len(capture_calls)
+
+    def test_01_vl_success_no_capture(self):
+        class Reader:
+            last_reason = ""
+
+            def get(self, max_age_ms):
+                return (make_jpeg(), 12.0, 5)
+
+        res, caps = self._run_with_modules(
+            True, Reader(), {"reply": "看到了", "ms": 1.0, "usage": {"a": 1}})
+        self.assertEqual(res, "看到了")
+        self.assertEqual(caps, 0, "P2 成功时不得调用 capture_image")
+
+    def test_02_reader_failure_no_capture(self):
+        class Reader:
+            last_reason = "missing"
+
+            def get(self, max_age_ms):
+                return None
+
+        res, caps = self._run_with_modules(True, Reader(), {"reply": "x"})
+        self.assertEqual(res, "VISION_FAIL_MSG")
+        self.assertEqual(caps, 0, "Reader 失败时不得回退 capture_image")
+
+    def test_03_vl_failure_no_capture(self):
+        class Reader:
+            last_reason = ""
+
+            def get(self, max_age_ms):
+                return (make_jpeg(), 1.0, 1)
+
+        res, caps = self._run_with_modules(
+            True, Reader(), {"reply": "", "ms": 2.0, "error": "vl boom"})
+        self.assertEqual(res, "VISION_FAIL_MSG")
+        self.assertEqual(caps, 0, "VL 失败时不得回退 capture_image")
+
+    def test_04_import_failure_no_capture(self):
+        res, caps = self._run_with_modules(True, import_fail=True)
+        self.assertEqual(res, "VISION_FAIL_MSG")
+        self.assertEqual(caps, 0, "模块导入失败时不得回退 capture_image")
+
+    def test_05_runtime_exception_no_capture(self):
+        class Reader:
+            last_reason = ""
+
+            def get(self, max_age_ms):
+                raise RuntimeError("reader boom")
+
+        res, caps = self._run_with_modules(True, Reader(), {"reply": "x"})
+        self.assertEqual(res, "VISION_FAIL_MSG")
+        self.assertEqual(caps, 0, "运行异常时不得回退 capture_image")
+
+    def test_06_p2_disabled_original_path_unchanged(self):
+        res, caps = self._run_with_modules(False)
+        self.assertEqual(res, "原有回答")
+        self.assertEqual(caps, 1, "P2 关闭时必须走原有 capture_image 路径")
+
+    def test_07_static_checks(self):
+        self.assertIn('os.environ.get("BB8_P2_LATEST_FRAME", "0")', self.src)
+        self.assertIn("if P2_LATEST_FRAME:", self.src)
+        self.assertNotIn("-> fallback capture", self.src,
+                         "P2 分支不得保留 fallback capture")
+        with open(os.path.join(ROOT, "p2_frame_source.py"), encoding="utf-8") as fh:
+            p2code = fh.read()
+        for token in ("socket", "create_connection", "Mjpeg", "_Mutex",
+                      "BB8VisionObserverP1", "BB8_P2_CAM_HOST", "BB8_CAM_URL",
+                      "192.168.1.8", "_Client", "FrameStore", "FrameSource"):
+            self.assertNotIn(token, p2code, "P2 生产路径不得包含旧采集/直连逻辑：%s" % token)
+        self.assertIn("LatestFrameReader", p2code)
+        self.assertIn("read_latest_frame", p2code)
+
+
+class P2ImportIsolationTests(unittest.TestCase):
+    """证明 P2 始终从指定 P1 文件独立加载 latest_frame_io：
+    sys.path 不变、不占用 observer/tests 名、不受 observer 名称冲突影响。
+    """
+
+    _WATCH = ("observer", "observer.latest_frame_io", "tests",
+              "_bb8_p2_latest_frame_io")
+
+    def setUp(self):
+        self._sentinel = object()
+        self._saved_modules = {k: sys.modules.get(k, self._sentinel) for k in self._WATCH}
+        self._saved_path = list(sys.path)
+        import observer
+        self._real_observer = observer
+
+    def tearDown(self):
+        for k, v in self._saved_modules.items():
+            if v is self._sentinel:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+        sys.path[:] = self._saved_path
+        importlib.reload(srcmod)
+
+    def _reload_isolated(self):
+        before = list(sys.path)
+        importlib.reload(srcmod)
+        self.assertEqual(sys.path, before, "P2 导入不得改变 sys.path")
+
+    def _assert_from_specified_file(self):
+        expected = os.path.normcase(os.path.abspath(srcmod._LATEST_FRAME_IO_PATH))
+        actual = os.path.normcase(os.path.abspath(srcmod._io.__file__))
+        self.assertEqual(actual, expected, "P2 必须从指定 P1 文件加载")
+        self.assertEqual(srcmod._io.__name__, srcmod._P2_IO_MODULE_NAME)
+        self.assertIs(srcmod.read_latest_frame, srcmod._io.read_latest_frame)
+        self.assertIs(srcmod.FrameUnavailable, srcmod._io.FrameUnavailable)
+
+    def _assert_functional(self):
+        tmpdir = tempfile.mkdtemp(prefix="bb8_p2_iso_", dir=r"D:\Temp\opencode")
+        try:
+            p = os.path.join(tmpdir, "latest_frame.bin")
+            jpeg = make_jpeg(9, 100)
+            srcmod._io.write_latest_frame(
+                p, seq=909, jpeg=jpeg, ts_wall=time.time(), width=64, height=48)
+            fr = srcmod.read_latest_frame(p, max_age_ms=5000)
+            self.assertEqual(fr.seq, 909)
+            self.assertEqual(fr.jpeg, jpeg)
+        finally:
+            shutil.rmtree(tmpdir, ignore_errors=True)
+
+    def test_01_observer_already_loaded(self):
+        self.assertIn("observer", sys.modules)
+        self.assertIs(sys.modules["observer"], self._real_observer)
+        self._reload_isolated()
+        self._assert_from_specified_file()
+        self.assertIsNot(srcmod._io, sys.modules.get("observer.latest_frame_io"))
+        self._assert_functional()
+
+    def test_02_observer_name_conflict(self):
+        fake_io = types.ModuleType("observer.latest_frame_io")
+
+        def fake_reader(*a, **k):
+            raise AssertionError("P2 不应调用冲突模块的 read_latest_frame")
+
+        fake_io.read_latest_frame = fake_reader
+        fake_io.FrameUnavailable = type("FrameUnavailable", (Exception,), {})
+        fake_obs = types.ModuleType("observer")
+        fake_obs.latest_frame_io = fake_io
+        sys.modules["observer"] = fake_obs
+        sys.modules["observer.latest_frame_io"] = fake_io
+        self._reload_isolated()
+        self._assert_from_specified_file()
+        self.assertIsNot(srcmod.read_latest_frame, fake_reader,
+                         "P2 不得使用 observer 名称冲突模块的函数")
+        self.assertIsNot(srcmod.FrameUnavailable, fake_io.FrameUnavailable)
+        self._assert_functional()
+
+    def test_03_clean_import(self):
+        sys.modules.pop("_bb8_p2_latest_frame_io", None)
+        sys.modules["observer"] = self._real_observer
+        sys.modules.pop("observer.latest_frame_io", None)
+        self._reload_isolated()
+        self._assert_from_specified_file()
+        self.assertIn("_bb8_p2_latest_frame_io", sys.modules)
+        self._assert_functional()
+
+    def test_04_clean_process_no_syspath_change(self):
+        # 全新 Python 进程：只 import p2_frame_source，验证 sys.path 与命名空间不变
+        code = (
+            "import sys, os\n"
+            "root = sys.argv[1]\n"
+            "sys.path.insert(0, root)\n"  # 仅为让 p2_frame_source 可导入的测试脚手架
+            "before = list(sys.path)\n"
+            "import p2_frame_source as m\n"
+            "after = list(sys.path)\n"
+            "assert before == after, ('sys.path changed', before, after)\n"
+            "assert os.path.normcase(os.path.abspath(m._io.__file__)) == "
+            "os.path.normcase(os.path.abspath(m._LATEST_FRAME_IO_PATH))\n"
+            "assert 'observer' not in sys.modules, 'observer namespace polluted'\n"
+            "assert 'tests' not in sys.modules, 'tests namespace polluted'\n"
+            "print('CLEAN_OK')\n"
+        )
+        proc = subprocess.run([sys.executable, "-B", "-c", code, ROOT],
+                              capture_output=True, text=True, timeout=60)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("CLEAN_OK", proc.stdout)
 
 
 if __name__ == "__main__":

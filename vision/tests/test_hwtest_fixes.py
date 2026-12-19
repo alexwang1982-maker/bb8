@@ -30,6 +30,8 @@ from observer.frames import Frame  # noqa: E402
 TMP_ROOT = r"G:\BB8\tmp\test_vision"
 STOP_SCRIPT = os.path.join(PKG_ROOT, "stop_observer.ps1")
 EXPECTED_PYTHON = r"C:\Users\王坚\AppData\Local\Programs\Python\Python312\python.exe"
+# 模拟真实观察器时，命令行必须带正式代码目录完整路径（stop 脚本收紧后的身份要求）。
+OFFICIAL_ROOT_ARG = "G:\\BB8\\vision_p2\\vision\\"
 
 
 def _quiet_logger():
@@ -232,7 +234,8 @@ class TestStopObserverRace(unittest.TestCase):
     def _spawn_fake_observer(self):
         # 命令行带 observer.run_observer，进程路径/名称与真实观察器一致；只是假进程，不联网。
         p = subprocess.Popen([EXPECTED_PYTHON, self.fake_script,
-                              self.stop_file, self.status_file, "observer.run_observer"])
+                              self.stop_file, self.status_file, "observer.run_observer",
+                              OFFICIAL_ROOT_ARG])
         self.procs.append(p)
         self._write_status(p.pid, "running")
         time.sleep(0.05)
@@ -241,7 +244,7 @@ class TestStopObserverRace(unittest.TestCase):
     def _spawn_stubborn_observer(self):
         # 命令行同样是观察器，但忽略停止标记并保持运行；用于验证不会仅凭旧状态报成功或杀进程。
         p = subprocess.Popen([EXPECTED_PYTHON, "-c", "import time; time.sleep(30)",
-                              "observer.run_observer"])
+                              "observer.run_observer", OFFICIAL_ROOT_ARG])
         self.procs.append(p)
         time.sleep(0.05)
         return p

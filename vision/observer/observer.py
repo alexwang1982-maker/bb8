@@ -33,6 +33,8 @@ from .mjpeg import (ConnectFailed, FrameTooLarge, HeaderFailed, MjpegClient,
                     ProtocolError, StreamError, StreamStalled)
 from .replay import ReplaySource
 from .supervisor import ReconnectPolicy, SupervisorState
+from .camera_gate import CLEAR, GateDenied, GateError, get_camera_gate
+from .latest_frame_io import LatestFramePublisher
 
 EXIT_OK = 0
 EXIT_CONFIG = 2
@@ -63,6 +65,7 @@ class Observer:
         self._frame_times: Deque[float] = deque(maxlen=_FPS_WINDOW)
         self._seq = 0
         self._fatal_reason = ""
+        self._publisher: Optional[LatestFramePublisher] = None
 
         self.buffer = RingBuffer(cfg.buffer.max_frames, cfg.buffer.max_bytes)
         d = cfg.detector
@@ -112,6 +115,14 @@ class Observer:
                       self.cfg.buffer.max_frames, self.cfg.buffer.max_bytes,
                       self.cfg.events.max_total, self.cfg.events.evidence_max_files,
                       self.cfg.events.evidence_max_mb, self.cfg.reconnect.max_attempts)
+        if self.cfg.share.enabled and self.replay is None:
+            try:
+                self._publisher = LatestFramePublisher(self.cfg.share.file, logger=self.log)
+                self._publisher.start()
+                self.log.info("共享帧发布已启动：%s", self.cfg.share.file)
+            except Exception as exc:
+                self._publisher = None
+                self.log.warning("共享帧发布启动失败（采集继续）：%s", exc)
 
     def stop(self, reason: str = "signal") -> None:
         if not self._stop.is_set():
@@ -119,6 +130,17 @@ class Observer:
             self._stop.set()
 
     def close(self) -> None:
+        if self._publisher is not None:
+            pub = self._publisher
+            try:
+                clean = pub.close()
+                if not clean:
+                    self.log.warning("共享帧发布线程超时未退出；关闭未完成")
+            except Exception as exc:
+                self.log.warning("共享帧发布关闭异常：%s", exc)
+                clean = False
+            if clean:
+                self._publisher = None
         self._disconnect("shutdown")
         try:
             self._write_status(state="stopped")
@@ -253,6 +275,14 @@ class Observer:
             return
         decode_ms = (time.perf_counter() - t0) * 1000.0
 
+        if self._publisher is not None:
+            try:
+                self._publisher.publish(
+                    seq=frame.seq, jpeg=frame.jpeg, ts_wall=frame.ts_wall,
+                    width=int(gray.shape[1]), height=int(gray.shape[0]))
+            except Exception as exc:
+                self.log.warning("共享帧发布入队失败（seq=%d）：%s", frame.seq, exc)
+
         self.buffer.push(frame)
         self._frame_times.append(frame.ts_mono)
         fps = self._fps()
@@ -288,14 +318,41 @@ class Observer:
 
     # ---------------------------------------------------------------- 连接
     def _connect(self) -> None:
+        """L1 连接租约：只在建连握手期间持 Gate，拉流期间不持锁。
+
+        门禁失败统一转成 StreamError，由 _run_stream 的重连策略处理；
+        正常路径在 finally 中由本线程释放。ReleaseMutex 返回 False 时
+        GateLease.release() 只表示“已尝试释放并关闭句柄”，不代表锁已释放；
+        本次连接不得交给 Observer，必须立即关闭并 fail-closed。
+        """
         c = self.cfg.camera
-        client = MjpegClient(c.host, c.port, c.path,
-                             connect_timeout_s=c.connect_timeout_s,
-                             read_timeout_s=c.read_timeout_s,
-                             max_frame_bytes=c.max_frame_bytes,
-                             stall_timeout_s=c.stall_timeout_s,
-                             min_frame_bytes=c.min_frame_bytes)
-        client.open()
+        gate = get_camera_gate()
+        try:
+            lease = gate.acquire(lease_type="L1-connect")
+        except (GateDenied, GateError) as exc:
+            raise StreamError("camera gate 拒绝连接：%s" % exc) from exc
+        client = None
+        try:
+            if lease.fault_state != CLEAR:  # 防御性复核，理论 acquire 已保证
+                raise StreamError("camera gate fault_state=%s" % lease.fault_state)
+            client = MjpegClient(c.host, c.port, c.path,
+                                 connect_timeout_s=c.connect_timeout_s,
+                                 read_timeout_s=c.read_timeout_s,
+                                 max_frame_bytes=c.max_frame_bytes,
+                                 stall_timeout_s=c.stall_timeout_s,
+                                 min_frame_bytes=c.min_frame_bytes)
+            client.open()
+        finally:
+            released = lease.release()
+        if not released:
+            # CloseHandle 不等于 ReleaseMutex；release() 返回 False 表示所有权
+            # 未能归还，不得把本次连接交给 Observer，也不得继续拉流。
+            if client is not None:
+                try:
+                    client.close()
+                except Exception:
+                    pass
+            raise StreamError("camera gate ReleaseMutex 失败；fail-closed，不使用本次连接")
         self._client = client
         self.stats.mark_connected(time.monotonic())
         self.log.info("已连上 %s（Content-Type=%s）", c.url,

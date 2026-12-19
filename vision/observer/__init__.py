@@ -8,6 +8,6 @@
 - 不改 bridge，不读 bridge 的运行时状态。
 """
 __all__ = ["config", "frames", "imaging", "mjpeg", "detector", "events",
-           "instance", "supervisor", "observer", "replay"]
+           "instance", "supervisor", "observer", "replay", "latest_frame_io"]
 
 OBSERVER_VERSION = "0.1.1-p1"

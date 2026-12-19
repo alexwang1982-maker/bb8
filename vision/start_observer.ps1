@@ -6,8 +6,8 @@
 #   3. 摄像头必须可 ping 通（可选，用 -SkipPing 跳过）
 #
 # 用法：
-#   powershell -NoProfile -File G:\BB8\vision\start_observer.ps1
-#   powershell -NoProfile -File G:\BB8\vision\start_observer.ps1 -SkipPing
+#   powershell -NoProfile -File G:\BB8\vision_p2\vision\start_observer.ps1
+#   powershell -NoProfile -File G:\BB8\vision_p2\vision\start_observer.ps1 -SkipPing
 param(
     [switch]$SkipPing
 )
@@ -15,12 +15,20 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $env:PYTHONIOENCODING = 'utf-8'
 
-$root = 'G:\BB8\vision'
+$root = 'G:\BB8\vision_p2\vision'
 $python = 'C:\Users\王坚\AppData\Local\Programs\Python\Python312\python.exe'
 $cfgPath = if ($env:BB8VISION_CONFIG) { $env:BB8VISION_CONFIG } else { Join-Path $root 'observer\config.json' }
+$officialRoot = (Resolve-Path -LiteralPath $root).Path.TrimEnd('\') + '\'
 
 if (-not (Test-Path $python)) { Write-Host "PYTHON_MISSING: $python"; exit 2 }
 if (-not (Test-Path $cfgPath)) { Write-Host "CONFIG_MISSING: $cfgPath"; exit 2 }
+# 生产进程命令行必须带正式代码目录完整路径，供 stop_observer.ps1 可靠识别；
+# 环境覆盖只允许指向同一正式目录内的配置，否则拒绝启动。
+$cfgFull = (Resolve-Path -LiteralPath $cfgPath).Path
+if (-not $cfgFull.StartsWith($officialRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    Write-Host "REFUSED: 配置文件不在正式代码目录 $officialRoot 下：$cfgFull"
+    exit 2
+}
 
 $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
 if (-not $cfg.enabled) {
@@ -31,7 +39,7 @@ if (-not $cfg.enabled) {
 
 Push-Location $root
 try {
-    $check = & $python -m observer.run_observer --check --json | ConvertFrom-Json
+    $check = & $python -m observer.run_observer --config $cfgFull --check --json | ConvertFrom-Json
     if ($check.lock.held) {
         Write-Host "REFUSED: 已有观察器实例在运行：$($check.lock.owner | ConvertTo-Json -Compress)"
         exit 5
@@ -47,7 +55,7 @@ try {
 
     Write-Host "启动观察器（enabled=true, stream=$($cfg.camera.host):$($cfg.camera.port)$($cfg.camera.path)）"
     $p = Start-Process -FilePath $python `
-        -ArgumentList '-m', 'observer.run_observer' `
+        -ArgumentList '-m', 'observer.run_observer', '--config', $cfgFull `
         -WorkingDirectory $root -PassThru -WindowStyle Hidden `
         -RedirectStandardError (Join-Path $cfg.events.dir 'observer.console.log') `
         -RedirectStandardOutput (Join-Path $cfg.events.dir 'observer.console.out')

@@ -34,6 +34,17 @@ $script:WAIT_FAILED = 4294967295          # 0xFFFFFFFF
 # PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_TERMINATE | SYNCHRONIZE
 $script:BB8_PROCESS_ACCESS = 0x1000 -bor 0x0001 -bor 0x00100000
 
+# 命令行身份必须包含正式代码目录的完整路径，禁止仅凭 run_observer.py 文件名匹配。
+function Test-BB8ObserverCommandLine {
+    param([string]$CommandLine, [string]$Root)
+    if (-not $CommandLine) { return $false }
+    $cl = ($CommandLine -replace '/', '\').ToLowerInvariant()
+    $expected = ((($Root -replace '/', '\').TrimEnd('\')) + '\').ToLowerInvariant()
+    if (-not $cl.Contains($expected)) { return $false }
+    if ($cl -match 'observer\.run_observer|run_observer\.py') { return $true }
+    return $false
+}
+
 function Close-BB8ProcessHandle {
     param([IntPtr]$Handle)
     if ($Handle -ne [IntPtr]::Zero) {
@@ -44,7 +55,8 @@ function Close-BB8ProcessHandle {
 function Get-BB8VerifiedObserverHandle {
     param(
         [int]$ProcessId,
-        [string]$ExpectedPythonPath
+        [string]$ExpectedPythonPath,
+        [string]$Root
     )
     $handle = [BB8VisionNative]::OpenProcess($script:BB8_PROCESS_ACCESS, $false, [uint32]$ProcessId)
     if ($handle -eq [IntPtr]::Zero) {
@@ -89,8 +101,8 @@ function Get-BB8VerifiedObserverHandle {
                      $imagePath -ine $ExpectedPythonPath -or
                      $proc.ExecutablePath -ine $ExpectedPythonPath) {
                 $reason = "句柄路径=$imagePath；WMI 路径=$($proc.ExecutablePath)；期望=$ExpectedPythonPath"
-            } elseif ($proc.CommandLine -notmatch 'observer\.run_observer') {
-                $reason = '命令行里没有 observer.run_observer'
+            } elseif (-not (Test-BB8ObserverCommandLine -CommandLine $proc.CommandLine -Root $Root)) {
+                $reason = '命令行未包含 G:\BB8\vision_p2\vision 下的 observer.run_observer / run_observer.py 完整路径'
             }
         }
 

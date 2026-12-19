@@ -61,6 +61,11 @@
     "stop_file": "G:/BB8/data/vision/observer.stop"
   },
 
+  "share": {
+    "enabled": false,
+    "file": "G:/BB8/data/vision/latest_frame.bin"
+  },
+
   "log": {
     "file": "G:/BB8/data/vision/observer.log",
     "max_bytes": 5242880,

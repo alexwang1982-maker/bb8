@@ -5,7 +5,7 @@
 #   2. 等不到退出 → 用**已核验的进程句柄**终止（D6-review2）
 #      - OpenProcess 后句柄一直持有：Windows 不会在等待期间回收该 PID，
 #        所以"PID 被别的进程复用"在这段窗口内不可能发生。
-#      - 身份三证（进程名 / 启动路径 / 命令行含 observer.run_observer）全部从句柄
+#      - 身份三证（进程名 / 启动路径 / 命令行含 observer.run_observer 或 run_observer.py）全部从句柄
 #         + 句柄持有期间的 WMI 信息读取；终止用同一个句柄 TerminateProcess。
 #      - 不再用 Stop-Process -Id（它按 PID 重新解析一次，存在复用竞态）。
 #   3. 任何一步无法可靠确认 → REFUSED + 退出码 1，绝不盲杀。
@@ -15,12 +15,23 @@ param(
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$root = 'G:\BB8\vision'
+$root = 'G:\BB8\vision_p2\vision'
 $pythonPath = 'C:\Users\王坚\AppData\Local\Programs\Python\Python312\python.exe'
 $cfgPath = if ($env:BB8VISION_CONFIG) { $env:BB8VISION_CONFIG } else { Join-Path $root 'observer\config.json' }
 $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $stopFile = $cfg.runtime.stop_file -replace '/', '\'
 $statusFile = $cfg.runtime.status_file -replace '/', '\'
+
+# 命令行身份必须包含正式代码目录的完整路径，禁止仅凭 run_observer.py 文件名匹配。
+function Test-BB8ObserverCommandLine {
+    param([string]$CommandLine, [string]$Root)
+    if (-not $CommandLine) { return $false }
+    $cl = ($CommandLine -replace '/', '\').ToLowerInvariant()
+    $expected = ((($Root -replace '/', '\').TrimEnd('\')) + '\').ToLowerInvariant()
+    if (-not $cl.Contains($expected)) { return $false }
+    if ($cl -match 'observer\.run_observer|run_observer\.py') { return $true }
+    return $false
+}
 
 function Write-BB8StopMarker {
     New-Item -ItemType File -Force -Path $stopFile | Out-Null
@@ -28,14 +39,14 @@ function Write-BB8StopMarker {
 }
 
 function Get-BB8LiveObserverProcesses {
-    param([string]$ExpectedPythonPath)
+    param([string]$ExpectedPythonPath, [string]$Root)
     # 只用于确认"还有没有观察器在跑"；命中条件与身份核验保持一致：
-    # 同一个 python 解释器路径 + 命令行含 observer.run_observer。
+    # 同一解释器 + 命令行包含正式目录完整路径 + 两种受支持形式之一。
     try {
         $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction Stop
         $live = @($procs | Where-Object {
             $_.ExecutablePath -and ($_.ExecutablePath -ieq $ExpectedPythonPath) -and
-            $_.CommandLine -and ($_.CommandLine -match 'observer\.run_observer')
+            (Test-BB8ObserverCommandLine -CommandLine $_.CommandLine -Root $Root)
         })
         return @{ Ok = $true; Processes = $live }
     } catch {
@@ -54,7 +65,7 @@ if (Test-Path $statusFile) {
 if (-not $pid_) {
     # status.json 没有 pid 时无法核验目标；只有确认当前没有观察器进程在跑，
     # 才能把这次停止请求判定为已完成。旧 stopped 状态本身不能作为成功依据。
-    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath
+    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath -Root $root
     if (-not $live.Ok) {
         Write-BB8StopMarker
         Write-Host "REFUSED: status.json 里没有 pid，且无法枚举观察器进程（$($live.Reason)）；拒绝报告停止成功。"
@@ -82,13 +93,13 @@ if (-not (Test-Path $helper)) {
 # ---- D6-review2：核验与终止共用同一个句柄 ----
 # 先核验并持有句柄，再写停止标记：避免观察器收到标记后立即退出，
 # 导致核验窗口读不到进程路径（首轮实机测试的竞态）。
-$verified = Get-BB8VerifiedObserverHandle -ProcessId $pid_ -ExpectedPythonPath $pythonPath
+$verified = Get-BB8VerifiedObserverHandle -ProcessId $pid_ -ExpectedPythonPath $pythonPath -Root $root
 if (-not $verified -or -not $verified.Ok) {
     $why = if ($verified -and $verified.Reason) { $verified.Reason } else { '未知原因' }
     # 观察器可能在核验前已正常退出。成功判定必须同时满足：
     # 目标 pid 已不存在、status.json 记录同一 pid 为 stopped、且当前没有任何观察器进程在跑。
     # 旧 stopped 状态 + 新观察器进程并存时一律 REFUSED，绝不强杀。
-    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath
+    $live = Get-BB8LiveObserverProcesses -ExpectedPythonPath $pythonPath -Root $root
     $liveIds = @()
     if ($live.Ok) {
         $liveIds = @($live.Processes | ForEach-Object { [int]$_.ProcessId })

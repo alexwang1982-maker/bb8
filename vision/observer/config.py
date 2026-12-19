@@ -203,6 +203,21 @@ class RuntimeCfg:
 
 
 @dataclass
+class ShareCfg:
+    enabled: bool = False
+    file: str = "G:/BB8/data/vision/latest_frame.bin"
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "ShareCfg":
+        _require(isinstance(d, dict), "share 必须是对象")
+        return cls(
+            enabled=_bool(d.get("enabled", False), "share.enabled"),
+            file=_str(d.get("file", "G:/BB8/data/vision/latest_frame.bin"),
+                      "share.file").replace("\\", "/"),
+        )
+
+
+@dataclass
 class LogCfg:
     file: str = "G:/BB8/data/vision/observer.log"
     max_bytes: int = 5242880
@@ -231,6 +246,7 @@ class Config:
     events: EventsCfg = field(default_factory=EventsCfg)
     reconnect: ReconnectCfg = field(default_factory=ReconnectCfg)
     runtime: RuntimeCfg = field(default_factory=RuntimeCfg)
+    share: ShareCfg = field(default_factory=ShareCfg)
     log: LogCfg = field(default_factory=LogCfg)
     source_path: Optional[str] = None
     env_overrides: Dict[str, Any] = field(default_factory=dict)
@@ -239,7 +255,7 @@ class Config:
     def from_dict(cls, d: Dict[str, Any]) -> "Config":
         _require(isinstance(d, dict), "配置根必须是对象")
         unknown = set(d) - {"enabled", "camera", "buffer", "detector", "events",
-                            "reconnect", "runtime", "log"} - _META_KEYS
+                            "reconnect", "runtime", "share", "log"} - _META_KEYS
         _require(not unknown, "配置里有未知顶层键：%s" % ", ".join(sorted(unknown)))
         cfg = cls(
             enabled=_bool(d.get("enabled", False), "enabled"),
@@ -249,6 +265,7 @@ class Config:
             events=EventsCfg.from_dict(d.get("events", {})),
             reconnect=ReconnectCfg.from_dict(d.get("reconnect", {})),
             runtime=RuntimeCfg.from_dict(d.get("runtime", {})),
+            share=ShareCfg.from_dict(d.get("share", {})),
             log=LogCfg.from_dict(d.get("log", {})),
         )
         cfg._validate_cross()
